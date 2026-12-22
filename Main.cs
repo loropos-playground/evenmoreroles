@@ -387,6 +387,7 @@ public class Main : BaseUnityPlugin
         HideName = Config.Bind("Client Options", "Hide Game Code Name", "EHR");
         HideColor = Config.Bind("Client Options", "Hide Game Code Color", $"{ModColor}");
         DebugKeyInput = Config.Bind("Authentication", "Debug Key", string.Empty);
+        Modules.Ladder.LadderConfig.Bind(Config);
         AutoStart = Config.Bind("Client Options", "AutoStart", false);
         GM = Config.Bind("Client Options", "GM", false);
         UnlockFps = Config.Bind("Client Options", "UnlockFPS", false);

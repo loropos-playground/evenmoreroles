@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -381,6 +381,7 @@ internal static class GameEndChecker
             }
 
             Statistics.OnGameEnd();
+            Modules.Ladder.LadderTracker.OnGameEnd(reason);
 
             Camouflage.BlockCamouflage = true;
             ShipStatus.Instance.enabled = false;

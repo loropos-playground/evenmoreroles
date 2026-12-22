@@ -8,6 +8,7 @@ create table if not exists players (
     rating_crewmate  numeric not null default 1000,
     rating_impostor  numeric not null default 1000,
     rating_neutral   numeric not null default 1000,
+    rating_coven     numeric not null default 1000,
     games_played     int not null default 0,
     wins             int not null default 0,
     kills            int not null default 0,
@@ -31,7 +32,8 @@ create table if not exists game_players (
     friend_code   text references players(friend_code),
     name          text not null,
     role          text not null,
-    team          text not null check (team in ('crewmate', 'impostor', 'neutral')),
+    add_ons       text[] not null default '{}',
+    team          text not null check (team in ('crewmate', 'impostor', 'neutral', 'coven')),
     won           boolean not null,
     survived      boolean not null,
     kills         int not null default 0,
@@ -39,6 +41,8 @@ create table if not exists game_players (
     tasks_total   int not null default 0,
     ejected       boolean not null default false,
     disconnected  boolean not null default false,
+    death_reason  text,
+    killed_by     text,
     rating_before numeric not null,
     rating_after  numeric not null,
     primary key (game_id, friend_code)
@@ -50,6 +54,7 @@ select friend_code, last_name, round(rating) as rating,
        round(rating_crewmate) as rating_crewmate,
        round(rating_impostor) as rating_impostor,
        round(rating_neutral) as rating_neutral,
+       round(rating_coven) as rating_coven,
        games_played, wins,
        case when games_played > 0 then round(100.0 * wins / games_played, 1) else 0 end as win_rate,
        kills
@@ -133,19 +138,22 @@ begin
             rating_crewmate = rating_crewmate + case when v_team = 'crewmate' then k * (v_score - v_expected) else 0 end,
             rating_impostor = rating_impostor + case when v_team = 'impostor' then k * (v_score - v_expected) else 0 end,
             rating_neutral  = rating_neutral  + case when v_team = 'neutral'  then k * (v_score - v_expected) else 0 end,
+            rating_coven    = rating_coven    + case when v_team = 'coven'    then k * (v_score - v_expected) else 0 end,
             games_played = games_played + 1,
             wins = wins + v_score::int,
             kills = kills + coalesce((p->>'kills')::int, 0),
             updated_at = now()
         where friend_code = p->>'friend_code';
 
-        insert into game_players (game_id, friend_code, name, role, team, won, survived, kills,
-                                  tasks_done, tasks_total, ejected, disconnected, rating_before, rating_after)
-        values ((payload->>'game_id')::uuid, p->>'friend_code', p->>'name', p->>'role', v_team,
+        insert into game_players (game_id, friend_code, name, role, add_ons, team, won, survived, kills,
+                                  tasks_done, tasks_total, ejected, disconnected, death_reason, killed_by,
+                                  rating_before, rating_after)
+        values ((payload->>'game_id')::uuid, p->>'friend_code', p->>'name', p->>'role',
+                coalesce(array(select jsonb_array_elements_text(p->'add_ons')), '{}'), v_team,
                 (p->>'won')::boolean, (p->>'survived')::boolean, coalesce((p->>'kills')::int, 0),
                 coalesce((p->>'tasks_done')::int, 0), coalesce((p->>'tasks_total')::int, 0),
-                coalesce((p->>'ejected')::boolean, false), coalesce((p->>'disconnected')::boolean, false),
-                v_rating, v_new);
+                coalesce(p->>'death_reason', '') = 'Vote', coalesce((p->>'disconnected')::boolean, false),
+                p->>'death_reason', p->>'killed_by', v_rating, v_new);
     end loop;
 end;
 $$;
