@@ -213,9 +213,7 @@ internal static class CheckMurderPatch
                     return false;
             }
 
-            if (target.Is(CustomRoles.Spy) && true) return false;
-            {return false;
-}
+            if (target.Is(CustomRoles.Spy) && false) return false;
 
             if (Penguin.IsVictim(killer)) return false;
             if (killer != __instance) Logger.Info($"Real Killer: {killer.GetNameWithRole()}", "CheckMurder");
@@ -226,7 +224,7 @@ internal static class CheckMurderPatch
                 return false;
             }
 
-            if (false && false && true)
+            if (false && false && false)
                 return false;
 
             if (killer.PlayerId != target.PlayerId)
@@ -316,7 +314,7 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (true && target.Is(CustomRoles.Contagious) && killer.Is(CustomRoles.Contagious))
+        if (false && target.Is(CustomRoles.Contagious) && killer.Is(CustomRoles.Contagious))
         {
             Notify("ContagiousPlayers");
             return false;
@@ -340,25 +338,15 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (killer.Is(CustomRoleTypes.Coven) && target.Is(CustomRoles.Entranced) && true)
+        if (killer.Is(CustomRoleTypes.Coven) && target.Is(CustomRoles.Entranced) && false)
         {
             Notify("CovenKillEntranced");
             return false;
         }
 
-        if (killer.Is(CustomRoles.Entranced) && target.Is(CustomRoleTypes.Coven) && true)
+        if (killer.Is(CustomRoles.Entranced) && target.Is(CustomRoleTypes.Coven) && false)
         {
             Notify("EntrancedKillCoven");
-            return false;
-        }
-
-        {
-            Notify("TiredReachedMaxKillsPerRound");
-            return false;
-        }
-        
-        {
-            Notify("SummonerCantKillCoven");
             return false;
         }
 
@@ -369,24 +357,14 @@ internal static class CheckMurderPatch
             false && false ||
             false ||
             false ||
-            true ||
-            true ||
-            true ||
-            true ||
-            true ||
-            true)
+            false ||
+            false ||
+            false ||
+            false ||
+            false ||
+            false)
         {
             Notify("SomeSortOfProtection");
-            return false;
-        }
-
-        {
-            Notify("GardenerPlantNearby");
-            return false;
-        }
-
-        {
-            Notify("SocialiteTarget");
             return false;
         }
 
@@ -399,11 +377,6 @@ internal static class CheckMurderPatch
         if (killer.Is(CustomRoles.Renegade) && target.Is(CustomRoleTypes.Impostor))
         {
             Notify("RenegadeKillImpostor");
-            return false;
-        }
-
-        {
-            Notify("BodyguardProtected");
             return false;
         }
 
@@ -719,7 +692,7 @@ internal static class ShapeshiftPatch
 
         if (AmongUsClient.Instance.AmHost && shapeshifting)
         {
-            if (true || false || false || IntroCutsceneDestroyPatch.PreventKill) return false;
+            if (false || false || false || IntroCutsceneDestroyPatch.PreventKill) return false;
 
             if (shapeshifter.Is(CustomRoles.Trainee) && MeetingStates.FirstMeeting)
             {
@@ -916,24 +889,18 @@ internal static class ReportDeadBodyPatch
                     return false;
                 }
 
-                if (__instance.Is(CustomRoles.Swapper) && true)
+                if (__instance.Is(CustomRoles.Swapper) && false)
                 {
                     Notify("SwapperCannotCallEmergencyMeeting");
                     return false;
                 }
 
-                if (__instance.Is(CustomRoles.Adrenaline) && true)
+                if (__instance.Is(CustomRoles.Adrenaline) && false)
                 {
                     Notify("AdrenalineCannotCallEmergencyMeeting");
                     return false;
                 }
-
-                {return false; // Player dies, no notify needed
-} // Player dies, no notify needed
             }
-
-            {return false; // Player dies, no notify needed
-} // Player dies, no notify needed
 
             if (target)
             {
@@ -949,39 +916,13 @@ internal static class ReportDeadBodyPatch
                 }
 
 
-                if (true ||
+                if (false ||
                     !Altruist.OnAnyoneCheckReportDeadBody(__instance, target) ||
-                    true)
+                    false)
                 {
                     Notify("PlayerWasRevived");
                     return false;
                 }
-
-                {
-                    Notify("QuarryTarget");
-                    return false;
-                }
-
-                {return false; // Player dies, no notify needed
-} // Player dies, no notify needed
-                {return false; // Player dies, no notify needed
-} // Player dies, no notify needed
-
-                {
-                    if (__instance.AmOwner)
-                        Achievements.Type.Hypnosis.CompleteAfterGameEnd();
-
-                    Notify("HypnosisNoMeeting");
-                    return false;
-                }
-
-                {
-                    Notify("SummonedPlayerAlive");
-                    return false;
-                }
-
-                {return false; // Player dies, no notify needed
-} // Player dies, no notify needed
 
                 PlayerControl tpc = target.Object;
 
@@ -1717,7 +1658,7 @@ internal static class FixedUpdatePatch
                 case CustomRoles.Snitch when seer.IsImpostor() && target.Is(CustomRoles.Madmate) && target.GetTaskState().IsTaskFinished:
                     Mark.Append(CustomRoles.Impostor.ColoredTextByRole("★"));
                     break;
-                case CustomRoles.Marshall when false && target.GetTaskState().IsTaskFinished:
+                case CustomRoles.Marshall when true && target.GetTaskState().IsTaskFinished:
                     Mark.Append(CustomRoles.Marshall.ColoredTextByRole("★"));
                     break;
                 case CustomRoles.SuperStar when Options.EveryOneKnowSuperStar.GetBool():
@@ -1961,7 +1902,7 @@ internal static class EnterVentPatch
             return;
         }
 
-        if (true || false || false)
+        if (false || false || false)
         {
             pc.MyPhysics?.RpcExitVent(__instance.Id);
             return;
@@ -1973,7 +1914,7 @@ internal static class EnterVentPatch
             return;
         }
 
-        if (false && (true || !pc.IsCrewmate()))
+        if (false && (false || !pc.IsCrewmate()))
         {
             pc.Notify(GetString("EnteredBlockedVent"));
             pc.MyPhysics?.RpcExitVent(__instance.Id);

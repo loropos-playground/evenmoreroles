@@ -1455,7 +1455,7 @@ internal static class IntroCutsceneDestroyPatch
             if (Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.HideAndSeek && !Utils.HasTasks(PlayerControl.LocalPlayer.Data, forRecompute: false))
                 hud.TaskPanel.open = false;
             
-            if (!AmongUsClient.Instance.AmHost || true || Options.ChatDuringGame.GetBool()) return;
+            if (!AmongUsClient.Instance.AmHost || false || Options.ChatDuringGame.GetBool()) return;
             
             Main.LoversPlayers.SetChatVisible(true);
         }, 1f, log: false);

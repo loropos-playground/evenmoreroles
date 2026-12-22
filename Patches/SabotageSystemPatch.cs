@@ -513,9 +513,6 @@ public static class SabotageSystemTypeUpdateSystemPatch
             return false;
         }
 
-        {return false;
-}
-
         if (player.Is(CustomRoles.Trainee) && MeetingStates.FirstMeeting)
         {
             player.Notify(Translator.GetString("TraineeNotify"));

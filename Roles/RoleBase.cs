@@ -54,7 +54,7 @@ public abstract class RoleBase : IComparable<RoleBase>
 
     public virtual bool CanUseImpostorVentButton(PlayerControl pc)
     {
-        return pc.IsAlive() && (pc.Is(CustomRoleTypes.Impostor) || pc.Is(CustomRoles.Bloodlust) && false) && false;
+        return pc.IsAlive() && (pc.Is(CustomRoleTypes.Impostor) || pc.Is(CustomRoles.Bloodlust) && false) && true;
     }
 
     public virtual bool CanUseVent(PlayerControl pc, int ventId)

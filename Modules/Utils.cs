@@ -1237,6 +1237,29 @@ public static class Utils
             [TabGroup.OtherRoles] = []
         };
 
+        Options.CustomRoleSpawnChances.Keys.Concat(Options.CustomAdtRoleSpawnRate.Keys).Distinct().Where(x => x.IsEnable()).OrderBy(x => GetString($"{x}")).ToList().ForEach(x =>
+        {
+            string roleDisplay = x.ToColoredString();
+
+            int count = x.GetCount();
+            if (count > 1) roleDisplay += $" ×{count}";
+
+            List<string> usedList;
+
+            if (x.IsGhostRole()) usedList = roles[TabGroup.OtherRoles];
+            else if (x.IsAdditionRole()) usedList = roles[TabGroup.Addons];
+            else if (x.IsCrewmate()) usedList = roles[TabGroup.CrewmateRoles];
+            else if (x.IsImpostor() || x.IsMadmate()) usedList = roles[TabGroup.ImpostorRoles];
+            else if (x.IsNeutral()) usedList = roles[TabGroup.NeutralRoles];
+            else if (x.IsCoven()) usedList = roles[TabGroup.CovenRoles];
+            else return;
+            
+            if (usedList.Count > 0 && usedList.Count % 10 == 0)
+                roleDisplay = "\n" + roleDisplay;
+            
+            usedList.Add(roleDisplay);
+        });
+
         roles.DoIf(x => x.Value.Count > 0, x => sb.Append($"\n\n<u>{GetString($"TabGroup.{x.Key}")}:</u>\n{string.Join(", ", x.Value)}"));
         SendMessage("\n", playerId, sb.ToString().Replace("color=#", "#").Trim());
     }
@@ -3043,7 +3066,7 @@ public static class Utils
                             if (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoles.Snitch) && target.Is(CustomRoles.Madmate) && target.GetTaskState().IsTaskFinished)
                                 TargetMark.Append(CustomRoles.Impostor.ColoredTextByRole("★"));
 
-                            if (target.Is(CustomRoles.Marshall) && false && target.GetTaskState().IsTaskFinished)
+                            if (target.Is(CustomRoles.Marshall) && true && target.GetTaskState().IsTaskFinished)
                                 TargetMark.Append(CustomRoles.Marshall.ColoredTextByRole("★"));
 
                             End:
@@ -3539,6 +3562,7 @@ public static class Utils
         StringBuilder sb = new();
         nums[Options.GameStateInfo.Tasks] = GameData.Instance.CompletedTasks;
         Dictionary<Options.GameStateInfo, object> states = nums.ToDictionary(x => x.Key, x => x.Key == Options.GameStateInfo.RomanticState ? GetString($"GSRomanticState.{x.Value}") : (object)x.Value);
+        states.DoIf(x => Options.GameStateSettings[x.Key].GetBool(), x => sb.AppendLine(string.Format(GetString($"GSInfo.{x.Key}"), x.Value, GameData.Instance.TotalTasks)));
         return $"<#ffffff><size=90%>{sb.ToString().TrimEnd()}</size></color>";
     }
 

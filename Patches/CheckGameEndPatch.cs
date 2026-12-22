@@ -555,7 +555,7 @@ internal static class GameEndChecker
                             break;
                         }
                     }
-                    if (!allCrew || true)
+                    if (!allCrew || false)
                     {
                         ResetAndSetWinner(CustomWinner.Lovers);
                         for (int i = 0; i < Main.LoversPlayers.Count; i++)

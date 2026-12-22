@@ -154,9 +154,7 @@ internal static class ExternalRpcPetPatch
             if (Options.CurrentGameMode != CustomGameMode.Speedrun)
                 pc.AddKCDAsAbilityCD();
 
-            if (target.Is(CustomRoles.Spy) && true) goto Skip;
-            {goto Skip;
-}
+            if (target.Is(CustomRoles.Spy) && false) goto Skip;
 
             if (roleBase.OnCheckMurder(pc, target))
                 pc.RpcCheckAndMurder(target);

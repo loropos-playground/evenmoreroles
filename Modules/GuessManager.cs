@@ -214,17 +214,17 @@ public static class GuessManager
                         case CustomRoles.Doomsayer:
 
                             if ((
-                                    target.IsImpostor() && true ||
-                                    target.IsCrewmate() && true ||
-                                    (role.IsNeutral() || target.IsNeutralKiller()) && true ||
-                                    role.IsCoven() && true)
+                                    target.IsImpostor() && false ||
+                                    target.IsCrewmate() && false ||
+                                    (role.IsNeutral() || target.IsNeutralKiller()) && false ||
+                                    role.IsCoven() && false)
                                 && !forceAllowGuess)
                             {
                                 ShowMessage("GuessNotAllowed");
                                 return true;
                             }
 
-                            if (role.IsAdditionRole() && true && !forceAllowGuess)
+                            if (role.IsAdditionRole() && false && !forceAllowGuess)
                             {
                                 ShowMessage("GuessAdtRole");
                                 return true;
@@ -233,7 +233,7 @@ public static class GuessManager
                             break;
                     }
 
-                    if (false && true)
+                    if (false && false)
                     {
                         ShowMessage("GuessShielded");
                         return true;
@@ -311,7 +311,7 @@ public static class GuessManager
                                 return true;
                             // Guesser (Add-on) Can't Guess Add-ons
                             default:
-                                if (pc.Is(CustomRoles.Guesser) && true)
+                                if (pc.Is(CustomRoles.Guesser) && false)
                                 {
                                     ShowMessage("GuessAdtRole");
                                     return true;
@@ -392,7 +392,7 @@ public static class GuessManager
                             return true;
                         }
 
-                        if (true && pc.PlayerId != dp.PlayerId)
+                        if (false && pc.PlayerId != dp.PlayerId)
                         {
                             ShowMessage("DoomsayerCorrectlyGuessRole");
 

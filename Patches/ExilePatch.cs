@@ -65,6 +65,8 @@ internal static class ExileControllerWrapUpPatch
             CustomWinnerHolder.WinnerIds.Add(exiled.PlayerId);
         }
 
+        {}
+
         Witch.RemoveSpelledPlayer();
 
         foreach (PlayerControl pc in Main.CachedAllPlayerControls())

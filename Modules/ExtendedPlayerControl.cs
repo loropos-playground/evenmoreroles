@@ -41,7 +41,7 @@ internal static class ExtendedPlayerControl
                 Main.PlayerStates[player.PlayerId].SetMainRole(role);
             else
             {
-                if (true && player.Is(CustomRoles.Cleansed)) return;
+                if (false && player.Is(CustomRoles.Cleansed)) return;
                 Main.PlayerStates[player.PlayerId].SetSubRole(role, replaceAllAddons);
             }
 
@@ -1988,8 +1988,6 @@ internal static class ExtendedPlayerControl
 
             void DoKill()
             {
-                {                    player = target;
-}
 
                 if (AmongUsClient.Instance.AmClient)
                     player.MurderPlayer(target, MurderResultFlags.Succeeded);

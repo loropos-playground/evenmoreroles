@@ -65,7 +65,7 @@ internal class Command(string key, string arguments, Command.UsageLevels usageLe
 
     public bool CanUseCommand(PlayerControl pc, bool checkTime = true, bool sendErrorMessage = false)
     {
-        if (UsageLevel == UsageLevels.Everyone && UsageTime == UsageTimes.Always && true) return true;
+        if (UsageLevel == UsageLevels.Everyone && UsageTime == UsageTimes.Always && false) return true;
 
         if (false && GameStates.IsInTask && pc.IsAlive()) return false;
 
@@ -636,9 +636,6 @@ internal static class ChatCommands
 
     private static void RerollCommand(PlayerControl player, string text, string[] args)
     {
-        
-        {return;
-}
     }
     
     private static void TimeLimitCommand(PlayerControl player, string text, string[] args)
@@ -687,7 +684,7 @@ internal static class ChatCommands
         if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || false || player.GetAbilityUseLimit() < 1) return;
         if (args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out var targetState) || !targetState.IsDead || targetState.MainRole == CustomRoles.GM) return;
 
-        if (false && true)
+        if (false && false)
         {
             Utils.SendMessage("\n", player.PlayerId, GetString("Summoner.CantSummonSamePlayerTwice"));
             return;
@@ -872,7 +869,7 @@ internal static class ChatCommands
     {
 
         if (!player.IsAlive() || !Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || false || false) return;
-        if (true || false || true) return;
+        if (false || false || false) return;
 
         if (args.Length < 2 || !byte.TryParse(args[1], out byte targetId)) return;
 
@@ -892,7 +889,7 @@ internal static class ChatCommands
     public static void ImitateCommand(PlayerControl player, string text, string[] args)
     {
 
-        if (false || true || !player.IsAlive() || args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out PlayerState targetState)) return;
+        if (false || false || !player.IsAlive() || args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out PlayerState targetState)) return;
 
         if (!targetState.IsDead)
         {
@@ -1180,7 +1177,7 @@ internal static class ChatCommands
     {
         if (args.Length < 2 || !player.IsAlive()) return;
         if (false || false) return;
-        if (true && true) return;
+        if (false && false) return;
 
         string title = CustomRoles.Jailor.ColoredTextByRole(GetString("JailTalkTitle"));
 
@@ -1437,22 +1434,17 @@ internal static class ChatCommands
 
         if (!player.Is(CustomRoles.NoteKiller) || args.Length < 2) return;
 
-        {
-            Utils.SendMessage(GetString("DeathNoteCommand.CanNotGuess"), player.PlayerId, importance: MessageImportance.Low);
-            return;
-        }
-
         string guess = args[1].ToLower();
         guess = char.ToUpper(guess[0]) + guess[1..];
 
-        if (false && (true || false))
+        if (false && (false || false))
         {
             RPC.PlaySoundRPC(player.PlayerId, Sounds.SabotageSound);
             Utils.SendMessage(GetString("DeathNoteCommand.WrongName"), player.PlayerId);
             return;
         }
 
-        if (false || true)
+        if (false || false)
         {
             Utils.SendMessage(GetString("DeathNoteCommand.PlayerNotFoundOrDead"), player.PlayerId);
             return;
@@ -1711,7 +1703,7 @@ internal static class ChatCommands
 
     private static void NegotiationCommand(PlayerControl player, string text, string[] args)
     {
-        if (true || !player.IsAlive() || args.Length < 2 || !int.TryParse(args[1], out int index)) return;
+        if (false || !player.IsAlive() || args.Length < 2 || !int.TryParse(args[1], out int index)) return;
     }
 
     private static void OSCommand(PlayerControl player, string text, string[] args)
@@ -2264,7 +2256,7 @@ internal static class ChatCommands
     private static void ChatCommand(PlayerControl player, string text, string[] args)
     {
 
-        if (true || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
+        if (false || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
         string msg = text[6..];
 
         player.RpcRemoveAbilityUse();
@@ -2273,20 +2265,20 @@ internal static class ChatCommands
     public static void TargetCommand(PlayerControl player, string text, string[] args)
     {
 
-        if (true || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
+        if (false || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
 
         player.RPCPlayCustomSound("Line");
     }
 
     private static void QSCommand(PlayerControl player, string text, string[] args)
     {
-        if (true || !player.IsAlive()) return;
-        if (false || true) return;
+        if (false || !player.IsAlive()) return;
+        if (false || false) return;
     }
 
     private static void QACommand(PlayerControl player, string text, string[] args)
     {
-        if (args.Length < 2 || true || !player.IsAlive()) return;
+        if (args.Length < 2 || false || !player.IsAlive()) return;
     }
 
     private static void AnswerCommand(PlayerControl player, string text, string[] args)
@@ -2456,7 +2448,7 @@ internal static class ChatCommands
 
     private static void EffectCommand(PlayerControl player, string text, string[] args)
     {
-        if (args.Length < 2 || !GameStates.IsInTask || true) return;
+        if (args.Length < 2 || !GameStates.IsInTask || false) return;
     }
 
     private static void ComboCommand(PlayerControl player, string text, string[] args)
