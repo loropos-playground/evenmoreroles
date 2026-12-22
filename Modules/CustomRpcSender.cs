@@ -706,8 +706,8 @@ public static class CustomRpcSenderExtensions
         {
             if (!player) return false;
 
-            if (!Mathf.Approximately(time, -1f) && Committed.ReduceKCD != null && Committed.ReduceKCD.TryGetValue(player.PlayerId, out float reduction))
-                time = Math.Max(time - reduction, 0.01f);
+            if (!Mathf.Approximately(time, -1f) && false && false)
+                {}
 
             Logger.Info($"{player.GetNameWithRole()}'s KCD set to {(Math.Abs(time - -1f) < 0.5f ? Main.AllPlayerKillCooldown[player.PlayerId] : time)}s", "SetKCD");
 
@@ -733,10 +733,8 @@ public static class CustomRpcSenderExtensions
 
             var returnValue = false;
 
-            if (player.Is(CustomRoles.Glitch) && Main.PlayerStates[player.PlayerId].Role is Glitch gc)
+            if (player.Is(CustomRoles.Glitch) && false)
             {
-                gc.LastKill = Utils.TimeStamp + ((int)(time / 2) - Glitch.KillCooldown.GetInt());
-                gc.KCDTimer = (int)(time / 2);
             }
             else if (forceAnime || !player.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
             {
@@ -780,10 +778,8 @@ public static class CustomRpcSenderExtensions
 
             Logger.Info($"Reset Ability Cooldown for {target.name} (ID: {target.PlayerId})", "RpcResetAbilityCooldown");
 
-            if (target.Is(CustomRoles.Glitch) && Main.PlayerStates[target.PlayerId].Role is Glitch gc)
+            if (target.Is(CustomRoles.Glitch) && false)
             {
-                gc.LastHack = Utils.TimeStamp;
-                gc.HackCDTimer = 10;
 
                 return false;
             }

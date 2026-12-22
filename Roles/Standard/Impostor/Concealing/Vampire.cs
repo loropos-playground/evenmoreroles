@@ -65,10 +65,6 @@ public class Vampire : RoleBase
         }
         else
         {
-            KillCooldown = Poisoner.KillCooldown.GetFloat();
-            KillDelay = Poisoner.OptionKillDelay.GetFloat();
-            CanVent = Poisoner.CanVent.GetBool();
-            CanKillNormally = Poisoner.CanKillNormally.GetBool();
         }
     }
 
@@ -79,7 +75,7 @@ public class Vampire : RoleBase
 
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
-        if (IsPoisoner) opt.SetVision(Poisoner.ImpostorVision.GetBool());
+        if (IsPoisoner) {}
     }
 
     public override void SetKillCooldown(byte id)
@@ -97,9 +93,8 @@ public class Vampire : RoleBase
         if (target.Is(CustomRoles.Bait)) return true;
         if (target.Is(CustomRoles.Pestilence)) return true;
         if (target.Is(CustomRoles.Guardian) && target.AllTasksCompleted()) return true;
-        if (target.Is(CustomRoles.Opportunist) && target.AllTasksCompleted() && Opportunist.OppoImmuneToAttacksWhenTasksDone.GetBool()) return true;
-        if (target.Is(CustomRoles.Veteran) && Veteran.VeteranInProtect.Contains(target.PlayerId)) return true;
-        if (Medic.ProtectList.Contains(target.PlayerId)) return true;
+        if (target.Is(CustomRoles.Opportunist) && target.AllTasksCompleted() && false) return true;
+        if (target.Is(CustomRoles.Veteran) && false) return true;
 
         if (CanKillNormally) return killer.CheckDoubleTrigger(target, Bite);
 

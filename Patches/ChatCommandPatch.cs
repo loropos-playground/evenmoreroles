@@ -65,9 +65,9 @@ internal class Command(string key, string arguments, Command.UsageLevels usageLe
 
     public bool CanUseCommand(PlayerControl pc, bool checkTime = true, bool sendErrorMessage = false)
     {
-        if (UsageLevel == UsageLevels.Everyone && UsageTime == UsageTimes.Always && !Lovers.PrivateChat.GetBool()) return true;
+        if (UsageLevel == UsageLevels.Everyone && UsageTime == UsageTimes.Always && true) return true;
 
-        if (Lovers.PrivateChat.GetBool() && GameStates.IsInTask && pc.IsAlive()) return false;
+        if (false && GameStates.IsInTask && pc.IsAlive()) return false;
 
         switch (UsageLevel)
         {
@@ -376,23 +376,17 @@ internal static class ChatCommands
 
         switch (Options.CurrentGameMode)
         {
-            case CustomGameMode.TheMindGame when AmongUsClient.Instance.AmHost:
-                TheMindGame.OnChat(PlayerControl.LocalPlayer, text.ToLower());
-                break;
             case CustomGameMode.TheMindGame:
                 MessageWriter w = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.TMGSync, SendOption.Reliable, AmongUsClient.Instance.HostId);
                 w.WriteNetObject(PlayerControl.LocalPlayer);
                 w.Write(text);
                 AmongUsClient.Instance.FinishRpcImmediately(w);
                 break;
-            case CustomGameMode.BedWars when AmongUsClient.Instance.AmHost:
-                BedWars.OnChat(PlayerControl.LocalPlayer, text);
-                break;
         }
 
-        if (GameStates.InGame && (Silencer.ForSilencer.Contains(PlayerControl.LocalPlayer.PlayerId) || Main.PlayerStates[PlayerControl.LocalPlayer.PlayerId].Role is Dad { IsEnable: true } dad && dad.UsingAbilities.Contains(Dad.Ability.GoForMilk)) && PlayerControl.LocalPlayer.IsAlive()) goto Canceled;
+        if (GameStates.InGame && (false || false && false) && PlayerControl.LocalPlayer.IsAlive()) goto Canceled;
 
-        if (GameStates.IsMeeting && Exorcist.AbilityEndTS > Utils.TimeStamp && !text.StartsWith("/cmd") && !PlayerControl.LocalPlayer.Is(CustomRoles.Pestilence))
+        if (GameStates.IsMeeting && false && !text.StartsWith("/cmd") && !PlayerControl.LocalPlayer.Is(CustomRoles.Pestilence))
         {
             LateTask.New(() =>
             {
@@ -413,15 +407,8 @@ internal static class ChatCommands
 
         Logger.Info(text, "SendChat");
 
-        if (!Starspawn.IsDayBreak)
         {
             if (GuessManager.GuesserMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Prosecutor.TrialMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Swapper.SwapMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Inspector.InspectorCheckMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Councillor.MurderMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Medium.MsMsg(PlayerControl.LocalPlayer, text)) goto Canceled;
-            if (Nemesis.NemesisMsgCheck(PlayerControl.LocalPlayer, text)) goto Canceled;
         }
 
         Main.IsChatCommand = false;
@@ -457,8 +444,8 @@ internal static class ChatCommands
             Statistics.HasUsedAnyCommand = true;
         }
 
-        if (!Main.IsChatCommand && Astral.On && !PlayerControl.LocalPlayer.Is(CustomRoles.Astral))
-            LateTask.New(() => Main.PlayerStates.Values.DoIf(x => !x.IsDead && x.Role is Astral { Timer: not null } && x.Player, x => ChatManager.ClearChat(x.Player)), 0.2f, log: false);
+        if (!Main.IsChatCommand && false && !PlayerControl.LocalPlayer.Is(CustomRoles.Astral))
+            LateTask.New(() => Main.PlayerStates.Values.DoIf(x => !x.IsDead && false && x.Player, x => ChatManager.ClearChat(x.Player)), 0.2f, log: false);
 
         if (CheckMute(PlayerControl.LocalPlayer.PlayerId))
             goto Canceled;
@@ -642,32 +629,16 @@ internal static class ChatCommands
     
     public static void ExoCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
         
         if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || state.MainRole != CustomRoles.Exorcist || player.GetAbilityUseLimit() < 1) return;
-
-        int duration = Exorcist.AbilityDuration.GetInt();
-        Exorcist.AbilityEndTS = Utils.TimeStamp + duration;
         player.RpcRemoveAbilityUse();
-
-        Utils.SendMessage(string.Format(GetString("Exorcist.AbilityUsedMsg"), duration), title: CustomRoles.Exorcist.ToColoredString(), importance: MessageImportance.High);
-        
-        LateTask.New(() =>
-        {
-            if (!GameStates.IsMeeting) return;
-            Utils.SendMessage(GetString("Exorcist.AbilityEnded"), title: CustomRoles.Exorcist.ToColoredString());
-        }, duration);
-        
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void RerollCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
         
-        if (!Reroll.TryQueueCommandTrigger(player)) return;
-        
-        MeetingManager.SendCommandUsedMessage(args[0]);
+        {return;
+}
     }
     
     private static void TimeLimitCommand(PlayerControl player, string text, string[] args)
@@ -712,28 +683,20 @@ internal static class ChatCommands
     
     public static void SummonCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
         
-        if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || state.Role is not Summoner sum || player.GetAbilityUseLimit() < 1) return;
+        if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || false || player.GetAbilityUseLimit() < 1) return;
         if (args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out var targetState) || !targetState.IsDead || targetState.MainRole == CustomRoles.GM) return;
 
-        Summoner.AlreadySummoned ??= [];
-        bool reSummoned = !Summoner.AlreadySummoned.Add(targetId);
-
-        if (reSummoned && !Summoner.AllowSummoningTheSamePlayerTwice.GetBool())
+        if (false && true)
         {
             Utils.SendMessage("\n", player.PlayerId, GetString("Summoner.CantSummonSamePlayerTwice"));
             return;
         }
         
-        sum.SummonedPlayerId = targetId;
-        
-        if (!reSummoned || Summoner.ReSummonTakesAbilityUse.GetBool())
+        if (true || false)
             player.RpcRemoveAbilityUse();
         
         Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("Summoner.SummonSuccessMessage"), targetId.ColoredPlayerName()));
-        
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
     
     private static void StartCommand(PlayerControl player, string text, string[] args)
@@ -794,21 +757,16 @@ internal static class ChatCommands
     
     private static void FabricateCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
         
-        if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || state.Role is not Fabricator fab) return;
+        if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || false) return;
         
         if (args.Length < 2 || !PlayerState.AllDeathReason.FindFirst(x => GetString($"DeathReason.{x}").Replace(" ", string.Empty).Equals(args[1].Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase), out PlayerState.DeathReason newDeathReason))
         {
             Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("Fabricator.InvalidDeathReason"), args.Length >= 2 ? args[1] : ""));
             return;
         }
-
-        fab.NextDeathReason = newDeathReason;
         
         Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("Fabricator.SetDeathReason"), GetString($"DeathReason.{newDeathReason}")));
-        
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void UIScaleCommand(PlayerControl player, string text, string[] args)
@@ -819,7 +777,6 @@ internal static class ChatCommands
     
     public static void SelectCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.IsDead || state.Role is not Loner loner || loner.Done) return;
         if (args.Length < 3 || !GuessManager.MsgToPlayerAndRole(text[7..], out byte targetId, out CustomRoles pickedRole, out _) || targetId == player.PlayerId) return;
@@ -830,8 +787,6 @@ internal static class ChatCommands
         loner.PickedRole = pickedRole;
 
         Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("Loner.Picked"), targetId.ColoredPlayerName(), pickedRole.ToColoredString()));
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
     
     private static void ReviveCommand(PlayerControl player, string text, string[] args)
@@ -915,52 +870,29 @@ internal static class ChatCommands
 
     public static void RetributeCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
-        if (!player.IsAlive() || !Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || state.Role is not Retributionist { Notified: true } rb || rb.Camping == byte.MaxValue) return;
-
-        PlayerControl campTarget = Utils.GetPlayerById(rb.Camping);
-        if (!campTarget || campTarget.IsAlive() || !Main.PlayerStates.TryGetValue(campTarget.PlayerId, out PlayerState campState)) return;
+        if (!player.IsAlive() || !Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) || false || false) return;
+        if (true || false || true) return;
 
         if (args.Length < 2 || !byte.TryParse(args[1], out byte targetId)) return;
 
-        byte realKiller = campState.GetRealKiller();
-
-        if (realKiller != targetId)
         {
-            rb.Notified = false;
-            RPC.PlaySoundRPC(player.PlayerId, Sounds.SabotageSound);
-            Utils.SendMessage("\n", player.PlayerId, GetString("Retributionist.Fail"), importance: MessageImportance.High);
-        }
-        else
-        {
-            PlayerControl killer = Utils.GetPlayerById(realKiller);
 
-            if (!killer || !killer.IsAlive())
+            if (true || true)
             {
-                rb.Notified = false;
                 Utils.SendMessage("\n", player.PlayerId, GetString("Retributionist.KillerDead"));
             }
-            else if (!killer.Is(CustomRoles.Pestilence))
-            {
-                killer.SetRealKiller(player);
-                Main.PlayerStates[killer.PlayerId].deathReason = PlayerState.DeathReason.Retribution;
-                Medic.IsDead(killer);
-                killer.RpcGuesserMurderPlayer();
-                Utils.AfterPlayerDeathTasks(killer, true);
+            else {
                 Utils.SendMessage("\n", title: CustomRoles.Retributionist.ColoredTextByRole(string.Format(GetString("Retributionist.SuccessOthers"), targetId.ColoredPlayerName(), CustomRoles.Retributionist.ToColoredString())), importance: MessageImportance.High);
                 Utils.SendMessage("\n", player.PlayerId, GetString("Retributionist.Success"));
             }
         }
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     public static void ImitateCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
-        if (Imitator.PlayerIdList == null || !Imitator.PlayerIdList.Contains(player.PlayerId) || !player.IsAlive() || args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out PlayerState targetState)) return;
+        if (false || true || !player.IsAlive() || args.Length < 2 || !byte.TryParse(args[1], out byte targetId) || !Main.PlayerStates.TryGetValue(targetId, out PlayerState targetState)) return;
 
         if (!targetState.IsDead)
         {
@@ -975,14 +907,9 @@ internal static class ChatCommands
             Utils.SendMessage("\n", player.PlayerId, GetString("Imitator.TargetMustBeCrew"), importance: MessageImportance.High);
             return;
         }
-
-        Imitator.ImitatingRole ??= [];
-        Imitator.ImitatingRole[player.PlayerId] = targetState.MainRole;
         RPC.PlaySoundRPC(player.PlayerId, Sounds.TaskComplete);
         Logger.Info($"{player.GetRealName()} will be imitating as {targetState.MainRole}", "Imitator");
         Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("Imitator.Success"), targetId.ColoredPlayerName()), importance: MessageImportance.High);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
     
     private static void VoteStartCommand(PlayerControl player, string text, string[] args)
@@ -1071,57 +998,31 @@ internal static class ChatCommands
 
         switch (state.Role)
         {
-            case Pawn pawn:
-                pawn.ChosenRole = role;
-                Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("PawnChosenRole"), role.ToColoredString()));
-                break;
-            case Changeling when !Changeling.Roles.Contains(role):
-                Utils.SendMessage("\n", player.PlayerId, GetString("ChangelingChooseFail"));
-                return;
-            case Changeling changeling:
-                changeling.CurrentRole = role;
-                changeling.UsedCommand = true;
-                Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("ChangelingChosenRole"), role.ToColoredString()));
-                break;
             default:
                 return;
         }
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     public static void MarkCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
-        if (!player.IsAlive() || Main.PlayerStates[player.PlayerId].Role is not Markseeker { IsEnable: true, MarkedId: byte.MaxValue } ms) return;
-
-        ms.MarkedId = args.Length < 2 ? byte.MaxValue : byte.TryParse(args[1], out byte targetId) ? targetId : byte.MaxValue;
+        if (!player.IsAlive() || false) return;
 
         player.RPCPlayCustomSound("Line");
-        Utils.SendRPC(CustomRPC.SyncRoleData, player.PlayerId, ms.MarkedId);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     public static void ForgeCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!player.IsAlive() || !player.Is(CustomRoles.Forger) || player.GetAbilityUseLimit() < 1) return;
         if (args.Length < 3 || !GuessManager.MsgToPlayerAndRole(text[6..], out byte targetId, out CustomRoles forgeRole, out _)) return;
 
         player.RpcRemoveAbilityUse();
-
-        Forger.Forges[targetId] = forgeRole;
         Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("ForgeSuccess"), (int)Math.Round(player.GetAbilityUseLimit(), 1), targetId.ColoredPlayerName(), forgeRole.ToColoredString()));
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void ChemistInfoCommand(PlayerControl player, string text, string[] args)
     {
-        Utils.SendMessage(Chemist.GetProcessesInfo(), player.PlayerId, CustomRoles.Chemist.ToColoredString());
     }
 
     private static void XORCommand(PlayerControl player, string text, string[] args)
@@ -1169,10 +1070,7 @@ internal static class ChatCommands
 
     public static void DayBreakCommand(PlayerControl player, string text, string[] args)
     {
-        if (!player.IsAlive() || Main.PlayerStates[player.PlayerId].Role is not Starspawn sp || sp.HasUsedDayBreak) return;
-
-        Starspawn.IsDayBreak = true;
-        sp.HasUsedDayBreak = true;
+        if (!player.IsAlive() || false || false) return;
 
         player.RPCPlayCustomSound("Line");
         Utils.SendMessage("\n", title: string.Format(GetString("StarspawnUsedDayBreak"), CustomRoles.Starspawn.ToColoredString()), importance: MessageImportance.High);
@@ -1281,22 +1179,14 @@ internal static class ChatCommands
     private static void JailTalkCommand(PlayerControl player, string text, string[] args)
     {
         if (args.Length < 2 || !player.IsAlive()) return;
-
-        Jailor jailor = Main.PlayerStates[player.PlayerId].Role as Jailor ?? Main.PlayerStates.Select(x => x.Value.Role as Jailor).FirstOrDefault(x => x != null);
-        if (jailor == null || jailor.JailorTarget == byte.MaxValue) return;
-
-        bool amJailor = Jailor.PlayerIdList.Contains(player.PlayerId);
-        bool amJailed = player.PlayerId == jailor.JailorTarget;
-        if (!amJailor && !amJailed) return;
+        if (false || false) return;
+        if (true && true) return;
 
         string title = CustomRoles.Jailor.ColoredTextByRole(GetString("JailTalkTitle"));
 
         string message = string.Join(' ', args[1..]);
 
-        if (amJailor) Utils.SendMessage(message, jailor.JailorTarget, title, importance: MessageImportance.High);
-        else Jailor.PlayerIdList.ForEach(x => Utils.SendMessage(message, x, title, importance: MessageImportance.Low));
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
+        {}
     }
 
     private static void RoleListCommand(PlayerControl player, string text, string[] args)
@@ -1484,17 +1374,11 @@ internal static class ChatCommands
 
     private static void WhisperCommand(PlayerControl player, string text, string[] args)
     {
-        if (!player.IsAlive() || Silencer.ForSilencer.Contains(player.PlayerId)) return;
+        if (!player.IsAlive() || false) return;
 
         if (Options.DisableWhisperCommand.GetBool())
         {
             Utils.SendMessage("\n", player.PlayerId, GetString("WhisperDisabled"), importance: MessageImportance.Low);
-            return;
-        }
-
-        if (Magistrate.CallCourtNextMeeting)
-        {
-            Utils.SendMessage("\n", player.PlayerId, GetString("NoWhisperDuringCourt"), importance: MessageImportance.Low);
             return;
         }
 
@@ -1528,16 +1412,13 @@ internal static class ChatCommands
 
             foreach (PlayerControl listener in listeners)
             {
-                if (IRandom.Instance.Next(100) >= Listener.WhisperHearChance.GetInt()) continue;
-                string message = IRandom.Instance.Next(100) < Listener.FullMessageHearChance.GetInt() ? string.Format(GetString("Listener.FullMessage"), coloredRole, fromName, toName, msg) : string.Format(GetString("Listener.FromTo"), coloredRole, fromName, toName);
+                string message = false ? string.Format(GetString("Listener.FullMessage"), coloredRole, fromName, toName, msg) : string.Format(GetString("Listener.FromTo"), coloredRole, fromName, toName);
                 Utils.SendMessage("\n", listener.PlayerId, message);
 
-                if (listener.AmOwner && ++Listener.LocalPlayerHeardMessagesThisMeeting >= 3)
+                if (listener.AmOwner && false)
                     Achievements.Type.Eavesdropper.Complete();
             }
         }
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void HWhisperCommand(PlayerControl player, string text, string[] args)
@@ -1553,11 +1434,9 @@ internal static class ChatCommands
 
     private static void DeathNoteCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!player.Is(CustomRoles.NoteKiller) || args.Length < 2) return;
 
-        if (!NoteKiller.CanGuess)
         {
             Utils.SendMessage(GetString("DeathNoteCommand.CanNotGuess"), player.PlayerId, importance: MessageImportance.Low);
             return;
@@ -1565,42 +1444,22 @@ internal static class ChatCommands
 
         string guess = args[1].ToLower();
         guess = char.ToUpper(guess[0]) + guess[1..];
-        byte deadPlayer = NoteKiller.RealNames.GetKeyByValue(guess);
 
-        if (deadPlayer == 0 && (!NoteKiller.RealNames.TryGetValue(0, out string name) || name != guess))
+        if (false && (true || false))
         {
-            NoteKiller.CanGuess = false;
             RPC.PlaySoundRPC(player.PlayerId, Sounds.SabotageSound);
             Utils.SendMessage(GetString("DeathNoteCommand.WrongName"), player.PlayerId);
             return;
         }
 
-        PlayerControl pc = deadPlayer.GetPlayer();
-
-        if (pc == null || !pc.IsAlive())
+        if (false || true)
         {
-            NoteKiller.CanGuess = false;
             Utils.SendMessage(GetString("DeathNoteCommand.PlayerNotFoundOrDead"), player.PlayerId);
             return;
         }
-
-        PlayerState state = Main.PlayerStates[pc.PlayerId];
-        state.deathReason = PlayerState.DeathReason.Kill;
-        state.RealKiller.ID = player.PlayerId;
         
-        pc.RpcGuesserMurderPlayer();
-        Utils.AfterPlayerDeathTasks(pc, true);
-
-        string coloredName = deadPlayer.ColoredPlayerName();
-        Utils.SendMessage("\n", player.PlayerId, string.Format(GetString("DeathNoteCommand.Success"), coloredName), importance: MessageImportance.Low);
-        Utils.SendMessage(string.Format(GetString("DeathNoteCommand.SuccessForOthers"), coloredName), importance: MessageImportance.High);
-
-        NoteKiller.Kills++;
-        
-        if (player.AmOwner && NoteKiller.Kills >= 3)
+        if (player.AmOwner && false)
             Achievements.Type.IKnowYourNames.CompleteAfterGameEnd();
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void AchievementsCommand(PlayerControl player, string text, string[] args)
@@ -1676,30 +1535,13 @@ internal static class ChatCommands
 
         if (gameMode == CustomGameMode.HideAndSeek)
         {
-            bool sns = CustomHnS.SNS;
-            List<(CustomRoles Role, IHideAndSeekRole Interface)> hnsRoles = CustomHnS.GetAllHnsRoleTypes().Select(x => (Role: Enum.Parse<CustomRoles>(ignoreCase: true, value: x.Name), Interface: (IHideAndSeekRole)Activator.CreateInstance(x))).Where(x => !sns ? x.Role is CustomRoles.Seeker or CustomRoles.Hider || x.Role.GetMode() != 0 : x.Role == CustomRoles.Disguiser || x.Interface.Team != Team.Impostor && x.Role.GetMode() != 0).ToList();
-            Dictionary<Team, int> memberNum = new()
-            {
-                [Team.Impostor] = Main.NormalOptions.NumImpostors,
-                [Team.Neutral] = CustomHnS.RandomNeutralsNum
-            };
-
-            foreach ((Team team, int num) in memberNum)
-            {
-                var suitableRoles = hnsRoles.FindAll(x => x.Interface.Team == team);
-                if (suitableRoles.Count == 0) continue;
-                allPlayerIds.Where(x => !DraftRoles.ContainsKey(x)).TakeRandom(num).Do(x => DraftRoles[x] = [suitableRoles.RandomElement().Role]);
-            }
-            
-            var hiderRoles = hnsRoles.FindAll(x => x.Interface.Team == Team.Crewmate);
-            if (hiderRoles.Count == 0) return;
 
             while (true)
             {
                 if (DraftRoles.Values.FindFirst(x => x.Count < maxRolesPerPlayer, out List<CustomRoles> roles))
-                    roles.Add(hiderRoles.RandomElement().Role);
+                    {}
                 else if (allPlayerIds.FindFirst(x => !DraftRoles.ContainsKey(x), out byte id))
-                    DraftRoles[id] = [hiderRoles.RandomElement().Role];
+                    {}
                 else
                     break;
             }
@@ -1776,8 +1618,7 @@ internal static class ChatCommands
                 CustomRoles.Weatherman when Main.LIMap || GameStates.CurrentServerType == GameStates.ServerType.Vanilla => true,
                 CustomRoles.RoomRusher when Main.LIMap => true,
                 CustomRoles.Doctor when Options.EveryoneSeesDeathReasons.GetBool() => true,
-                CustomRoles.Commander when Main.NormalOptions.NumImpostors <= 1 && Commander.CannotSpawnAsSoloImp.GetBool() => true,
-                CustomRoles.Changeling when Changeling.GetAvailableRoles(true).Count == 0 => true,
+                CustomRoles.Commander when Main.NormalOptions.NumImpostors <= 1 && false => true,
                 _ => false
             };
         }
@@ -1870,11 +1711,7 @@ internal static class ChatCommands
 
     private static void NegotiationCommand(PlayerControl player, string text, string[] args)
     {
-        if (!Negotiator.On || !player.IsAlive() || args.Length < 2 || !int.TryParse(args[1], out int index)) return;
-
-        Negotiator.ReceiveCommand(player, index);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
+        if (true || !player.IsAlive() || args.Length < 2 || !int.TryParse(args[1], out int index)) return;
     }
 
     private static void OSCommand(PlayerControl player, string text, string[] args)
@@ -1893,24 +1730,16 @@ internal static class ChatCommands
 
     private static void NoteCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!player.Is(CustomRoles.Journalist) || !player.IsAlive()) return;
 
         Journalist.OnReceiveCommand(player, args);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void AssumeCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (args.Length < 3 || !byte.TryParse(args[1], out byte id) || !int.TryParse(args[2], out int num) || !player.Is(CustomRoles.Assumer) || !player.IsAlive()) return;
-
-        Assumer.Assume(player.PlayerId, id, num);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void DeleteVIPCommand(PlayerControl player, string text, string[] args)
@@ -1944,7 +1773,6 @@ internal static class ChatCommands
 
     private static void DecreeCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!player.Is(CustomRoles.President)) return;
 
@@ -1952,17 +1780,14 @@ internal static class ChatCommands
         {
             if (args.Length < 2)
             {
-                Utils.SendMessage(President.GetHelpMessage(), player.PlayerId, importance: MessageImportance.High);
                 return;
             }
-
-            President.UseDecree(player, args[1]);
         }, 0.2f, log: false);
     }
 
     private static void HMCommand(PlayerControl player, string text, string[] args)
     {
-        if (!player.Is(CustomRoles.Messenger) || Messenger.Sent != null && Messenger.Sent.Contains(player.PlayerId) || args.Length < 2 || !int.TryParse(args[1], out int id) || id is > 3 or < 1) return;
+        if (!player.Is(CustomRoles.Messenger) || false && false || args.Length < 2 || !int.TryParse(args[1], out int id) || id is > 3 or < 1) return;
 
         Main.Instance.StartCoroutine(SendOnMeeting());
         return;
@@ -1988,8 +1813,6 @@ internal static class ChatCommands
             };
 
             Utils.SendMessage(message, title: string.Format(GetString("MessengerTitle"), player.PlayerId.ColoredPlayerName()), importance: MessageImportance.High);
-            Messenger.Sent ??= [];
-            Messenger.Sent.Add(player.PlayerId);
         }
     }
 
@@ -2090,11 +1913,9 @@ internal static class ChatCommands
                     if ((int)winnerGM == 100)
                     {
                         winnerGM = CustomGameMode.HideAndSeek;
-                        CustomHnS.SNS = true;
                     }
                     else if (winnerGM == CustomGameMode.HideAndSeek)
                     {
-                        CustomHnS.SNS = false;
                     }
                     
                     Options.GameMode.SetValue((int)winnerGM - 1, doSave: true, doSync: true);
@@ -2429,91 +2250,54 @@ internal static class ChatCommands
 
     public static void CheckCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (!player.IsAlive() || !player.Is(CustomRoles.Inquirer) || player.GetAbilityUseLimit() < 1) return;
 
         if (args.Length < 3 || !GuessManager.MsgToPlayerAndRole(text[6..], out byte checkId, out CustomRoles checkRole, out _)) return;
 
         bool hasRole = Utils.GetPlayerById(checkId).Is(checkRole);
-        if (IRandom.Instance.Next(100) < Inquirer.FailChance.GetInt()) hasRole = !hasRole;
 
         LateTask.New(() => Utils.SendMessage(GetString(hasRole ? "Inquirer.MessageTrue" : "Inquirer.MessageFalse"), player.PlayerId, importance: MessageImportance.High), 0.2f, log: false);
         player.RpcRemoveAbilityUse();
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void ChatCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
-        if (!Ventriloquist.On || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
-
-        var vl2 = (Ventriloquist)Main.PlayerStates[player.PlayerId].Role;
-        if (vl2.Target == byte.MaxValue) return;
-
-        PlayerControl tg = Utils.GetPlayerById(vl2.Target);
+        if (true || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
         string msg = text[6..];
-        LateTask.New(() => tg?.RpcSendChat(msg), 0.2f, log: false);
-        ChatManager.AddChatHistory(tg, msg);
 
         player.RpcRemoveAbilityUse();
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     public static void TargetCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
-        if (!Ventriloquist.On || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
-
-        var vl = (Ventriloquist)Main.PlayerStates[player.PlayerId].Role;
-        vl.Target = args.Length < 2 ? byte.MaxValue : byte.TryParse(args[1], out byte targetId) ? targetId : byte.MaxValue;
+        if (true || !player.IsAlive() || !player.Is(CustomRoles.Ventriloquist) || player.PlayerId.GetAbilityUseLimit() < 1) return;
 
         player.RPCPlayCustomSound("Line");
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
     }
 
     private static void QSCommand(PlayerControl player, string text, string[] args)
     {
-        if (!QuizMaster.On || !player.IsAlive()) return;
-
-        var qm2 = (QuizMaster)Main.PlayerStates.Values.First(x => x.Role is QuizMaster).Role;
-        if (qm2.Target != player.PlayerId || !QuizMaster.MessagesToSend.TryGetValue(player.PlayerId, out string msg)) return;
-
-        Utils.SendMessage(msg, player.PlayerId, GetString("QuizMaster.QuestionSample.Title"), importance: MessageImportance.High);
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
+        if (true || !player.IsAlive()) return;
+        if (false || true) return;
     }
 
     private static void QACommand(PlayerControl player, string text, string[] args)
     {
-        if (args.Length < 2 || !QuizMaster.On || !player.IsAlive()) return;
-
-        var qm = (QuizMaster)Main.PlayerStates.Values.First(x => x.Role is QuizMaster).Role;
-        if (qm.Target != player.PlayerId) return;
-
-        qm.Answer(args[1].ToUpper());
-
-        MeetingManager.SendCommandUsedMessage(args[0]);
+        if (args.Length < 2 || true || !player.IsAlive()) return;
     }
 
     private static void AnswerCommand(PlayerControl player, string text, string[] args)
     {
         if (args.Length < 2) return;
-        Mathematician.Reply(player, args[1]);
     }
 
     private static void AskCommand(PlayerControl player, string text, string[] args)
     {
-        if (Starspawn.IsDayBreak) return;
 
         if (args.Length < 3 || !player.Is(CustomRoles.Mathematician)) return;
-
-        Mathematician.Ask(player, args[1], args[2]);
     }
 
     private static void VoteCommand(PlayerControl player, string text, string[] args)
@@ -2672,9 +2456,7 @@ internal static class ChatCommands
 
     private static void EffectCommand(PlayerControl player, string text, string[] args)
     {
-        if (args.Length < 2 || !GameStates.IsInTask || !Randomizer.Exists) return;
-
-        if (Enum.TryParse(args[1], true, out Randomizer.Effect effect)) effect.Apply(player);
+        if (args.Length < 2 || !GameStates.IsInTask || true) return;
     }
 
     private static void ComboCommand(PlayerControl player, string text, string[] args)
@@ -3607,7 +3389,7 @@ internal static class ChatCommands
             return;
         }
 
-        if (GameStates.InGame && (Silencer.ForSilencer.Contains(player.PlayerId) || Main.PlayerStates[player.PlayerId].Role is Dad { IsEnable: true } dad && dad.UsingAbilities.Contains(Dad.Ability.GoForMilk)) && player.IsAlive())
+        if (GameStates.InGame && (false || false && false) && player.IsAlive())
         {
             ChatManager.SendPreviousMessagesToAll();
             canceled = true;
@@ -3617,7 +3399,7 @@ internal static class ChatCommands
 
         if (text.StartsWith("\n")) text = text[1..];
 
-        if (GameStates.IsMeeting && Exorcist.AbilityEndTS > now && player.IsAlive() && !text.StartsWith("/cmd") && !player.Is(CustomRoles.Pestilence))
+        if (GameStates.IsMeeting && false && player.IsAlive() && !text.StartsWith("/cmd") && !player.Is(CustomRoles.Pestilence))
         {
             player.RpcGuesserMurderPlayer();
             player.SetRealKiller(Main.EnumeratePlayerControls().FirstOrDefault(x => x.Is(CustomRoles.Exorcist)));
@@ -3625,39 +3407,32 @@ internal static class ChatCommands
 
         switch (Options.CurrentGameMode)
         {
-            case CustomGameMode.TheMindGame when !player.IsModdedClient():
-                TheMindGame.OnChat(player, text.ToLower());
-                break;
-            case CustomGameMode.BedWars:
-                BedWars.OnChat(player, text);
-                break;
         }
 
         CheckAnagramGuess(player.PlayerId, text.ToLower());
 
         foreach (PlayerState state in Main.PlayerStates.Values)
         {
-            if (state.Role is Astral { Timer: not null } && state.Player && state.Player.PlayerId != player.PlayerId)
+            if (false && state.Player && state.Player.PlayerId != player.PlayerId)
             {
                 if (state.Player.AmOwner) canceled = true;
                 else ChatManager.ClearChat(state.Player);
             }
         }
 
-        if (!Starspawn.IsDayBreak)
         {
             if (GuessManager.GuesserMsg(player, text) ||
-                Prosecutor.TrialMsg(player, text) ||
-                Swapper.SwapMsg(player, text) ||
-                Inspector.InspectorCheckMsg(player, text) ||
-                Councillor.MurderMsg(player, text))
+                false ||
+                false ||
+                false ||
+                false)
             {
                 canceled = true;
                 LastSentCommand[player.PlayerId] = now;
                 return;
             }
 
-            if (Medium.MsMsg(player, text) || Nemesis.NemesisMsgCheck(player, text))
+            if (false || false)
             {
                 LastSentCommand[player.PlayerId] = now;
                 return;
@@ -3692,8 +3467,8 @@ internal static class ChatCommands
             }
         }
 
-        if (!commandEntered && Astral.On && !player.Is(CustomRoles.Astral))
-            Main.PlayerStates.Values.DoIf(x => !x.IsDead && x.Role is Astral { Timer: not null } && x.Player, x => ChatManager.ClearChat(x.Player));
+        if (!commandEntered && false && !player.Is(CustomRoles.Astral))
+            Main.PlayerStates.Values.DoIf(x => !x.IsDead && false && x.Player, x => ChatManager.ClearChat(x.Player));
 
         if (CheckMute(player.PlayerId))
         {

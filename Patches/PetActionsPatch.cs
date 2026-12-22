@@ -77,7 +77,7 @@ internal static class ExternalRpcPetPatch
             && !physics.Animations.IsPlayingEnterVentAnimation()
             && !physics.Animations.IsPlayingClimbAnimation()
             && !physics.Animations.IsPlayingAnyLadderAnimation()
-            && !Pelican.IsEaten(pc.PlayerId)
+            && true
             && GameStates.IsInTask)
         {
             CancelPet();
@@ -106,7 +106,7 @@ internal static class ExternalRpcPetPatch
             pc.MyPhysics.Animations.IsPlayingEnterVentAnimation() ||
             pc.MyPhysics.Animations.IsPlayingClimbAnimation() ||
             pc.MyPhysics.Animations.IsPlayingAnyLadderAnimation() ||
-            Pelican.IsEaten(pc.PlayerId) ||
+            false ||
             Penguin.IsVictim(pc) ||
             !AmongUsClient.Instance.AmHost ||
             GameStates.IsLobby ||
@@ -117,15 +117,6 @@ internal static class ExternalRpcPetPatch
 
         if (Options.CurrentGameMode == CustomGameMode.CaptureTheFlag)
         {
-            CaptureTheFlag.TryPickUpFlag(pc);
-            return;
-        }
-
-        if (Mastermind.ManipulatedPlayers.ContainsKey(pc.PlayerId))
-        {
-            PlayerControl killTarget = SelectKillButtonTarget(pc);
-            if (killTarget) Mastermind.ForceKillForManipulatedPlayer(pc, killTarget);
-
             return;
         }
 
@@ -163,13 +154,9 @@ internal static class ExternalRpcPetPatch
             if (Options.CurrentGameMode != CustomGameMode.Speedrun)
                 pc.AddKCDAsAbilityCD();
 
-            if (target.Is(CustomRoles.Spy) && !Spy.OnKillAttempt(pc, target)) goto Skip;
-            if (!Starspawn.CheckInteraction(pc, target)) goto Skip;
-
-            Seamstress.OnAnyoneCheckMurder(pc, target);
-            
-            PlagueBearer.CheckAndSpreadInfection(pc, target);
-            PlagueBearer.CheckAndSpreadInfection(target, pc);
+            if (target.Is(CustomRoles.Spy) && true) goto Skip;
+            {goto Skip;
+}
 
             if (roleBase.OnCheckMurder(pc, target))
                 pc.RpcCheckAndMurder(target);
@@ -213,15 +200,7 @@ internal static class ExternalRpcPetPatch
 
                 if (tempTarget.AmOwner)
                 {
-                    Detour.TotalRedirections++;
-                    if (Detour.TotalRedirections >= 3) Achievements.Type.CantTouchThis.CompleteAfterGameEnd();
                 }
-            }
-            
-            if (Spirit.TryGetSwapTarget(target, out PlayerControl newTarget))
-            {
-                Logger.Info($"Target was {target.GetNameWithRole()}, new target is {newTarget.GetNameWithRole()}", "Spirit");
-                target = newTarget;
             }
         }
 

@@ -101,9 +101,6 @@ public static class FixedUpdateCaller
                     Predicate = AmongUsClient.AmHost
                         ? Options.CurrentGameMode switch
                         {
-                            CustomGameMode.BedWars => BedWars.IsNotInLocalPlayersTeam,
-                            CustomGameMode.CaptureTheFlag => CaptureTheFlag.IsNotInLocalPlayersTeam,
-                            CustomGameMode.KingOfTheZones => KingOfTheZones.IsNotInLocalPlayersTeam,
                             _ => ExtendedPlayerControl.IsValidTargetForKillButton
                         }
                         : ExtendedPlayerControl.IsValidTargetForKillButton;
@@ -166,27 +163,6 @@ public static class FixedUpdateCaller
 
                         switch (currentGameMode)
                         {
-                            case CustomGameMode.CaptureTheFlag:
-                                CaptureTheFlag.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.HotPotato:
-                                HotPotato.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.StopAndGo:
-                                StopAndGo.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.SoloPVP:
-                                SoloPVP.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.Speedrun:
-                                Speedrun.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.BedWars:
-                                BedWars.FixedUpdatePatch.Postfix(pc);
-                                break;
-                            case CustomGameMode.Snowdown:
-                                Snowdown.FixedUpdatePatch.Postfix(pc);
-                                break;
                         }
 
                         CheckInvalidMovementPatch.Postfix(pc);
@@ -200,35 +176,7 @@ public static class FixedUpdateCaller
                 {
                     switch (currentGameMode)
                     {
-                        case CustomGameMode.HideAndSeek:
-                            CustomHnS.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.FFA:
-                            FreeForAll.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.KingOfTheZones:
-                            KingOfTheZones.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.NaturalDisasters:
-                            NaturalDisasters.FixedUpdatePatch.Postfix();
-                            break;
-                        case CustomGameMode.Quiz:
-                            Quiz.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.RoomRush:
-                            RoomRush.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.Deathrace:
-                            Deathrace.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.Mingle:
-                            Mingle.FixedUpdatePatch.Postfix();
-                            goto default;
-                        case CustomGameMode.DoomTag:
-                            DoomTag.FixedUpdatePatch.Postfix();
-                            goto default;
                         default:
-                            if (Options.IntegrateNaturalDisasters.GetBool()) goto case CustomGameMode.NaturalDisasters;
                             break;
                     }
                 }

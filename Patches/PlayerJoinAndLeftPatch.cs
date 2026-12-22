@@ -499,7 +499,7 @@ internal static class OnPlayerJoinedPatch
                 }
 
                 if (client.Character && client.Character.Data && (client.Character.Data.DefaultOutfit.ColorId < 0 || Palette.PlayerColors.Length <= client.Character.Data.DefaultOutfit.ColorId) && PlayerControl.AllPlayerControls.Count >= 17)
-                    Disco.ChangeColor(client.Character);
+                    {}
             }
             catch { }
         }, 4.5f, "green bean kick late task", false);
@@ -566,15 +566,6 @@ internal static class OnPlayerLeftPatch
 
                 switch (Options.CurrentGameMode)
                 {
-                    case CustomGameMode.HideAndSeek:
-                        CustomHnS.PlayerRoles.Remove(id);
-                        break;
-                    case CustomGameMode.Mingle when data.Character.IsAlive():
-                        Mingle.HandleDisconnect();
-                        break;
-                    case CustomGameMode.BedWars:
-                        BedWars.OnDisconnect(data.Character);
-                        break;
                 }
 
                 if (data.Character.Is(CustomRoles.Lovers) && data.Character.IsAlive())
@@ -590,28 +581,7 @@ internal static class OnPlayerLeftPatch
 
                 switch (data.Character.GetCustomRole())
                 {
-                    case CustomRoles.Pelican:
-                        Pelican.OnPelicanDied(id);
-                        break;
-                    case CustomRoles.Markseeker:
-                        Markseeker.OnDeath(data.Character);
-                        break;
-                    case CustomRoles.Jackal:
-                        Jackal.Instances.Do(x => x.PromoteSidekick());
-                        break;
                 }
-
-                if (Executioner.Target.ContainsValue(id))
-                    Executioner.ChangeRoleByTarget(data.Character);
-
-                if (Lawyer.Target.ContainsValue(id))
-                    Lawyer.ChangeRoleByTarget(data.Character);
-
-                if (Spiritualist.SpiritualistTarget == id)
-                    Spiritualist.RemoveTarget();
-
-                if (CopyCat.PlayerIdList.Remove(id))
-                    CopyCat.Instances.RemoveAll(x => !x.CopyCatPC);
 
                 Postman.CheckAndResetTargets(data.Character);
                 GhostRolesManager.AssignedGhostRoles.Remove(id);

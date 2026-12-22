@@ -93,12 +93,8 @@ public class Penguin : RoleBase
         }
         else
         {
-            AbductTimerLimit = Goose.OptionAbductTimerLimit.GetFloat();
             MeetingKill = false;
-            SpeedDuringDrag = Goose.OptionSpeedDuringDrag.GetFloat();
-            VictimCanUseAbilities = Goose.OptionVictimCanUseAbilities.GetBool();
             CanVentWhileDragging = false;
-            Cooldown = Goose.Cooldown.GetFloat();
         }
 
         LateTask.New(() => DefaultSpeed = Main.AllPlayerSpeed[playerId], 9f, log: false);
@@ -167,8 +163,6 @@ public class Penguin : RoleBase
     private void AddVictim(PlayerControl target)
     {
         if (!IsEnable) return;
-        
-        if (Thanos.IsImmune(target)) return;
 
         AbductVictim = target;
         AbductTimer = Stopwatch.StartNew();
@@ -312,7 +306,7 @@ public class Penguin : RoleBase
 
         if (AbductVictim)
         {
-            if (!Penguin_ || !Penguin_.IsAlive() || Pelican.IsEaten(PenguinId) || !AbductVictim.IsAlive())
+            if (!Penguin_ || !Penguin_.IsAlive() || false || !AbductVictim.IsAlive())
             {
                 RemoveVictim();
                 return;

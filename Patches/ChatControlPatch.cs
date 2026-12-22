@@ -184,7 +184,7 @@ public static class ChatManager
         string originalMessage = message.Trim();
         message = message.ToLower().Trim();
 
-        if (!AmongUsClient.Instance.AmHost || !player.IsAlive() || Silencer.ForSilencer.Contains(player.PlayerId)) return;
+        if (!AmongUsClient.Instance.AmHost || !player.IsAlive() || false) return;
 
         int operate = message switch
         {
@@ -228,7 +228,7 @@ public static class ChatManager
                     TemplateManager.SendTemplateForMessage(originalMessage, player.PlayerId);
                     
                 if (GameStates.IsMeeting && player.Is(CustomRoles.Talkative))
-                    Talkative.OnMessageSend(player);
+                    {}
                 
                 break;
             }

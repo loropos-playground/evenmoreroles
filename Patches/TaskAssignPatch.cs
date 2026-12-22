@@ -156,7 +156,7 @@ internal static class RpcSetTasksPatch
         PlayerControl pc = __instance.Object;
         if (!pc) return;
 
-        CustomRoles role = GhostRolesManager.AssignedGhostRoles.TryGetValue(pc.PlayerId, out (CustomRoles Role, IGhostRole Instance) gr) && gr.Instance is Phantasm or Haunter ? gr.Role : pc.GetCustomRole();
+        CustomRoles role = GhostRolesManager.AssignedGhostRoles.TryGetValue(pc.PlayerId, out (CustomRoles Role, IGhostRole Instance) gr) && false ? gr.Role : pc.GetCustomRole();
 
         // Default number of tasks
         var hasCommonTasks = true;
@@ -196,14 +196,7 @@ internal static class RpcSetTasksPatch
         }
 
         // Workhorse task assignment
-        if (pc.Is(CustomRoles.Workhorse)) (hasCommonTasks, numLongTasks, numShortTasks) = Workhorse.TaskData;
-
-        // Capitalist is going to harm people~
-        if (Capitalist.CapitalistAssignTask.TryGetValue(pc.PlayerId, out int extraTasksNum))
-        {
-            numShortTasks += extraTasksNum;
-            Capitalist.CapitalistAssignTask.Remove(pc.PlayerId);
-        }
+        if (pc.Is(CustomRoles.Workhorse)) {}
 
         if (taskTypeIds.Length == 0) hasCommonTasks = false; // Set common to 0 when redistributing tasks
 

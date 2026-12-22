@@ -36,14 +36,12 @@ internal static class EndGamePatch
 
         foreach ((byte id, PlayerState state) in Main.PlayerStates)
         {
-            if (Doppelganger.PlayerIdList.Count > 0 && Doppelganger.DoppelVictim.ContainsKey(id))
+            if (false && false)
             {
                 PlayerControl dpc = Utils.GetPlayerById(id);
 
                 if (dpc != null)
                 {
-                    dpc.RpcSetName(Doppelganger.DoppelVictim[id]);
-                    Main.AllPlayerNames[id] = Doppelganger.DoppelVictim[id];
                 }
             }
 
@@ -116,13 +114,11 @@ internal static class EndGamePatch
         }
 
         Arsonist.IsDoused = [];
-        Revolutionist.IsDraw = [];
 
         Main.VisibleTasksCount = false;
 
         CustomNetObject.Reset();
         Main.LoversPlayers.Clear();
-        Bloodmoon.OnMeetingStart();
         AFKDetector.ExemptedPlayers.Clear();
         PerSecondUpdateScheduler.Reset();
 
@@ -149,36 +145,15 @@ internal static class EndGamePatch
                     Main.GotShieldAnimationInfoThisGame.Clear();
                     if (Main.GM.Value) Main.PlayerStates[PlayerControl.LocalPlayer.PlayerId].SetAlive();
                     break;
-                case CustomGameMode.StopAndGo:
-                    Main.EnumeratePlayerControls().Do(x => StopAndGo.HasPlayed.Add(x.FriendCode));
-                    break;
-                case CustomGameMode.RoomRush:
-                    Main.EnumeratePlayerControls().Do(x => RoomRush.HasPlayedFriendCodes.Add(x.FriendCode));
-                    break;
-                case CustomGameMode.KingOfTheZones:
-                    Main.EnumeratePlayerControls().Do(x => KingOfTheZones.PlayedFCs.Add(x.FriendCode));
-                    break;
-                case CustomGameMode.Quiz:
-                    Main.EnumeratePlayerControls().Do(x => Quiz.HasPlayedFriendCodes.Add(x.FriendCode));
-                    break;
                 case CustomGameMode.Deathrace:
                     MapNames map = Main.CurrentMap;
                     
                     foreach (PlayerControl pc in Main.CachedAllPlayerControls())
                     {
-                        if (!Deathrace.PlayedMaps.TryGetValue(pc.FriendCode, out var maps))
-                            Deathrace.PlayedMaps[pc.FriendCode] = [map];
-                        else
-                            maps.Add(map);
+                        {}
                     }
 
                     break;
-                case CustomGameMode.Mingle:
-                    Main.EnumeratePlayerControls().Do(x => Mingle.HasPlayedFCs.Add(x.FriendCode));
-                    break;
-                case CustomGameMode.NaturalDisasters:
-                    NaturalDisasters.FixedUpdatePatch.LastDisasterTimer.Reset();
-                    goto default;
                 default:
                     if (Main.HasPlayedGM.TryGetValue(Options.CurrentGameMode, out HashSet<string> playedFCs))
                         playedFCs.UnionWith(Main.EnumeratePlayerControls().Select(x => x.FriendCode));
@@ -240,14 +215,13 @@ internal static class SetEverythingUpPatch
                     __instance.BackgroundBar.material.color = new Color32(245, 82, 82, 255);
                     customWinnerText = CustomWinnerHolder.WinnerIds.Select(x => x.ColoredPlayerName()).Join() + GetString("Win");
                     customWinnerColor = "#f55252";
-                    additionalWinnerText = "\n" + string.Format(GetString("SoloPVP.WinnersKillCount"), SoloPVP.PlayerScore[CustomWinnerHolder.WinnerIds.First()]);
                     goto Skip;
                 }
                 case CustomGameMode.FFA:
                 {
                     byte winnerId = CustomWinnerHolder.WinnerIds.FirstOrDefault();
                     __instance.BackgroundBar.material.color = new Color32(0, 255, 255, 255);
-                    winnerText.text = FreeForAll.FFATeamMode.GetBool() ? string.Empty : Main.AllPlayerNames[winnerId] + GetString("Win");
+                    winnerText.text = false ? string.Empty : Main.AllPlayerNames[winnerId] + GetString("Win");
                     winnerText.color = Main.PlayerColors[winnerId];
                     goto EndOfText;
                 }
@@ -277,10 +251,6 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.CaptureTheFlag:
                 {
-                    (Color Color, string Team) winnerData = CaptureTheFlag.WinnerData;
-                    __instance.BackgroundBar.material.color = winnerData.Color;
-                    winnerText.text = winnerData.Team;
-                    winnerText.color = winnerData.Color;
                     goto EndOfText;
                 }
                 case CustomGameMode.NaturalDisasters:
@@ -312,10 +282,6 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.KingOfTheZones:
                 {
-                    (Color Color, string Team) winnerData = KingOfTheZones.WinnerData;
-                    __instance.BackgroundBar.material.color = winnerData.Color;
-                    winnerText.text = winnerData.Team;
-                    winnerText.color = winnerData.Color;
                     goto EndOfText;
                 }
                 case CustomGameMode.Quiz:
@@ -335,10 +301,6 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.BedWars:
                 {
-                    (Color Color, string Team) winnerData = BedWars.WinnerData;
-                    __instance.BackgroundBar.material.color = winnerData.Color;
-                    winnerText.text = winnerData.Team;
-                    winnerText.color = winnerData.Color;
                     goto EndOfText;
                 }
                 case CustomGameMode.Deathrace:
@@ -517,7 +479,6 @@ internal static class SetEverythingUpPatch
                 case CustomGameMode.SoloPVP:
                 {
                     List<(int, byte)> list = [];
-                    list.AddRange(cloneRoles.Select(id => (SoloPVP.GetRankFromScore(id), id)));
 
                     list.Sort();
                     foreach ((int, byte) id in list.Where(x => EndGamePatch.SummaryText.ContainsKey(x.Item2)))
@@ -528,7 +489,6 @@ internal static class SetEverythingUpPatch
                 case CustomGameMode.FFA:
                 {
                     List<(int, byte)> list = [];
-                    list.AddRange(cloneRoles.Select(id => (FreeForAll.GetRankFromScore(id), id)));
 
                     list.Sort();
                     foreach ((int, byte) id in list.Where(x => EndGamePatch.SummaryText.ContainsKey(x.Item2)))
@@ -539,7 +499,6 @@ internal static class SetEverythingUpPatch
                 case CustomGameMode.StopAndGo:
                 {
                     List<(int, byte)> list = [];
-                    list.AddRange(cloneRoles.Select(id => (StopAndGo.GetRankFromScore(id), id)));
 
                     list.Sort();
                     foreach ((int, byte) id in list.Where(x => EndGamePatch.SummaryText.ContainsKey(x.Item2)))
@@ -549,8 +508,6 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.HotPotato:
                 {
-                    IOrderedEnumerable<byte> list = cloneRoles.OrderByDescending(HotPotato.GetSurvivalTime);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
 
                     break;
                 }
@@ -563,29 +520,21 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.CaptureTheFlag:
                 {
-                    IOrderedEnumerable<byte> list = cloneRoles.OrderByDescending(CaptureTheFlag.GetFlagTime);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
 
                     break;
                 }
                 case CustomGameMode.NaturalDisasters:
                 {
-                    IOrderedEnumerable<byte> list = cloneRoles.OrderByDescending(NaturalDisasters.SurvivalTime);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
 
                     break;
                 }
                 case CustomGameMode.RoomRush:
                 {
-                    IOrderedEnumerable<byte> list = RoomRush.PointsSystem ? cloneRoles.OrderByDescending(x => int.TryParse(RoomRush.GetPoints(x).Split('/')[0], out int i) ? i : 0) : cloneRoles.OrderByDescending(RoomRush.GetSurvivalTime);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
 
                     break;
                 }
                 case CustomGameMode.KingOfTheZones:
                 {
-                    IOrderedEnumerable<byte> list = cloneRoles.OrderByDescending(KingOfTheZones.GetZoneTime);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
 
                     break;
                 }
@@ -603,8 +552,6 @@ internal static class SetEverythingUpPatch
                 }
                 case CustomGameMode.TheMindGame:
                 {
-                    IOrderedEnumerable<byte> list = cloneRoles.OrderByDescending(TheMindGame.GetPoints);
-                    foreach (byte id in list.Where(EndGamePatch.SummaryText.ContainsKey)) sb.Append('\n').Append(EndGamePatch.SummaryText[id]);
                     break;
                 }
                 default:

@@ -68,7 +68,6 @@ public class Witch : RoleBase
 
         IsHM = Main.PlayerStates[playerId].MainRole == CustomRoles.HexMaster;
         if (!IsHM) playerId.SetAbilityUseLimit(MaxSpellsPerRound.GetInt());
-        NowSwitchTrigger = IsHM ? (SwitchTrigger)HexMaster.ModeSwitchAction.GetValue() : (SwitchTrigger)ModeSwitchAction.GetValue();
     }
 
     public override void Remove(byte playerId)
@@ -229,7 +228,6 @@ public class Witch : RoleBase
 
     public override bool OnCheckMurder(PlayerControl killer, PlayerControl target)
     {
-        if (Medic.ProtectList.Contains(target.PlayerId)) return false;
 
         if (NowSwitchTrigger == SwitchTrigger.DoubleTrigger)
             return killer.CheckDoubleTrigger(target, () => SetSpelled(killer, target));

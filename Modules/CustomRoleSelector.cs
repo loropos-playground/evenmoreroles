@@ -62,8 +62,6 @@ internal static class CustomRoleSelector
 
             if (hns)
             {
-                CustomHnS.AssignRoles();
-                RoleResult = CustomHnS.PlayerRoles.ToDictionary(x => x.Key, x => x.Value.Role);
                 return;
             }
         }
@@ -88,9 +86,6 @@ internal static class CustomRoleSelector
 
         foreach (byte id in Main.SetRoles.Keys.Where(id => !Utils.GetPlayerById(id)).ToArray()) Main.SetRoles.Remove(id);
 
-        (bool Spawning, bool OneIsImp) loversData = (Lovers.LegacyLovers.GetBool(), rd.Next(100) < Lovers.LovingImpostorSpawnChance.GetInt());
-        loversData.Spawning &= rd.Next(100) < Options.CustomAdtRoleSpawnRate[CustomRoles.Lovers].GetInt();
-
         HashSet<CustomRoles> xorBannedRoles = [];
 
         foreach ((CustomRoles, CustomRoles) xor in Main.XORRoles)
@@ -104,33 +99,10 @@ internal static class CustomRoleSelector
         foreach (CustomRoles role in Main.CustomRoleValues)
         {
             int chance = role.GetMode();
-            if (role.IsVanilla() || chance == 0 || role.IsAdditionRole() || role.OnlySpawnsWithPets() && !Options.UsePets.GetBool() || CustomHnS.AllHnSRoles.Contains(role) || xorBannedRoles.Contains(role)) continue;
+            if (role.IsVanilla() || chance == 0 || role.IsAdditionRole() || role.OnlySpawnsWithPets() && !Options.UsePets.GetBool() || false || xorBannedRoles.Contains(role)) continue;
 
             switch (role)
             {
-                case CustomRoles.CameraMan when Main.LIMap:
-                case CustomRoles.Weatherman when Main.LIMap || GameStates.CurrentServerType == GameStates.ServerType.Vanilla:
-                case CustomRoles.Doctor when Options.EveryoneSeesDeathReasons.GetBool():
-                case CustomRoles.LovingCrewmate or CustomRoles.LovingImpostor when !loversData.Spawning:
-                case CustomRoles.Commander when optImpNum <= 1 && Commander.CannotSpawnAsSoloImp.GetBool():
-                case CustomRoles.Changeling when Changeling.GetAvailableRoles(true).Count == 0:
-                case CustomRoles.Camouflager when Camouflager.DoesntSpawnOnFungle.GetBool() && Main.CurrentMap == MapNames.Fungle:
-                case CustomRoles.Battery when Main.CurrentMap == MapNames.Fungle:
-                case CustomRoles.Beacon when Main.CurrentMap == MapNames.Fungle:
-                case CustomRoles.Stalker when Main.CurrentMap == MapNames.Fungle:
-                case CustomRoles.Pelican when roles[RoleAssignType.Impostor].Any(x => x.Role == CustomRoles.Duellist):
-                case CustomRoles.Duellist when roles[RoleAssignType.NeutralKilling].Any(x => x.Role == CustomRoles.Pelican):
-                case CustomRoles.VengefulRomantic:
-                case CustomRoles.RuthlessRomantic:
-                case CustomRoles.Deathknight:
-                case CustomRoles.Convict:
-                case CustomRoles.Renegade:
-                case CustomRoles.CovenMember:
-                case CustomRoles.CovenLeader:
-                case CustomRoles.Death:
-                case CustomRoles.GM:
-                case CustomRoles.NotAssigned:
-                    continue;
             }
 
             int count = role.GetCount();
@@ -155,18 +127,6 @@ internal static class CustomRoleSelector
         }
         else
             roles[RoleAssignType.Impostor].RemoveAll(x => x.Role == CustomRoles.Loner);
-
-        loversData.OneIsImp &= roles[RoleAssignType.Impostor].Count(x => x.SpawnChance == 100) < optImpNum;
-
-        if (loversData.Spawning)
-        {
-            if (loversData.OneIsImp)
-            {
-                roles[RoleAssignType.Crewmate].Add(new(CustomRoles.LovingCrewmate, 100, 1));
-                roles[RoleAssignType.Impostor].Add(new(CustomRoles.LovingImpostor, 100, 1));
-            }
-            else roles[RoleAssignType.Crewmate].Add(new(CustomRoles.LovingCrewmate, 100, 2));
-        }
 
         (OptionItem MinSetting, OptionItem MaxSetting) covenLimits = Options.FactionMinMaxSettings[Team.Coven];
         int numCovens;
@@ -386,8 +346,8 @@ internal static class CustomRoleSelector
         }
 
         if (rd.Next(0, 100) < Jester.SunnyboyChance.GetInt() && finalRolesList.Remove(CustomRoles.Jester)) finalRolesList.Add(CustomRoles.Sunnyboy);
-        if (rd.Next(0, 100) < Arrogance.BardChance.GetInt() && finalRolesList.Remove(CustomRoles.Arrogance)) finalRolesList.Add(CustomRoles.Bard);
-        if (rd.Next(0, 100) < Bomber.NukerChance.GetInt() && finalRolesList.Remove(CustomRoles.Bomber)) finalRolesList.Add(CustomRoles.Nuker);
+        if (false && finalRolesList.Remove(CustomRoles.Arrogance)) finalRolesList.Add(CustomRoles.Bard);
+        if (false && finalRolesList.Remove(CustomRoles.Bomber)) finalRolesList.Add(CustomRoles.Nuker);
 
         RoleResult.AddRange(allPlayers.Shuffle().Zip(finalRolesList.Shuffle()).ToDictionary(x => x.First.PlayerId, x => x.Second), false);
         Logger.Info(RoleResult.Values.Join(", ", x => x.ToString()), "RoleResults");

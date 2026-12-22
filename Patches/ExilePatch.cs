@@ -22,10 +22,8 @@ internal static class ExileControllerWrapUpPatch
         if (!AmongUsClient.Instance.AmHost) return;
         
         CustomRoles role = exiled.GetCustomRole();
-        bool collectorWin = Collector.CollectorWin(false);
-        bool decidedWinner = collectorWin;
 
-        if (!collectorWin && exiled != null)
+        if (true && exiled != null)
         {
             //exiled.IsDead = true;
             Main.PlayerStates[exiled.PlayerId].deathReason = PlayerState.DeathReason.Vote;
@@ -41,23 +39,19 @@ internal static class ExileControllerWrapUpPatch
                     Main.EnumeratePlayerControls()
                         .Where(x => x.Is(CustomRoles.Innocent) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == exiled.PlayerId)
                         .Do(x => CustomWinnerHolder.WinnerIds.Add(x.PlayerId));
-
-                    decidedWinner = true;
                 }
             }
 
             if (role.Is(Team.Impostor) || role.Is(Team.Neutral))
-                Stressed.OnNonCrewmateEjected();
+                {}
             else
-                Stressed.OnCrewmateEjected();
+                {}
 
             if (role.Is(Team.Impostor))
-                Damocles.OnImpostorEjected();
+                {}
             else
             {
-                Cantankerous.OnCrewmateEjected();
                 Mafioso.OnCrewmateEjected();
-                Damocles.OnCrewmateEjected();
             }
 
             if (CustomWinnerHolder.WinnerTeam != CustomWinner.Terrorist)
@@ -66,25 +60,17 @@ internal static class ExileControllerWrapUpPatch
 
         if (role == CustomRoles.Jester)
         {
-            if (decidedWinner) CustomWinnerHolder.ShiftWinnerAndSetWinner(CustomWinner.Jester);
-            else CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Jester);
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Jester);
 
             CustomWinnerHolder.WinnerIds.Add(exiled.PlayerId);
-            decidedWinner = true;
         }
 
-        if (Executioner.CheckExileTarget(exiled)) decidedWinner = true;
-
         Witch.RemoveSpelledPlayer();
-
-        Swapper.OnExileFinish();
 
         foreach (PlayerControl pc in Main.CachedAllPlayerControls())
         {
             if (pc.Is(CustomRoles.Warlock))
             {
-                Warlock.CursedPlayers[pc.PlayerId] = null;
-                Warlock.IsCurseAndKill[pc.PlayerId] = false;
             }
 
             pc.ResetKillCooldown(false);
@@ -100,29 +86,11 @@ internal static class ExileControllerWrapUpPatch
 
         try
         {
-            if (Lazy.BeforeMeetingPositions != null)
-            {
-                foreach ((byte id, Vector2 pos) in Lazy.BeforeMeetingPositions)
-                {
-                    PlayerControl pc = id.GetPlayer();
-                    if (!pc || !pc.IsAlive()) continue;
-
-                    pc.TP(pos);
-                }
-            }
         }
         catch (Exception e) { Utils.ThrowException(e); }
 
-        Lazy.BeforeMeetingPositions = null;
-
         FallFromLadder.Reset();
         Utils.CountAlivePlayers(true);
-        
-        if (decidedWinner)
-        {
-            GameEndChecker.ShouldNotCheck = false;
-            GameEndChecker.CheckCustomEndCriteria();
-        }
 
         if (!exiled) return;
         PlayerControl exiledPlayer = exiled.Object;

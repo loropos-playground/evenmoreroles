@@ -150,7 +150,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (sender.player.HasDesyncRole() || sender.player.GetCustomRole() is CustomRoles.Transporter or CustomRoles.Lighter or CustomRoles.Doomsayer || sender.player.Is(CustomRoles.Torch) || sender.player.Is(CustomRoles.Mare) || sender.player.Is(CustomRoles.Sleep) || Beacon.IsAffectedPlayer(sender.player.PlayerId)))
+            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (sender.player.HasDesyncRole() || sender.player.GetCustomRole() is CustomRoles.Transporter or CustomRoles.Lighter or CustomRoles.Doomsayer || sender.player.Is(CustomRoles.Torch) || sender.player.Is(CustomRoles.Mare) || sender.player.Is(CustomRoles.Sleep) || false))
                 sender.SetDirty();
         }
     }
@@ -162,7 +162,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (Grenadier.GrenadierBlinding.Count > 0 && (sender.player.IsImpostor() || sender.player.GetCustomRole().IsNeutral() && Options.GrenadierCanAffectNeutral.GetBool()) || Grenadier.MadGrenadierBlinding.Count > 0 && !sender.player.GetCustomRole().IsImpostorTeam() && !sender.player.Is(CustomRoles.Madmate)))
+            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (false && (sender.player.IsImpostor() || sender.player.GetCustomRole().IsNeutral() && Options.GrenadierCanAffectNeutral.GetBool()) || false && !sender.player.GetCustomRole().IsImpostorTeam() && !sender.player.Is(CustomRoles.Madmate)))
                 sender.SetDirty();
         }
     }
@@ -401,38 +401,28 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
             {
                 case CustomGameMode.FFA:
                 {
-                    if (FreeForAll.FFALowerVisionList.ContainsKey(player.PlayerId))
-                    {
-                        opt.SetVision(true);
-                        opt.SetFloat(FloatOptionNames.CrewLightMod, FreeForAll.FFALowerVision.GetFloat());
-                        opt.SetFloat(FloatOptionNames.ImpostorLightMod, FreeForAll.FFALowerVision.GetFloat());
-                    }
-                    else SetMaxVision();
+                    SetMaxVision();
 
                     break;
                 }
                 case CustomGameMode.CaptureTheFlag:
                 {
-                    CaptureTheFlag.ApplyGameOptions();
                     goto case CustomGameMode.RoomRush;
                 }
                 case CustomGameMode.Snowdown:
                 {
-                    Snowdown.ApplyGameOptions();
                     goto case CustomGameMode.RoomRush;
                 }
                 case CustomGameMode.DoomTag:
                 {
-                    DoomTag.ApplyGameOptions(opt, player.PlayerId);
                     break;
                 }
                 case CustomGameMode.NaturalDisasters:
                 {
                     SetMaxVision();
-                    NaturalDisasters.ApplyGameOptions(opt, player.PlayerId);
                     break;
                 }
-                case CustomGameMode.RoomRush when RoomRush.VentLimit.TryGetValue(player.PlayerId, out int vl) && vl > 0:
+                case CustomGameMode.RoomRush when false && false:
                 {
                     AURoleOptions.EngineerCooldown = 0.01f;
                     AURoleOptions.EngineerInVentMaxTime = 0f;
@@ -476,7 +466,6 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                 }
                 case CustomGameMode.HideAndSeek:
                 {
-                    CustomHnS.ApplyGameOptions(opt, player);
                     break;
                 }
                 case CustomGameMode.TheMindGame:
@@ -496,7 +485,6 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                 }
                 case CustomGameMode.Standard:
                 {
-                    President.OnAnyoneApplyGameOptions(opt);
                     
                     AURoleOptions.ViperDissolveTime = ImpostorVanillaRoles.ViperDissolveTime.GetFloat(); // can't be desynced
 
@@ -586,7 +574,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                                 opt.SetVision(Options.MadmateHasImpostorVision.GetBool());
                                 break;
                             }
-                            case CustomRoles.Lovers when Main.LoversPlayers.Count(x => x.IsAlive()) == 1 && Lovers.LoverDieConsequence.GetValue() == 2:
+                            case CustomRoles.Lovers when Main.LoversPlayers.Count(x => x.IsAlive()) == 1 && false:
                             {
                                 opt.SetFloat(FloatOptionNames.CrewLightMod, Main.DefaultCrewmateVision / 2f);
                                 opt.SetFloat(FloatOptionNames.ImpostorFlashlightSize, Main.DefaultImpostorVision / 2f);
@@ -594,32 +582,22 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                             }
                             case CustomRoles.Nimble when roleTypes == RoleTypes.Engineer:
                             {
-                                AURoleOptions.EngineerCooldown = Nimble.NimbleCD.GetFloat();
-                                AURoleOptions.EngineerInVentMaxTime = Nimble.NimbleInVentTime.GetFloat();
                                 break;
                             }
                             case CustomRoles.Physicist when roleTypes == RoleTypes.Scientist:
                             {
-                                AURoleOptions.ScientistCooldown = Physicist.PhysicistCD.GetFloat();
-                                AURoleOptions.ScientistBatteryCharge = Physicist.PhysicistViewDuration.GetFloat();
                                 break;
                             }
                             case CustomRoles.Finder when roleTypes == RoleTypes.Tracker:
                             {
-                                AURoleOptions.TrackerCooldown = Finder.FinderCD.GetFloat();
-                                AURoleOptions.TrackerDuration = Finder.FinderDuration.GetFloat();
-                                AURoleOptions.TrackerDelay = Finder.FinderDelay.GetFloat();
                                 break;
                             }
                             case CustomRoles.Noisy when roleTypes == RoleTypes.Noisemaker:
                             {
-                                AURoleOptions.NoisemakerImpostorAlert = Noisy.NoisyImpostorAlert.GetBool();
-                                AURoleOptions.NoisemakerAlertDuration = Noisy.NoisyAlertDuration.GetFloat();
                                 break;
                             }
                             case CustomRoles.Examiner when roleTypes == RoleTypes.Detective:
                             {
-                                AURoleOptions.DetectiveSuspectLimit = Examiner.ExaminerSuspectLimit.GetFloat();
                                 break;
                             }
                         }
@@ -630,7 +608,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
             }
             
             if (Options.IntegrateNaturalDisasters.GetBool() && Options.CurrentGameMode != CustomGameMode.NaturalDisasters)
-                NaturalDisasters.ApplyGameOptions(opt, player.PlayerId);
+                {}
 
             switch (player.GetCustomRoleTypes())
             {
@@ -688,14 +666,14 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
 
             try
             {
-                if (Shifter.WasShifter.Contains(player.PlayerId) && role.IsImpostor()) opt.SetVision(true);
+                if (false && role.IsImpostor()) opt.SetVision(true);
             }
             catch (Exception e) { Utils.ThrowException(e); }
 
             try { state.Role.ApplyGameOptions(opt, player.PlayerId); }
             catch (Exception e) { Utils.ThrowException(e); }
 
-            if (player.Is(CustomRoles.Bloodlust) && Bloodlust.HasImpVision.GetBool()) opt.SetVision(true);
+            if (player.Is(CustomRoles.Bloodlust) && false) opt.SetVision(true);
 
             if (!player.Is(CustomRoles.Focused) && Main.CachedAllPlayerControls().Exists(x => x.Is(CustomRoles.Bewilder) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == player.PlayerId && !x.Is(CustomRoles.Hangman)))
             {
@@ -704,10 +682,10 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                 opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.BewilderVision.GetFloat());
             }
 
-            if (Grenadier.GrenadierBlinding.Count > 0 &&
+            if (false &&
                 (role.IsImpostor() ||
                  role.IsNeutral() && Options.GrenadierCanAffectNeutral.GetBool()) ||
-                Grenadier.MadGrenadierBlinding.Count > 0 && !role.IsImpostorTeam() && !player.Is(CustomRoles.Madmate))
+                false && !role.IsImpostorTeam() && !player.Is(CustomRoles.Madmate))
             {
                 opt.SetVision(false);
                 opt.SetFloat(FloatOptionNames.CrewLightMod, Options.GrenadierCauseVision.GetFloat());
@@ -716,64 +694,16 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
 
             switch (role)
             {
-                case CustomRoles.Alchemist when ((Alchemist)state.Role).VisionPotionActive:
-                    opt.SetVision(false);
-
-                    if (Utils.IsActive(SystemTypes.Electrical))
-                        opt.SetFloat(FloatOptionNames.CrewLightMod, Alchemist.VisionOnLightsOut.GetFloat() * 5);
-                    else
-                        opt.SetFloat(FloatOptionNames.CrewLightMod, Alchemist.Vision.GetFloat());
-
-                    break;
                 case CustomRoles.Mayor when Mayor.MayorSeesVoteColorsWhenDoneTasks.GetBool() && player.GetTaskState().IsTaskFinished:
                     opt.SetBool(BoolOptionNames.AnonymousVotes, false);
                     break;
             }
 
-            Farmer.OnAnyoneApplyGameOptions(opt, player);
-            Siren.ApplyGameOptionsForOthers(opt, player.PlayerId);
-            Chef.ApplyGameOptionsForOthers(opt, player.PlayerId);
-            Negotiator.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-            Wizard.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-            Curser.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-            Auditor.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-            Clerk.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-            Spider.OnAnyoneApplyGameOptions(opt, player.PlayerId);
-
-            if (Sprayer.LowerVisionList.Contains(player.PlayerId))
-            {
-                opt.SetVision(false);
-                opt.SetFloat(FloatOptionNames.CrewLightMod, Sprayer.LoweredVision.GetFloat());
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Sprayer.LoweredVision.GetFloat());
-            }
-
-            if (Minion.BlindPlayers.Contains(player.PlayerId)) SetBlind();
-            if (Slenderman.IsBlinded(player.PlayerId)) SetBlind();
-
-            if (Sentinel.IsPatrolling(player.PlayerId))
-            {
-                opt.SetVision(false);
-                opt.SetFloat(FloatOptionNames.CrewLightMod, Sentinel.LoweredVision.GetFloat());
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Sentinel.LoweredVision.GetFloat());
-            }
-
-            if (Beacon.IsAffectedPlayer(player.PlayerId))
-            {
-                opt.SetFloat(FloatOptionNames.CrewLightMod, Beacon.IncreasedVision);
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Beacon.IncreasedVision);
-            }
-
-            Dazzler.SetDazzled(player, opt);
-            Deathpact.SetDeathpactVision(player, opt);
-
-            Spiritcaller.ReduceVision(opt, player);
-
-            if (Randomizer.HasSuperVision(player)) SetMaxVision();
-            else if (Randomizer.IsBlind(player)) SetBlind();
+            {}
 
             bool energeticIncreaseSpeed = false, energeticDecreaseCooldown = false;
 
-            if (state.SubRoles.Contains(CustomRoles.Energetic) || Empress.Encouraged != null && Empress.Encouraged.Contains(player.PlayerId))
+            if (state.SubRoles.Contains(CustomRoles.Energetic) || false && false)
             {
                 if (player.CanUseKillButton())
                     energeticDecreaseCooldown = true;
@@ -810,16 +740,10 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                 }
             }
 
-            if (Magician.BlindPpl.ContainsKey(player.PlayerId))
-                SetBlind();
-
-            if (player.IsCrewmate() && Main.PlayerStates.Values.Any(s => s.Role is Adventurer { IsEnable: true } av && av.ActiveWeapons.Contains(Adventurer.Weapon.Lantern)))
+            if (player.IsCrewmate() && Main.PlayerStates.Values.Any(s => false && false))
                 SetMaxVision();
 
-            if (Chemist.Instances.Any(x => x.IsBlinding && player.PlayerId != x.ChemistPC.PlayerId))
-                SetBlind();
-
-            if (Changeling.ChangedRole.TryGetValue(player.PlayerId, out bool changed) && changed && roleTypes != RoleTypes.Shapeshifter)
+            if (false && false && roleTypes != RoleTypes.Shapeshifter)
             {
                 AURoleOptions.ShapeshifterCooldown = 300f;
                 AURoleOptions.ShapeshifterDuration = 1f;
@@ -862,12 +786,6 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                 opt.SetInt(
                     Int32OptionNames.EmergencyCooldown,
                     Options.AdditionalEmergencyCooldownTime.GetInt());
-            }
-
-            if (CustomRoles.ClockBlocker.RoleExist(ClockBlocker.CountAddedTimeAfterDeath.GetBool()))
-            {
-                int originalTime = opt.GetInt(Int32OptionNames.EmergencyCooldown);
-                opt.SetInt(Int32OptionNames.EmergencyCooldown, ClockBlocker.GetTotalTime(originalTime));
             }
 
             if (MeetingStates.FirstMeeting)

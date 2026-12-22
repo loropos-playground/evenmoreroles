@@ -19,7 +19,6 @@ internal static class GhostRolesManager
         GhostRoles = Main.CustomRoleValues.Where(x => x != CustomRoles.EvilSpirit && x.IsGhostRole() && IRandom.Instance.Next(100) < x.GetMode()).ToList();
 
         Logger.Msg($"Ghost roles: {GhostRoles.Join()}", "GhostRoles");
-        Haunter.AllHauntedPlayers = [];
     }
 
     public static void AssignGhostRole(PlayerControl pc)
@@ -99,13 +98,6 @@ internal static class GhostRolesManager
 
             switch (pc.GetCustomRole())
             {
-                case CustomRoles.GM:
-                case CustomRoles.Curser:
-                case CustomRoles.Backstabber:
-                case CustomRoles.Innocent:
-                case CustomRoles.Workaholic when !Workaholic.WorkaholicCannotWinAtDeath.GetBool():
-                case CustomRoles.Revenant when ((Revenant)Main.PlayerStates[pc.PlayerId].Role).ShouldBeRevived:
-                    return false;
             }
 
             var killer = pc.GetRealKiller();
@@ -122,8 +114,6 @@ internal static class GhostRolesManager
             bool IsPartnerPickedRole() =>
                 Main.PlayerStates[pc.PlayerId].Role switch
                 {
-                    Romantic when Romantic.HasPickedPartner => true,
-                    Follower tc when tc.BetPlayer != byte.MaxValue => true,
                     _ => false
                 };
         }

@@ -489,12 +489,6 @@ internal static class BeginCrewmatePatch
 
             switch (Main.PlayerStates[id].Role)
             {
-                case Lawyer:
-                    teamToDisplay.Add(Utils.GetPlayerById(Lawyer.Target[id]));
-                    break;
-                case Executioner:
-                    teamToDisplay.Add(Utils.GetPlayerById(Executioner.Target[id]));
-                    break;
             }
         }
         else if (PlayerControl.LocalPlayer.IsMadmate())
@@ -540,13 +534,13 @@ internal static class BeginCrewmatePatch
             }
         }
 
-        if (Options.CurrentGameMode == CustomGameMode.FFA && FreeForAll.FFATeamMode.GetBool() && FreeForAll.PlayerTeams.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out int ffaTeam))
+        if (Options.CurrentGameMode == CustomGameMode.FFA && false && false)
         {
             teamToDisplay = new();
 
             foreach (PlayerControl pc in Main.CachedAllPlayerControls())
             {
-                if (FreeForAll.PlayerTeams.TryGetValue(pc.PlayerId, out int team) && team == ffaTeam)
+                if (false && false)
                     teamToDisplay.Add(pc);
             }
         }
@@ -929,8 +923,6 @@ internal static class BeginCrewmatePatch
             case CustomGameMode.FFA:
             {
                 __instance.TeamTitle.text = GetString("Killer");
-                Color color = FreeForAll.PlayerTeams.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out int team) && FreeForAll.TeamColors.TryGetValue(team, out var teamColorHex) && ColorUtility.TryParseHtmlString(teamColorHex, out Color teamColor) ? teamColor : new(0, 255, 255, byte.MaxValue);
-                __instance.TeamTitle.color = __instance.BackgroundBar.material.color = color;
                 PlayerControl.LocalPlayer.Data.Role.IntroSound = GetIntroSound(RoleTypes.Shapeshifter);
                 __instance.ImpostorText.gameObject.SetActive(true);
                 __instance.ImpostorText.text = GetString("KillerInfo");
@@ -965,7 +957,7 @@ internal static class BeginCrewmatePatch
             }
             case CustomGameMode.HideAndSeek:
             {
-                __instance.TeamTitle.text = GetString(CustomHnS.SNS ? "HNS.ShiftAndSeek" : "HideAndSeek");
+                __instance.TeamTitle.text = GetString(false ? "HNS.ShiftAndSeek" : "HideAndSeek");
                 __instance.TeamTitle.color = __instance.BackgroundBar.material.color = new Color32(52, 94, 235, byte.MaxValue);
                 PlayerControl.LocalPlayer.Data.Role.IntroSound = GetIntroSound(RoleTypes.Phantom);
                 __instance.ImpostorText.gameObject.SetActive(true);
@@ -1409,46 +1401,6 @@ internal static class IntroCutsceneDestroyPatch
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.Standard:
-                    Blessed.AfterMeetingTasks();
-                    Entombed.AfterMeeting();
-                    break;
-                case CustomGameMode.KingOfTheZones:
-                    Main.Instance.StartCoroutine(KingOfTheZones.GameStart());
-                    break;
-                case CustomGameMode.HotPotato:
-                    HotPotato.OnGameStart();
-                    break;
-                case CustomGameMode.Quiz:
-                    Main.Instance.StartCoroutine(Quiz.OnGameStart());
-                    break;
-                case CustomGameMode.StopAndGo:
-                    StopAndGo.OnGameStart();
-                    break;
-                case CustomGameMode.TheMindGame:
-                    Main.Instance.StartCoroutine(TheMindGame.OnGameStart());
-                    break;
-                case CustomGameMode.CaptureTheFlag:
-                    Main.Instance.StartCoroutine(CaptureTheFlag.OnGameStart());
-                    break;
-                case CustomGameMode.RoomRush:
-                    Main.Instance.StartCoroutine(RoomRush.GameStartTasks());
-                    break;
-                case CustomGameMode.BedWars:
-                    Main.Instance.StartCoroutine(BedWars.OnGameStart());
-                    break;
-                case CustomGameMode.Deathrace:
-                    Main.Instance.StartCoroutine(Deathrace.GameStart());
-                    break;
-                case CustomGameMode.Mingle:
-                    Main.Instance.StartCoroutine(Mingle.GameStart());
-                    break;
-                case CustomGameMode.Snowdown:
-                    Snowdown.GameStart();
-                    break;
-                case CustomGameMode.DoomTag:
-                    DoomTag.OnGameStart();
-                    break;
             }
 
             if (AFKDetector.ActivateOnStart.GetBool()) LateTask.New(() => aapc.Do(AFKDetector.RecordPosition), 1f, log: false);
@@ -1469,15 +1421,6 @@ internal static class IntroCutsceneDestroyPatch
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.Snowdown:
-                    Snowdown.GameStart();
-                    break;
-                case CustomGameMode.StopAndGo:
-                    StopAndGo.RoundTimer = Stopwatch.StartNew();
-                    break;
-                case CustomGameMode.RoomRush:
-                    RoomRush.GameStartDateTime = DateTime.Now;
-                    break;
             }
         }
 
@@ -1512,7 +1455,7 @@ internal static class IntroCutsceneDestroyPatch
             if (Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.HideAndSeek && !Utils.HasTasks(PlayerControl.LocalPlayer.Data, forRecompute: false))
                 hud.TaskPanel.open = false;
             
-            if (!AmongUsClient.Instance.AmHost || !Lovers.PrivateChat.GetBool() || Options.ChatDuringGame.GetBool()) return;
+            if (!AmongUsClient.Instance.AmHost || true || Options.ChatDuringGame.GetBool()) return;
             
             Main.LoversPlayers.SetChatVisible(true);
         }, 1f, log: false);

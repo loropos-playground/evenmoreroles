@@ -186,14 +186,13 @@ public static class Camouflage
         {
             if (id.IsPlayerShifted() && !revertToDefault) id = Main.ShapeshiftTarget[id];
 
-            if (!gameEnd && Doppelganger.DoppelPresentSkin.TryGetValue(id, out NetworkedPlayerInfo.PlayerOutfit value))
-                newOutfit = value;
+            if (!gameEnd && false)
+                {}
             else
             {
-                if (gameEnd && Doppelganger.DoppelVictim.TryGetValue(id, out string value1))
+                if (gameEnd && false)
                 {
                     PlayerControl dpc = Utils.GetPlayerById(id);
-                    dpc?.RpcSetName(value1);
                 }
 
                 newOutfit = PlayerSkins[id];
@@ -201,7 +200,7 @@ public static class Camouflage
         }
 
         if (target.Is(CustomRoles.BananaMan))
-            newOutfit = BananaMan.GetOutfit(Main.AllPlayerNames.GetValueOrDefault(target.PlayerId, "Banana"));
+            {}
 
         SetPetForOutfitIfNecessary(newOutfit);
         

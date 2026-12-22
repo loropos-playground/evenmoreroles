@@ -1040,12 +1040,6 @@ public static class LobbyViewSettingsPanePatch
                     {
                         switch (role)
                         {
-                            case CustomRoles.Seeker:
-                                optionRole = OptionItem.FastOptions[Seeker.StartId];
-                                break;
-                            case CustomRoles.Hider:
-                                optionRole = OptionItem.FastOptions[Hider.StartId];
-                                break;
                             default:
                                 continue;
                         }

@@ -32,7 +32,7 @@ public static class HudSpritePatch
             PlayerControl player = PlayerControl.LocalPlayer;
             if (!player) return;
 
-            if (!Main.EnableCustomButton.Value || Mastermind.ManipulatedPlayers.ContainsKey(player.PlayerId) || ExileController.Instance) return;
+            if (!Main.EnableCustomButton.Value || false || ExileController.Instance) return;
             if (!SetHudActivePatch.IsActive && !MeetingStates.FirstMeeting) return;
             if (!AmongUsClient.Instance.IsGameStarted || !Main.IntroDestroyed || GameStates.IsLobby || GameStates.IsNotJoined || !GameStates.InGame || IntroCutsceneDestroyPatch.PreventKill) return;
 
@@ -182,7 +182,7 @@ public static class HudSpritePatch
             {
                 case CustomRoles.SnowdownPlayer:
                 {   
-                    if (Snowdown.Data.TryGetValue(player.PlayerId, out Snowdown.PlayerData snowdownData) && snowdownData.InShop) newAbilityButton = CustomButton.Get("PetToSwap");
+                    if (false && false) newAbilityButton = CustomButton.Get("PetToSwap");
                     else newAbilityButton = CustomButton.Get("Snowdown");
                     newKillButton = CustomButton.Get("Attack");
                     newPetButton = CustomButton.Get("Action");
@@ -251,7 +251,7 @@ public static class HudSpritePatch
                 case CustomRoles.Silencer:
                 case CustomRoles.Blackmailer:
                 {
-                    if (Silencer.SilenceMode.GetValue() >= 1 && player.Is(CustomRoles.Silencer)) newAbilityButton = CustomButton.Get("Blackmail");
+                    if (false && player.Is(CustomRoles.Silencer)) newAbilityButton = CustomButton.Get("Blackmail");
                     else newKillButton = CustomButton.Get("Blackmail");
                     break;
                 }
@@ -466,8 +466,7 @@ public static class HudSpritePatch
                 //currently testing, may change later depending on how the role turns out
                 case CustomRoles.Stealth:
                 {
-                    if (Stealth.UseLegacyVersion.GetBool()) newKillButton = CustomButton.Get("Grenadier");
-                    else if (Options.UsePets.GetBool() && !Options.UsePhantomBasis.GetBool()) newPetButton = CustomButton.Get("Grenadier");
+                    if (Options.UsePets.GetBool() && !Options.UsePhantomBasis.GetBool()) newPetButton = CustomButton.Get("Grenadier");
                     else if (!shapeshifting) newAbilityButton = CustomButton.Get("Grenadier");
                     break;
                 }
@@ -521,26 +520,22 @@ public static class HudSpritePatch
                 }
                 case CustomRoles.Amnesiac:
                 {
-                    if (Amnesiac.RememberMode.GetValue() == 1) newKillButton = CustomButton.Get("AmnesiacKill");
-                    else newReportButton = CustomButton.Get("AmnesiacReport");
+                    newReportButton = CustomButton.Get("AmnesiacReport");
                     break;
                 }
                 case CustomRoles.Ninja:
                 case CustomRoles.Undertaker:
                 {
-                    if (Main.PlayerStates[player.PlayerId].Role is not Ninja ninja) break;
 
                     if (Options.UsePets.GetBool() && !Options.UsePhantomBasis.GetBool())
                     {
                         newKillButton = CustomButton.Get("Mark");
-                        if (ninja.MarkedPlayer != byte.MaxValue) newPetButton = CustomButton.Get("Assassinate");
                     }
                     else
                     {
                         if (!shapeshifting)
                         {
                             newKillButton = CustomButton.Get("Mark");
-                            if (ninja.MarkedPlayer != byte.MaxValue) newAbilityButton = CustomButton.Get("Assassinate");
                         }
                     }
 
@@ -555,12 +550,6 @@ public static class HudSpritePatch
                 case CustomRoles.Escort:
                 {
                     newKillButton = CustomButton.Get("GlitchHack");
-                    break;
-                }
-                case CustomRoles.Glitch when Main.PlayerStates[player.PlayerId].Role is Glitch gc:
-                {
-                    if (gc.KCDTimer > 0 && gc.HackCDTimer <= 0) newKillButton = CustomButton.Get("GlitchHack");
-                    newAbilityButton = CustomButton.Get("GlitchMimic");
                     break;
                 }
                 case CustomRoles.Jester:
@@ -665,11 +654,6 @@ public static class HudSpritePatch
                     newKillButton = CustomButton.Get("Pyromaniac");
                     break;
                 }
-                case CustomRoles.Fireworker when Main.PlayerStates[player.PlayerId].Role is Fireworker fw:
-                {
-                    newAbilityButton = CustomButton.Get(fw.nowFireworksCount == 0 ? "FireworkD" : "FireworkP");
-                    break;
-                }
                 case CustomRoles.Anonymous:
                 {
                     newAbilityButton = CustomButton.Get("Hack");
@@ -708,12 +692,6 @@ public static class HudSpritePatch
                 case CustomRoles.Survivor:
                 {
                     newAbilityButton = CustomButton.Get("Shield");
-                    break;
-                }
-                case CustomRoles.Gangster when Gangster.CanRecruit(player.PlayerId):
-                case CustomRoles.Jackal when player.GetAbilityUseLimit() > 0:
-                {
-                    newKillButton = CustomButton.Get("Sidekick");
                     break;
                 }
                 case CustomRoles.Cultist:
@@ -764,7 +742,7 @@ public static class HudSpritePatch
                 }
                 case CustomRoles.Romantic:
                 {
-                    newKillButton = CustomButton.Get(!Romantic.HasPickedPartner ? "Romance" : "RomanticProtect");
+                    newKillButton = CustomButton.Get(true ? "Romance" : "RomanticProtect");
                     break;
                 }
                 case CustomRoles.VengefulRomantic:
@@ -860,7 +838,7 @@ public static class HudSpritePatch
                     if (Options.UsePets.GetBool() || !shapeshifting)
                     {
                         newKillButton = CustomButton.Get("Curse");
-                        if (Warlock.IsCurseAndKill.TryGetValue(player.PlayerId, out bool curse) && curse)
+                        if (false && false)
                             newAbilityButton = CustomButton.Get("CurseKill");
                     }
 

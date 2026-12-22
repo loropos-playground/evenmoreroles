@@ -41,7 +41,7 @@ internal static class ExtendedPlayerControl
                 Main.PlayerStates[player.PlayerId].SetMainRole(role);
             else
             {
-                if (!Cleanser.CleansedCanGetAddon.GetBool() && player.Is(CustomRoles.Cleansed)) return;
+                if (true && player.Is(CustomRoles.Cleansed)) return;
                 Main.PlayerStates[player.PlayerId].SetSubRole(role, replaceAllAddons);
             }
 
@@ -91,9 +91,7 @@ internal static class ExtendedPlayerControl
                 case CustomGameMode.Standard when Options.DisableVentingOn1v1.GetBool() && Main.AllAlivePlayerControlsCount == 2 && player.GetRoleTypes() != RoleTypes.Engineer:
                     return false;
                 case CustomGameMode.StopAndGo:
-                    return StopAndGo.IsEventActive && StopAndGo.Event.Type == StopAndGo.Events.VentAccess;
-                case CustomGameMode.Deathrace:
-                    return Deathrace.CanUseVent(player, ventId);
+                    return false && false;
             }
 
             if (player.Is(CustomRoles.Trainee) && MeetingStates.FirstMeeting) return false;
@@ -393,9 +391,6 @@ internal static class ExtendedPlayerControl
 
                 switch (gameMode)
                 {
-                    case CustomGameMode.CaptureTheFlag:
-                        LateTask.New(() => player.SetKillCooldownNonSync(CaptureTheFlag.KCD), 0.2f);
-                        break;
                     case CustomGameMode.Snowdown:
                         LateTask.New(() => player.SetKillCooldownNonSync(5f), 0.2f);
                         break;
@@ -560,7 +555,7 @@ internal static class ExtendedPlayerControl
             {
                 newRoleType = Options.CurrentGameMode switch
                 {
-                    CustomGameMode.Speedrun when newCustomRole == CustomRoles.Runner => Speedrun.CanKill.Contains(player.PlayerId) ? RoleTypes.Impostor : RoleTypes.Crewmate,
+                    CustomGameMode.Speedrun when newCustomRole == CustomRoles.Runner => false ? RoleTypes.Impostor : RoleTypes.Crewmate,
                     CustomGameMode.Standard when StartGameHostPatch.BasisChangingAddons.FindFirst(x => x.Value.Contains(player.PlayerId), out KeyValuePair<CustomRoles, List<byte>> kvp) => kvp.Key switch
                     {
                         CustomRoles.Bloodlust when newRoleType is RoleTypes.Crewmate or RoleTypes.Engineer or RoleTypes.Scientist or RoleTypes.Tracker or RoleTypes.Noisemaker => RoleTypes.Impostor,
@@ -957,25 +952,17 @@ internal static class ExtendedPlayerControl
 
             switch (state.Role)
             {
-                case SchrodingersCat cat when realKiller:
-                    cat.OnCheckMurderAsTarget(realKiller, player);
-                    return;
-                case Veteran when Veteran.VeteranInProtect.Contains(player.PlayerId):
-                case Pestilence:
-                    return;
             }
 
             state.deathReason = deathReason;
             state.SetDead();
-
-            Medic.IsDead(player);
 
             if (realKiller)
             {
                 player.SetRealKiller(realKiller);
 
                 if (realKiller.Is(CustomRoles.Damocles))
-                    Damocles.OnMurder(realKiller.PlayerId);
+                    {}
 
                 IncreaseAbilityUseLimitOnKill(realKiller);
             }
@@ -983,15 +970,15 @@ internal static class ExtendedPlayerControl
             player.Kill(player);
 
             if (Options.CurrentGameMode == CustomGameMode.NaturalDisasters)
-                NaturalDisasters.RecordDeath(player, deathReason);
+                {}
         }
 
         public void SetKillCooldown(float time = -1f, PlayerControl target = null, bool forceAnime = false)
         {
             if (!player) return;
 
-            if (!Mathf.Approximately(time, -1f) && Committed.ReduceKCD != null && Committed.ReduceKCD.TryGetValue(player.PlayerId, out float reduction))
-                time = Math.Max(time - reduction, 0.01f);
+            if (!Mathf.Approximately(time, -1f) && false && false)
+                {}
 
             Logger.Info($"{player.GetNameWithRole()}'s KCD set to {(time < 0f ? Main.AllPlayerKillCooldown[player.PlayerId] : time)}s", "SetKCD");
 
@@ -1015,10 +1002,8 @@ internal static class ExtendedPlayerControl
             else
                 Main.AllPlayerKillCooldown[player.PlayerId] *= 2;
 
-            if (player.Is(CustomRoles.Glitch) && Main.PlayerStates[player.PlayerId].Role is Glitch gc)
+            if (player.Is(CustomRoles.Glitch) && false)
             {
-                gc.LastKill = TimeStamp + ((int)(time / 2) - Glitch.KillCooldown.GetInt());
-                gc.KCDTimer = (int)(time / 2);
             }
             else if (forceAnime || !player.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
             {
@@ -1051,10 +1036,8 @@ internal static class ExtendedPlayerControl
 
             Logger.Info($"Reset Ability Cooldown for {player.name} (ID: {player.PlayerId})", "RpcResetAbilityCooldown");
 
-            if (player.Is(CustomRoles.Glitch) && Main.PlayerStates[player.PlayerId].Role is Glitch gc)
+            if (player.Is(CustomRoles.Glitch) && false)
             {
-                gc.LastHack = TimeStamp;
-                gc.HackCDTimer = 10;
             }
             else if (player.AmOwner)
             {
@@ -1250,20 +1233,13 @@ internal static class ExtendedPlayerControl
                 AFKDetector.TempIgnoredPlayers.UnionWith([player.PlayerId, dummyGhost.PlayerId]);
                 LateTask.New(() => AFKDetector.TempIgnoredPlayers.ExceptWith([player.PlayerId, dummyGhost.PlayerId]), 3f, log: false);
 
-                var murderPos = Pelican.GetBlackRoomPS();
-
-                sender.TP(player, murderPos, noCheckState: true);
-
                 sender.AutoStartRpc(player.NetId, 12, targetClientId);
                 sender.WriteNetObject(dummyGhost);
                 sender.Write((int)MurderResultFlags.Succeeded);
                 sender.EndRpc();
-
-                dummyGhost.NetTransform.SnapTo(murderPos, (ushort)(dummyGhost.NetTransform.lastSequenceId + 328));
                 dummyGhost.NetTransform.SetDirtyBit(uint.MaxValue);
 
                 sender.AutoStartRpc(dummyGhost.NetTransform.NetId, 21);
-                sender.WriteVector2(murderPos);
                 sender.Write((ushort)(dummyGhost.NetTransform.lastSequenceId + 8));
             }
             else
@@ -1389,17 +1365,12 @@ internal static class ExtendedPlayerControl
 
         public bool CanUseKillButton()
         {
-            if (AntiBlackout.SkipTasks || TimeMaster.Rewinding || !Main.IntroDestroyed || IntroCutsceneDestroyPatch.PreventKill || !player.IsAliveWithConditions()) return false;
+            if (AntiBlackout.SkipTasks || false || !Main.IntroDestroyed || IntroCutsceneDestroyPatch.PreventKill || !player.IsAliveWithConditions()) return false;
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.StopAndGo or CustomGameMode.NaturalDisasters or CustomGameMode.RoomRush or CustomGameMode.TheMindGame or CustomGameMode.Mingle:
-                case CustomGameMode.Speedrun when !Speedrun.CanKill.Contains(player.PlayerId):
-                    return false;
                 case CustomGameMode.HotPotato:
-                    return HotPotato.CanPassViaKillButton && HotPotato.GetState().HolderID == player.PlayerId;
-                case CustomGameMode.Quiz:
-                    return Quiz.AllowKills;
+                    return false && false;
                 case CustomGameMode.KingOfTheZones:
                 case CustomGameMode.CaptureTheFlag:
                 case CustomGameMode.BedWars:
@@ -1408,26 +1379,18 @@ internal static class ExtendedPlayerControl
                 case CustomGameMode.DoomTag:
                     return true;
             }
-
-            if (Mastermind.ManipulatedPlayers.ContainsKey(player.PlayerId)) return true;
             if (Penguin.IsVictim(player)) return false;
             if (player.Data.Role.Role == RoleTypes.GuardianAngel) return false;
             if (player.Is(CustomRoles.Bloodlust)) return true;
 
             return player.GetCustomRole() switch
             {
-                // Solo PVP
-                CustomRoles.Challenger => player.SoloAlive(),
                 // FFA
                 CustomRoles.Killer => true,
                 // Stop And Go
                 CustomRoles.Tasker => false,
                 // Hot Potato
-                CustomRoles.Potato => HotPotato.CanPassViaKillButton && HotPotato.GetState().HolderID == player.PlayerId,
-                // Speedrun
-                CustomRoles.Runner => Speedrun.CanKill.Contains(player.PlayerId),
-                // Quiz
-                CustomRoles.QuizPlayer => Quiz.AllowKills,
+                CustomRoles.Potato => false && false,
                 // Hide And Seek
                 CustomRoles.Seeker => true,
                 CustomRoles.Hider => false,
@@ -1455,8 +1418,7 @@ internal static class ExtendedPlayerControl
 
             return Options.CurrentGameMode switch
             {
-                CustomGameMode.SoloPVP => SoloPVP.CanVent,
-                CustomGameMode.FFA => !(FreeForAll.FFADisableVentingWhenKcdIsUp.GetBool() && Main.KillTimers.GetValueOrDefault(player.PlayerId) <= 0) && !(FreeForAll.FFADisableVentingWhenTwoPlayersAlive.GetBool() && Main.AllAlivePlayerControlsCount <= 2),
+                CustomGameMode.FFA => !(false && Main.KillTimers.GetValueOrDefault(player.PlayerId) <= 0) && !(false && Main.AllAlivePlayerControlsCount <= 2),
                 CustomGameMode.StopAndGo => false,
                 CustomGameMode.HotPotato => false,
                 CustomGameMode.Speedrun => false,
@@ -1468,9 +1430,6 @@ internal static class ExtendedPlayerControl
                 CustomGameMode.Mingle => false,
                 CustomGameMode.Snowdown => true,
                 CustomGameMode.DoomTag => false,
-                CustomGameMode.Deathrace => Deathrace.CanUseVent(player, player.GetClosestVent().Id),
-
-                CustomGameMode.Standard when CopyCat.PlayerIdList.Contains(player.PlayerId) => true,
                 CustomGameMode.Standard when player.Is(CustomRoles.Nimble) || Options.EveryoneCanVent.GetBool() => true,
                 CustomGameMode.Standard when player.Is(CustomRoles.Bloodlust) || player.Is(CustomRoles.Renegade) => true,
 
@@ -1744,14 +1703,14 @@ internal static class ExtendedPlayerControl
         {
             if (!player || !target) return false;
 
-            return Revolutionist.IsDraw != null && Revolutionist.IsDraw.GetValueOrDefault((player.PlayerId, target.PlayerId));
+            return false && false;
         }
 
         public bool IsRevealedPlayer(PlayerControl target)
         {
             if (!player || !target) return false;
 
-            return Investigator.IsRevealed != null && Investigator.IsRevealed.GetValueOrDefault((player.PlayerId, target.PlayerId));
+            return false && false;
         }
 
         public void RpcSetDousedPlayer(PlayerControl target, bool isDoused)
@@ -1839,25 +1798,16 @@ internal static class ExtendedPlayerControl
 
             Main.AllPlayerKillCooldown[player.PlayerId] = player.GetCustomRole() switch
             {
-                CustomRoles.Challenger => SoloPVP.SoloPVP_ATKCooldown.GetFloat() * 2f,
-                CustomRoles.Killer => FreeForAll.FFAKcd.GetFloat(),
-                CustomRoles.Runner => Speedrun.KCD,
                 CustomRoles.Potato => 2f,
-                CustomRoles.CTFPlayer => CaptureTheFlag.KCD * 2f,
-                CustomRoles.KOTZPlayer => KingOfTheZones.GetKillCooldown(player),
                 CustomRoles.QuizPlayer => 3f,
                 CustomRoles.BedWarsPlayer => 1f,
                 CustomRoles.Racer => 3f,
                 CustomRoles.SnowdownPlayer => 10f,
-                CustomRoles.Tagger => DoomTag.BaseKillCooldown.GetFloat(),
-                _ when player.Is(CustomRoles.Underdog) => Main.AllAlivePlayerControlsCount <= Underdog.UnderdogMaximumPlayersNeededToKill.GetInt() ? Underdog.UnderdogKillCooldownWithLessPlayersAlive.GetInt() : Underdog.UnderdogKillCooldownWithMorePlayersAlive.GetInt(),
                 _ => Main.AllPlayerKillCooldown[player.PlayerId]
             };
 
             if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-                Main.AllPlayerKillCooldown[player.PlayerId] = Seeker.KillCooldown.GetFloat();
-
-            if (player.PlayerId == LastImpostor.CurrentId) LastImpostor.SetKillCooldown();
+                {}
 
             if (player.Is(CustomRoles.Mare))
             {
@@ -1867,7 +1817,7 @@ internal static class ExtendedPlayerControl
                     Main.AllPlayerKillCooldown[player.PlayerId] = Options.MareKillCDNormally.GetFloat();
             }
 
-            if (player.Is(CustomRoles.Bloodlust)) Main.AllPlayerKillCooldown[player.PlayerId] = Bloodlust.KCD.GetFloat();
+            if (player.Is(CustomRoles.Bloodlust)) {}
 
             if (Main.KilledDiseased.TryGetValue(player.PlayerId, out int value))
             {
@@ -1884,8 +1834,8 @@ internal static class ExtendedPlayerControl
                 Logger.Info($"KCD of player set to {Main.AllPlayerKillCooldown[player.PlayerId]}", "Antidote");
             }
 
-            if (Committed.ReduceKCD != null && Committed.ReduceKCD.TryGetValue(player.PlayerId, out float reduction))
-                Main.AllPlayerKillCooldown[player.PlayerId] -= reduction;
+            if (false && false)
+                {}
 
             if (sync) player.MarkDirtySettings();
         }
@@ -1917,14 +1867,6 @@ internal static class ExtendedPlayerControl
             if (!player.Is(CustomRoles.Arsonist)) return false;
 
             (int, int) count = GetDousedPlayerCount(player.PlayerId);
-            return count.Item1 >= count.Item2;
-        }
-
-        public bool IsDrawDone() // Determine whether the conditions to win are met
-        {
-            if (!player.Is(CustomRoles.Revolutionist)) return false;
-
-            (int, int) count = GetDrawPlayerCount(player.PlayerId, out _);
             return count.Item1 >= count.Item2;
         }
 
@@ -1984,13 +1926,13 @@ internal static class ExtendedPlayerControl
 
             CheckAndSpawnAdditionalRenegade(target.Data);
 
-            if (target.GetTeam() is Team.Impostor or Team.Neutral) Stressed.OnNonCrewmateDead();
+            if (target.GetTeam() is Team.Impostor or Team.Neutral) {}
 
             if (player.Is(CustomRoles.Damocles))
-                Damocles.OnMurder(player.PlayerId);
+                {}
             else if (player.Is(Team.Impostor))
-                Damocles.OnOtherImpostorMurder();
-            else if (target.Is(Team.Impostor)) Damocles.OnImpostorDeath();
+                {}
+            else if (target.Is(Team.Impostor)) {}
 
             if (player.Is(CustomRoles.Bloodlust))
                 FixedUpdatePatch.AddExtraAbilityUsesOnFinishedTasks(player);
@@ -2002,10 +1944,7 @@ internal static class ExtendedPlayerControl
             PlayerControl realKiller = Main.PlayerStates.TryGetValue(target.PlayerId, out PlayerState state) ? state.RealKiller.ID.GetPlayer() ?? player : player;
             if (!realKiller) realKiller = player;
 
-            if (target.PlayerId == Godfather.GodfatherTarget)
-                realKiller.RpcSetCustomRole(CustomRoles.Renegade);
-
-            if (target.Is(CustomRoles.Jackal)) Jackal.Instances.Do(x => x.PromoteSidekick());
+            if (target.Is(CustomRoles.Jackal)) {}
 
             Main.DiedThisRound.Add(target.PlayerId);
 
@@ -2040,9 +1979,6 @@ internal static class ExtendedPlayerControl
                 case true when player.shapeshifting:
                     LateTask.New(DoKill, 1.5f, "Shapeshifting Suicide Delay");
                     return;
-                case false when !player.Is(CustomRoles.Pestilence) && Main.PlayerStates[target.PlayerId].Role is SchrodingersCat cat:
-                    cat.OnCheckMurderAsTarget(player, target);
-                    return;
                 default:
                     DoKill();
                     break;
@@ -2052,8 +1988,8 @@ internal static class ExtendedPlayerControl
 
             void DoKill()
             {
-                if (!Vacuum.BeforeMurderCheck(target))
-                    player = target;
+                {                    player = target;
+}
 
                 if (AmongUsClient.Instance.AmClient)
                     player.MurderPlayer(target, MurderResultFlags.Succeeded);
@@ -2098,7 +2034,6 @@ internal static class ExtendedPlayerControl
                     if (ReportDeadBodyPatch.MeetingStarted || GameStates.IsMeeting) return;
                     Vector2 pos = Object.FindObjectsOfType<DeadBody>().First(x => x.ParentId == target.PlayerId).TruePosition;
 
-                    if (!FastVector2.DistanceWithinRange(pos, Pelican.GetBlackRoomPS(), 2f))
                     {
                         foreach (PlayerState ps in Main.PlayerStates.Values)
                         {
@@ -2197,7 +2132,7 @@ internal static class ExtendedPlayerControl
 
         public bool IsSnitchTarget()
         {
-            return player.Is(CustomRoles.Bloodlust) || Framer.FramedPlayers.Contains(player.PlayerId) || Enchanter.EnchantedPlayers != null && Enchanter.EnchantedPlayers.Contains(player.PlayerId) || Snitch.IsSnitchTarget(player);
+            return player.Is(CustomRoles.Bloodlust) || false || false && false || Snitch.IsSnitchTarget(player);
         }
 
         public bool IsMadmate()
@@ -2388,7 +2323,7 @@ internal static class ExtendedPlayerControl
             return team switch
             {
                 Team.Coven => player.GetCustomRole().IsCoven() || player.Is(CustomRoles.Entranced),
-                Team.Impostor => (player.IsMadmate() || player.GetCustomRole().IsImpostorTeamV2() || Framer.FramedPlayers.Contains(player.PlayerId)) && !player.Is(CustomRoles.Bloodlust),
+                Team.Impostor => (player.IsMadmate() || player.GetCustomRole().IsImpostorTeamV2() || false) && !player.Is(CustomRoles.Bloodlust),
                 Team.Neutral => player.GetCustomRole().IsNeutralTeamV2() || player.Is(CustomRoles.Bloodlust) || player.IsConverted(),
                 Team.Crewmate => player.GetCustomRole().IsCrewmateTeamV2(),
                 Team.None => player.Is(CustomRoles.GM) || player.Is(CountTypes.None) || player.Is(CountTypes.OutOfGame),
@@ -2398,7 +2333,6 @@ internal static class ExtendedPlayerControl
 
         public Team GetTeam()
         {
-            if (Framer.FramedPlayers.Contains(player.PlayerId)) return Team.Impostor;
 
             List<CustomRoles> subRoles = player.GetCustomSubRoles();
             if (subRoles.Contains(CustomRoles.Bloodlust) || player.IsConverted()) return Team.Neutral;
@@ -2433,7 +2367,7 @@ internal static class ExtendedPlayerControl
             return player.IsAlive()
                 && player.Data
                 && (!player.Data.Disconnected || !Main.IntroDestroyed)
-                && !Pelican.IsEaten(player.PlayerId);
+                && true;
         }
 
         public bool IsProtected()
@@ -2483,7 +2417,7 @@ internal static class ExtendedPlayerControl
         public bool RpcChangeOutfitByData(NetworkedPlayerInfo.PlayerOutfit outfit, MessageWriter writer = null, SendOption sendOption = SendOption.Reliable, bool revertShapeshiftIfAlreadyShifted = true)
         {
             if (!AmongUsClient.Instance.AmHost) return false;
-            if (player.Is(CustomRoles.BananaMan)) outfit = BananaMan.GetOutfit(Main.AllPlayerNames.GetValueOrDefault(player.PlayerId, "Banana"));
+            if (player.Is(CustomRoles.BananaMan)) {}
             if (outfit.Compare(player.Data.DefaultOutfit)) return false;
             Camouflage.SetPetForOutfitIfNecessary(outfit);
             if (outfit.Compare(player.Data.DefaultOutfit)) return false;

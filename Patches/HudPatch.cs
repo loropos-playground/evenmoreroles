@@ -260,9 +260,6 @@ internal static class HudManagerPatch
                         case CustomRoles.CTFPlayer:
                             __instance.AbilityButton?.OverrideText(GetString("CTF_ButtonText"));
                             break;
-                        case CustomRoles.RRPlayer when __instance.AbilityButton && RoomRush.VentLimit.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out int ventLimit):
-                            __instance.AbilityButton?.SetUsesRemaining(ventLimit);
-                            break;
                         case CustomRoles.SnowdownPlayer:
                             __instance.AbilityButton?.OverrideText(GetString("SnowdownButtonText"));
                             break;
@@ -323,16 +320,6 @@ internal static class HudManagerPatch
 
                     LowerInfoText.text = Options.CurrentGameMode switch
                     {
-                        //CustomGameMode.RoomRush => RRTimeTester.HUDText,
-                        CustomGameMode.SoloPVP => SoloPVP.GetHudText(),
-                        CustomGameMode.FFA => FreeForAll.GetHudText(),
-                        CustomGameMode.StopAndGo => StopAndGo.GetHudText(),
-                        CustomGameMode.HotPotato => HotPotato.GetSuffixText(player.PlayerId, true),
-                        CustomGameMode.HideAndSeek => CustomHnS.GetSuffixText(player, player, true),
-                        CustomGameMode.NaturalDisasters when AmongUsClient.Instance.AmHost => NaturalDisasters.SuffixText,
-                        CustomGameMode.Deathrace => Deathrace.GetSuffix(player, player, true),
-                        CustomGameMode.Snowdown => Snowdown.GetHudText(),
-                        CustomGameMode.DoomTag => DoomTag.GetSuffix(player, player, true),
                         CustomGameMode.Standard => state.Role.GetSuffix(player, player, true, GameStates.IsMeeting) + GetAddonSuffixes(),
                         _ => string.Empty
                     };
@@ -347,13 +334,6 @@ internal static class HudManagerPatch
                         {
                             string suffixText = subRoles[i] switch
                             {
-                                CustomRoles.Asthmatic => Asthmatic.GetSuffixText(player.PlayerId),
-                                CustomRoles.Spurt => Spurt.GetSuffix(player, true),
-                                CustomRoles.Dynamo => Dynamo.GetSuffix(player, true),
-                                CustomRoles.Deadlined => Deadlined.GetSuffix(player),
-                                CustomRoles.Introvert => Introvert.GetSelfSuffix(player),
-                                CustomRoles.Blessed => Blessed.GetSuffix(player),
-                                CustomRoles.Entombed => Entombed.GetSelfSuffix(player),
                                 _ => string.Empty
                             };
 
@@ -687,9 +667,6 @@ internal static class SetHudActivePatch
                 __instance.ImpostorVentButton?.ToggleVisible(true);
                 __instance.SabotageButton?.ToggleVisible(false);
                 return;
-            case CustomGameMode.Quiz:
-                __instance.KillButton.ToggleVisible(Quiz.AllowKills);
-                goto case CustomGameMode.StopAndGo;
             case CustomGameMode.StopAndGo:
             case CustomGameMode.HotPotato:
             case CustomGameMode.Speedrun:
@@ -720,11 +697,6 @@ internal static class SetHudActivePatch
                 return;
             case CustomGameMode.HideAndSeek:
                 __instance.ReportButton?.ToggleVisible(false);
-                __instance.SabotageButton?.ToggleVisible(false);
-                return;
-            case CustomGameMode.SoloPVP:
-                __instance.ImpostorVentButton?.ToggleVisible(SoloPVP.CanVent);
-                __instance.KillButton?.ToggleVisible(true);
                 __instance.SabotageButton?.ToggleVisible(false);
                 return;
             case CustomGameMode.Mingle:
@@ -1285,19 +1257,16 @@ internal static class TaskPanelBehaviourPatch
                     FinalTextBuilder.Append(GetString("PVP.ATK"));
                     FinalTextBuilder.Append(':');
                     FinalTextBuilder.Append(' ');
-                    FinalTextBuilder.Append(SoloPVP.PlayerATK.GetValueOrDefault(playerId).ToString("N1"));
                     FinalTextBuilder.Append('\r');
                     FinalTextBuilder.Append('\n');
                     FinalTextBuilder.Append(GetString("PVP.DF"));
                     FinalTextBuilder.Append(':');
                     FinalTextBuilder.Append(' ');
-                    FinalTextBuilder.Append(SoloPVP.PlayerDF.GetValueOrDefault(playerId).ToString("N1"));
                     FinalTextBuilder.Append('\r');
                     FinalTextBuilder.Append('\n');
                     FinalTextBuilder.Append(GetString("PVP.RCO"));
                     FinalTextBuilder.Append(':');
                     FinalTextBuilder.Append(' ');
-                    FinalTextBuilder.Append(SoloPVP.PlayerHPReco.GetValueOrDefault(playerId).ToString("N1"));
                     FinalTextBuilder.Append('\r');
                     FinalTextBuilder.Append('\n');
                     FinalTextBuilder.Append("<size=80%>");
@@ -1307,18 +1276,11 @@ internal static class TaskPanelBehaviourPatch
                         SortedPlayers.Add(key);
 
                     if (SortedPlayers.Count >= 2)
-                        SortedPlayers.Sort((a, b) => SoloPVP.GetRankFromScore(a)
-                            .CompareTo(SoloPVP.GetRankFromScore(b)));
+                        {}
 
                     for (int sPId = 0; sPId < SortedPlayers.Count; sPId++)
                     {
                         var pcId = SortedPlayers[sPId];
-                        FinalTextBuilder.Append("\r\n")
-                            .Append(SoloPVP.GetRankFromScore(pcId))
-                            .Append(". ")
-                            .Append(pcId.ColoredPlayerName())
-                            .Append(" - ")
-                            .Append(string.Format(GetString("KillCount").TrimStart(' '), SoloPVP.PlayerScore.GetValueOrDefault(pcId, 0)));
                     }
                     FinalTextBuilder.Append("</size>");
                     break;
@@ -1332,18 +1294,11 @@ internal static class TaskPanelBehaviourPatch
                         SortedPlayers.Add(key);
 
                     if (SortedPlayers.Count >= 2)
-                        SortedPlayers.Sort((a, b) => FreeForAll.GetRankFromScore(a)
-                            .CompareTo(FreeForAll.GetRankFromScore(b)));
+                        {}
 
                     for (int sPId = 0; sPId < SortedPlayers.Count; sPId++)
                     {
                         var pcId = SortedPlayers[sPId];
-                        FinalTextBuilder.Append("\r\n")
-                            .Append(FreeForAll.GetRankFromScore(pcId))
-                            .Append(". ")
-                            .Append(pcId.ColoredPlayerName())
-                            .Append(" -")
-                            .Append(string.Format(GetString("KillCount"), FreeForAll.KillCount.GetValueOrDefault(pcId, 0)));
                     }
                     FinalTextBuilder.Append("</size>");
                     break;
@@ -1366,7 +1321,7 @@ internal static class TaskPanelBehaviourPatch
                     }
 
                     TempList.Clear();
-                    foreach (byte id in playerStates.Keys) TempList.Add((StopAndGo.GetRankFromScore(id), id));
+                    foreach (byte id in playerStates.Keys) {}
 
                     if (TempList.Count >= 2)
                         TempList.Sort((a, b) =>
@@ -1409,20 +1364,14 @@ internal static class TaskPanelBehaviourPatch
                 }
             case CustomGameMode.HotPotato:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n")
-                        .Append("<size=90%>")
-                        .Append(Main.CachedAllPlayerControls().Select(pc => new { pc, alive = pc.IsAlive() }).OrderByDescending(x => x.alive).Join('\n', x => $"{(!x.alive ? "<#777777><s>" : "")}{HotPotato.GetIndicator(x.pc.PlayerId)}{(x.alive ? x.pc.PlayerId.ColoredPlayerName() : Main.AllPlayerNames.GetValueOrDefault(x.pc.PlayerId, $"ID {x.pc.PlayerId}"))}{(!x.alive ? $"</color></s>  <#ff0000>{GetString("Dead")}</color>" : "</b>")}"))
-                        .Append("</size>");
                     break;
                 }
             case CustomGameMode.HideAndSeek:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n").Append(CustomHnS.GetTaskBarText());
                     break;
                 }
             case CustomGameMode.Speedrun:
                 {
-                    FinalTextBuilder.Append("\r\n<size=90%>").Append(Speedrun.GetTaskBarText()).Append("</size>");
                     break;
                 }
             case CustomGameMode.NaturalDisasters:
@@ -1431,7 +1380,6 @@ internal static class TaskPanelBehaviourPatch
                     for (int i = 0; i < allPlayers.Count; i++)
                     {
                         var pc = allPlayers[i];
-                        TempPlayerData.Add((pc, pc.IsAlive(), NaturalDisasters.SurvivalTime(pc.PlayerId)));
                     }
                     if (TempPlayerData.Count >= 2)
                         TempPlayerData.Sort((a, b) =>
@@ -1463,12 +1411,10 @@ internal static class TaskPanelBehaviourPatch
                     TempPlayerData.Clear();
                     TempPointsData.Clear();
 
-                    if (!RoomRush.PointsSystem)
                     {
                         for (int i = 0; i < allPlayers.Count; i++)
                         {
                             var pc = allPlayers[i];
-                            TempPlayerData.Add((pc, pc.IsAlive(), RoomRush.GetSurvivalTime(pc.PlayerId)));
                         }
                         if (TempPlayerData.Count >= 2)
                             TempPlayerData.Sort((a, b) =>
@@ -1488,29 +1434,6 @@ internal static class TaskPanelBehaviourPatch
                                 .Append(" - ");
                             if (alive) FinalTextBuilder.Append("<#00ff00>").Append(GetString("Alive")).Append("</color>");
                             else FinalTextBuilder.Append(GetString("Dead")).Append(": ").Append(string.Format(GetString("SurvivalTime"), time));
-                        }
-                    }
-                    else
-                    {
-                        for (int i = 0; i < allPlayers.Count; i++)
-                        {
-                            var pc = allPlayers[i];
-
-                            string pointsStr = RoomRush.GetPoints(pc.PlayerId);
-                            int pointsInt = ParsePointsFast(pointsStr);
-
-                            TempPointsData.Add((pc, pointsStr, pointsInt));
-                        }
-                        if (TempPointsData.Count >= 2) TempPointsData.Sort((a, b) => b.points_int.CompareTo(a.points_int));
-
-                        for (int i = 0; i < TempPointsData.Count; i++)
-                        {
-                            (PlayerControl pc, string points_string, _) = TempPointsData[i];
-
-                            FinalTextBuilder.Append("\r\n")
-                                .Append(pc.PlayerId.ColoredPlayerName())
-                                .Append(" - ")
-                                .Append(points_string);
                         }
                     }
 
@@ -1534,37 +1457,22 @@ internal static class TaskPanelBehaviourPatch
                 }
             case CustomGameMode.Quiz when AmongUsClient.Instance.AmHost:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n<size=70%>")
-                        .Append(Quiz.GetTaskBarText())
-                        .Append("</size>");
                     break;
                 }
             case CustomGameMode.TheMindGame when AmongUsClient.Instance.AmHost:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n\r\n<size=70%>")
-                        .Append(TheMindGame.GetTaskBarText())
-                        .Append("</size>");
                     break;
                 }
             case CustomGameMode.BedWars when AmongUsClient.Instance.AmHost:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n<size=80%>")
-                        .Append(BedWars.GetHudText())
-                        .Append("</size>");
                     break;
                 }
             case CustomGameMode.Deathrace:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n<size=80%>")
-                        .Append(Deathrace.GetTaskBarText())
-                        .Append("</size>");
                     break;
                 }
             case CustomGameMode.Mingle:
                 {
-                    FinalTextBuilder.Append("\r\n\r\n<size=80%>")
-                        .Append(Mingle.GetTaskBarText())
-                        .Append("</size>");
                     break;
                 }
         }

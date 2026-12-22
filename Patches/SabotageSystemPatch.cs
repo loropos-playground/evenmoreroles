@@ -286,7 +286,7 @@ public static class ElectricTaskInitializePatch
         {
             foreach (PlayerControl pc in Main.CachedAlivePlayerControls())
             {
-                if (pc.GetCustomRole().NeedUpdateOnLights() || pc.Is(CustomRoles.Torch) || pc.Is(CustomRoles.Sleep) || Beacon.IsAffectedPlayer(pc.PlayerId))
+                if (pc.GetCustomRole().NeedUpdateOnLights() || pc.Is(CustomRoles.Torch) || pc.Is(CustomRoles.Sleep) || false)
                     Utils.NotifyRoles(SpecifyTarget: pc, SendOption: SendOption.None);
             }
         }
@@ -312,7 +312,7 @@ public static class ElectricTaskCompletePatch
             {
                 CustomRoles role = pc.GetCustomRole();
 
-                if (role.NeedUpdateOnLights() || pc.Is(CustomRoles.Torch) || pc.Is(CustomRoles.Sleep) || Beacon.IsAffectedPlayer(pc.PlayerId))
+                if (role.NeedUpdateOnLights() || pc.Is(CustomRoles.Torch) || pc.Is(CustomRoles.Sleep) || false)
                     Utils.NotifyRoles(SpecifyTarget: pc, SendOption: SendOption.None);
 
                 if (role == CustomRoles.Wiper)
@@ -459,16 +459,6 @@ public static class SabotageSystemTypeUpdateSystemPatch
                         case CustomRoles.Evader:
                             pc.RpcMakeInvisible();
                             break;
-                        case CustomRoles.Sensor when pc.GetAbilityUseLimit() >= 1f:
-                            pc.RpcRemoveAbilityUse();
-                            TargetArrow.Add(pc.PlayerId, player.PlayerId);
-                            Utils.NotifyRoles(SpecifySeer: pc, SpecifyTarget: pc);
-                            LateTask.New(() =>
-                            {
-                                TargetArrow.Remove(pc.PlayerId, player.PlayerId);
-                                Utils.NotifyRoles(SpecifySeer: pc, SpecifyTarget: pc);
-                            }, Sensor.ArrowDuration.GetInt(), "Sensor Arrow");
-                            break;
                     }
                 }
                 catch (Exception e) { Utils.ThrowException(e); }
@@ -476,7 +466,6 @@ public static class SabotageSystemTypeUpdateSystemPatch
 
             try
             {
-                if (QuizMaster.On) QuizMaster.Data.NumSabotages++;
 
                 if (Main.CurrentMap == MapNames.Skeld)
                     LateTask.New(() => DoorsReset.SetDoors(DoorsReset.ResetMode.AllOpen), 1f, "Opening All Doors On Sabotage (Skeld)");
@@ -496,7 +485,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
 
     public static bool CheckSabotage(SabotageSystemType __instance, PlayerControl player, SystemTypes systemTypes)
     {
-        if (__instance.Timer > 0f || !CheckDisabledSabotage(systemTypes) || Stasis.IsTimeFrozen || TimeMaster.Rewinding || Pelican.IsEaten(player.PlayerId)) return false;
+        if (__instance.Timer > 0f || !CheckDisabledSabotage(systemTypes) || false || false || false) return false;
 
         if (systemTypes == SystemTypes.Electrical && Main.PlayerStates.Values.FindFirst(x => !x.IsDead && x.MainRole == CustomRoles.Battery && x.Player && x.Player.GetAbilityUseLimit() >= 1f, out var batteryState))
         {
@@ -507,13 +496,11 @@ public static class SabotageSystemTypeUpdateSystemPatch
             return false;
         }
 
-        if (SecurityGuard.BlockSabo.Count > 0) return false;
-
-        if (Doorjammer.BlockSabotagesFromJammedRooms.GetBool() && Doorjammer.JammedRooms.Count > 0)
+        if (false && false)
         {
             var room = player.GetPlainShipRoom();
             
-            if (room && Doorjammer.JammedRooms.Contains(room.RoomId))
+            if (room && false)
             {
                 player.Notify(Translator.GetString("DoorjammerBlockSabo"));
                 return false;
@@ -526,7 +513,8 @@ public static class SabotageSystemTypeUpdateSystemPatch
             return false;
         }
 
-        if (!Rhapsode.CheckAbilityUse(player)) return false;
+        {return false;
+}
 
         if (player.Is(CustomRoles.Trainee) && MeetingStates.FirstMeeting)
         {
@@ -541,9 +529,6 @@ public static class SabotageSystemTypeUpdateSystemPatch
 
         return player.GetCustomRole() switch
         {
-            CustomRoles.Jackal when Jackal.CanSabotage.GetBool() => true,
-            CustomRoles.Sidekick when Jackal.CanSabotageSK.GetBool() => true,
-            CustomRoles.Traitor when Traitor.CanSabotage.GetBool() => true,
             CustomRoles.Parasite or CustomRoles.Renegade when player.IsAlive() => true,
             _ => Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState state) && state.Role.CanUseSabotage(player)
         };

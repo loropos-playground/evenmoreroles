@@ -123,8 +123,6 @@ public class PlayerState(byte playerId)
         if (Main.IntroDestroyed && (RoleHistory.Count == 0 || RoleHistory[^1] != MainRole))
             RoleHistory.Add(MainRole);
 
-        FortuneTeller.OnRoleChange(PlayerId, MainRole, role);
-
         bool previousHasTasks = Utils.HasTasks(Player.Data, false);
 
         countTypes = role.GetCountTypes();
@@ -171,9 +169,7 @@ public class PlayerState(byte playerId)
 
             Player.ResetKillCooldown();
 
-            if (Decryptor.On) Decryptor.Instances.ForEach(x => x.OnRoleChange(PlayerId));
-
-            if (!role.Is(Team.Impostor) && !(role == CustomRoles.Traitor && Traitor.CanGetImpostorOnlyAddons.GetBool()))
+            if (!role.Is(Team.Impostor) && !(role == CustomRoles.Traitor && false))
                 SubRoles.ToArray().DoIf(x => x.IsImpOnlyAddon(), RemoveSubRole);
             
             if (role == CustomRoles.GM) return;
@@ -181,8 +177,8 @@ public class PlayerState(byte playerId)
             if (role is CustomRoles.Sidekick or CustomRoles.Necromancer or CustomRoles.Deathknight or CustomRoles.Renegade)
                 SubRoles.ToArray().DoIf(StartGameHostPatch.BasisChangingAddons.ContainsKey, RemoveSubRole);
 
-            if (role == CustomRoles.Sidekick && Jackal.Instances.FindFirst(x => x.SidekickId == byte.MaxValue || !x.SidekickId.GetPlayer(), out Jackal jackal))
-                jackal.SidekickId = PlayerId;
+            if (role == CustomRoles.Sidekick && false)
+                {}
 
             if (Options.CurrentGameMode == CustomGameMode.Standard && GameStates.IsInTask && !AntiBlackout.SkipTasks)
                 Player.Notify(string.Format(Translator.GetString("RoleChangedNotify"), role.ToColoredString()), 10f);
@@ -268,84 +264,8 @@ public class PlayerState(byte playerId)
                 Utils.NotifyRoles(SpecifySeer: Player);
                 Utils.NotifyRoles(SpecifyTarget: Player);
                 break;
-            case CustomRoles.Charmed:
-                countTypes = Cultist.CharmedCountMode.GetInt() switch
-                {
-                    0 => CountTypes.OutOfGame,
-                    1 => CountTypes.Cultist,
-                    2 => countTypes,
-                    _ => throw new NotImplementedException()
-                };
-
-                SubRoles.Remove(CustomRoles.Entranced);
-                SubRoles.Remove(CustomRoles.Madmate);
-                SubRoles.Remove(CustomRoles.Contagious);
-                SubRoles.Remove(CustomRoles.Rascal);
-                SubRoles.Remove(CustomRoles.Loyal);
-                SubRoles.Remove(CustomRoles.Undead);
-                SubRoles.Remove(CustomRoles.Stressed);
-                Utils.NotifyRoles(SpecifySeer: Player);
-                Utils.NotifyRoles(SpecifyTarget: Player);
-                break;
-            case CustomRoles.Undead:
-                countTypes = Necromancer.UndeadCountMode.GetInt() switch
-                {
-                    0 => CountTypes.OutOfGame,
-                    1 => CountTypes.Necromancer,
-                    2 => countTypes,
-                    _ => throw new NotImplementedException()
-                };
-
-                SubRoles.Remove(CustomRoles.Entranced);
-                SubRoles.Remove(CustomRoles.Madmate);
-                SubRoles.Remove(CustomRoles.Contagious);
-                SubRoles.Remove(CustomRoles.Rascal);
-                SubRoles.Remove(CustomRoles.Loyal);
-                SubRoles.Remove(CustomRoles.Charmed);
-                SubRoles.Remove(CustomRoles.Stressed);
-                Utils.NotifyRoles(SpecifySeer: Player);
-                Utils.NotifyRoles(SpecifyTarget: Player);
-                break;
-            case CustomRoles.Entranced:
-                countTypes = Siren.EntrancedCountMode.GetInt() switch
-                {
-                    0 => CountTypes.OutOfGame,
-                    1 => CountTypes.Coven,
-                    2 => countTypes,
-                    _ => throw new NotImplementedException()
-                };
-
-                SubRoles.Remove(CustomRoles.Charmed);
-                SubRoles.Remove(CustomRoles.Madmate);
-                SubRoles.Remove(CustomRoles.Contagious);
-                SubRoles.Remove(CustomRoles.Rascal);
-                SubRoles.Remove(CustomRoles.Loyal);
-                SubRoles.Remove(CustomRoles.Undead);
-                SubRoles.Remove(CustomRoles.Stressed);
-                Utils.NotifyRoles(SpecifySeer: Player);
-                Utils.NotifyRoles(SpecifyTarget: Player);
-                break;
             case CustomRoles.LastImpostor:
                 SubRoles.Remove(CustomRoles.Mare);
-                break;
-            case CustomRoles.Contagious:
-                countTypes = Virus.ContagiousCountMode.GetInt() switch
-                {
-                    0 => CountTypes.OutOfGame,
-                    1 => CountTypes.Virus,
-                    2 => countTypes,
-                    _ => throw new NotImplementedException()
-                };
-
-                SubRoles.Remove(CustomRoles.Entranced);
-                SubRoles.Remove(CustomRoles.Madmate);
-                SubRoles.Remove(CustomRoles.Charmed);
-                SubRoles.Remove(CustomRoles.Rascal);
-                SubRoles.Remove(CustomRoles.Loyal);
-                SubRoles.Remove(CustomRoles.Undead);
-                SubRoles.Remove(CustomRoles.Stressed);
-                Utils.NotifyRoles(SpecifySeer: Player);
-                Utils.NotifyRoles(SpecifyTarget: Player);
                 break;
         }
     }
@@ -373,7 +293,7 @@ public class PlayerState(byte playerId)
 
         if (AmongUsClient.Instance.AmHost)
         {
-            if (Enchanter.EnchantedPlayers != null && Enchanter.EnchantedPlayers.Contains(PlayerId))
+            if (false && false)
                 deathReason = AllDeathReason[..^8].RandomElement();
 
             RPC.SendDeathReason(PlayerId, deathReason, IsDead);
@@ -471,16 +391,13 @@ public class TaskState
 
             if (AmongUsClient.Instance.AmHost)
             {
-                Clerk.DidTaskThisRound.Add(player.PlayerId);
                 
                 bool alive = player.IsAlive();
 
                 if (alive && Options.CurrentGameMode == CustomGameMode.Speedrun)
                 {
                     if (CompletedTasksCount + 1 >= AllTasksCount)
-                        Speedrun.OnTaskFinish(player);
-
-                    Speedrun.ResetTimer(player);
+                        {}
                 }
 
                 // Ability Use Gain with this task completed
@@ -490,7 +407,7 @@ public class TaskState
                     
                     if (Math.Abs(add - float.MaxValue) > 0.5f && add > 0)
                     {
-                        if (player.Is(CustomRoles.Composter)) add *= Composter.AbilityUseGainMultiplier.GetFloat();
+                        if (player.Is(CustomRoles.Composter)) {}
                         player.RpcIncreaseAbilityUseLimitBy(add);
                     }
                 }
@@ -500,26 +417,15 @@ public class TaskState
 
                 List<CustomRoles> addons = Main.PlayerStates[player.PlayerId].SubRoles;
 
-                if (addons.Contains(CustomRoles.Deadlined)) Deadlined.SetDone(player);
-                if (addons.Contains(CustomRoles.Stressed)) Stressed.OnTaskComplete(player);
+                if (addons.Contains(CustomRoles.Deadlined)) {}
+                if (addons.Contains(CustomRoles.Stressed)) {}
                 if (addons.Contains(CustomRoles.Unlucky) && alive && IRandom.Instance.Next(0, 100) < Options.UnluckyTaskSuicideChance.GetInt()) player.Suicide();
 
                 if (GhostRolesManager.AssignedGhostRoles.TryGetValue(player.PlayerId, out (CustomRoles Role, IGhostRole Instance) ghostRole))
                 {
-                    if (ghostRole is { Role: CustomRoles.Phantasm, Instance: Phantasm phantasm } && CompletedTasksCount + 1 >= AllTasksCount)
-                        phantasm.OnFinishedTasks(player);
-
-                    if (ghostRole is { Role: CustomRoles.Haunter, Instance: Haunter haunter })
-                    {
-                        if (CompletedTasksCount + 1 >= AllTasksCount)
-                            haunter.OnFinishedTasks(player);
-                        else if (RemainingTasksCount - 1 <= Haunter.TasksBeforeBeingKnown.GetInt())
-                            haunter.OnOneTaskLeft(player);
-                    }
+                    if (false && CompletedTasksCount + 1 >= AllTasksCount)
+                        {}
                 }
-
-                Simon.RemoveTarget(player, Simon.Instruction.Task);
-                Wyrd.CheckPlayerAction(player, Wyrd.Action.Task);
 
                 // Update the player's task count for Task Managers
                 foreach (PlayerControl pc in Main.CachedAlivePlayerControls())

@@ -74,7 +74,7 @@ internal static class PerfectCommsVoiceIntegration
         if (GameStates.IsLobby || GameStates.IsEnded || !GameStates.InGame || !Main.PlayerStates.TryGetValue(player.PlayerId, out PlayerState playerState) || playerState.IsDead)
             return false;
 
-        if ((GameStates.IsMeeting || ExileController.Instance) && Silencer.ForSilencer.Contains(player.PlayerId))
+        if ((GameStates.IsMeeting || ExileController.Instance) && false)
         {
             reason = "Silenced";
             return true;
@@ -100,25 +100,13 @@ internal static class PerfectCommsVoiceIntegration
                 return true;
             }
 
-            if (Stasis.IsTimeFrozen)
-            {
-                reason = "Time Frozen";
-                return true;
-            }
-
-            if (Devourer.PlayerIdList.Count > 0 && Main.PlayerStates.Values.Any(x => x.Role is Devourer devourer && devourer.PlayerSkinsCosumed.Contains(player.PlayerId)))
+            if (false && Main.PlayerStates.Values.Any(x => false && false))
             {
                 reason = "Devoured";
                 return true;
             }
 
-            if (playerState.Role is Venerer { ChangedSkin: true })
-            {
-                reason = "Venerer Camouflaged";
-                return true;
-            }
-
-            if (Shadow.On && Main.PlayerStates.Values.Any(x => x.Role is Shadow shadow && shadow.IsCamouflaged(player.PlayerId)))
+            if (false && Main.PlayerStates.Values.Any(x => false && false))
             {
                 reason = "Shadow Camouflaged";
                 return true;

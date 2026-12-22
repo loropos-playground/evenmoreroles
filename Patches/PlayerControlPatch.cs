@@ -34,11 +34,9 @@ internal static class CheckProtectPatch
         if (__instance.Is(CustomRoles.EvilSpirit))
         {
             if (target.Is(CustomRoles.Spiritcaller))
-                Spiritcaller.ProtectSpiritcaller();
+                {}
             else
-                Spiritcaller.HauntPlayer(target);
-
-            __instance.AddAbilityCD(Spiritcaller.SpiritAbilityCooldown.GetInt());
+                {}
             return true;
         }
 
@@ -145,15 +143,7 @@ internal static class CheckMurderPatch
 
                 if (tempTarget.AmOwner)
                 {
-                    Detour.TotalRedirections++;
-                    if (Detour.TotalRedirections >= 3) Achievements.Type.CantTouchThis.CompleteAfterGameEnd();
                 }
-            }
-
-            if (Spirit.TryGetSwapTarget(target, out PlayerControl newTarget))
-            {
-                Logger.Info($"Target was {target.GetNameWithRole()}, new target is {newTarget.GetNameWithRole()}", "Spirit");
-                target = newTarget;
             }
 
             if (!target.Data
@@ -216,76 +206,19 @@ internal static class CheckMurderPatch
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.SoloPVP:
-                    SoloPVP.OnPlayerAttack(killer, target);
-                    return false;
-                case CustomGameMode.FFA:
-                    FreeForAll.OnPlayerAttack(killer, target);
-                    return false;
-                case CustomGameMode.HotPotato:
-                    (byte holderID, byte lastHolderID) = HotPotato.GetState();
-                    if (HotPotato.CanPassViaKillButton && holderID == killer.PlayerId && (lastHolderID != target.PlayerId || Main.AllAlivePlayerControlsCount <= 2))
-                        HotPotato.FixedUpdatePatch.PassHotPotato(target, false);
-                    return false;
-                case CustomGameMode.Mingle:
-                case CustomGameMode.TheMindGame:
-                case CustomGameMode.StopAndGo:
-                case CustomGameMode.RoomRush:
-                case CustomGameMode.NaturalDisasters:
-                case CustomGameMode.Speedrun when !Speedrun.OnCheckMurder(killer, target):
-                    return false;
                 case CustomGameMode.Quiz:
-                    if (Quiz.AllowKills) killer.Kill(target);
                     return false;
                 case CustomGameMode.Speedrun:
                     killer.Kill(target);
                     return false;
-                case CustomGameMode.HideAndSeek:
-                    CustomHnS.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.CaptureTheFlag:
-                    CaptureTheFlag.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.KingOfTheZones:
-                    KingOfTheZones.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.BedWars:
-                    BedWars.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.Deathrace:
-                    Deathrace.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.Snowdown:
-                    Snowdown.OnCheckMurder(killer, target);
-                    return false;
-                case CustomGameMode.DoomTag:
-                    DoomTag.OnCheckMurder(killer, target);
-                    return false;
             }
 
-            PlagueBearer.CheckAndSpreadInfection(killer, target);
-            PlagueBearer.CheckAndSpreadInfection(target, killer);
-
-            Deadlined.SetDone(killer);
-
-            if (ToiletMaster.OnAnyoneCheckMurderStart(killer, target)) return false;
-            if (Dad.OnAnyoneCheckMurderStart(target)) return false;
-            if (Quarry.OnAnyoneCheckMurderStart(killer, target)) return false;
-
-            Simon.RemoveTarget(killer, Simon.Instruction.Kill);
-
-            if (Mastermind.ManipulatedPlayers.ContainsKey(killer.PlayerId))
-                return Mastermind.ForceKillForManipulatedPlayer(killer, target);
-
-            if (target.Is(CustomRoles.Spy) && !Spy.OnKillAttempt(killer, target)) return false;
-            if (!Starspawn.CheckInteraction(killer, target)) return false;
+            if (target.Is(CustomRoles.Spy) && true) return false;
+            {return false;
+}
 
             if (Penguin.IsVictim(killer)) return false;
-
-            Sniper.TryGetSniper(target.PlayerId, ref killer);
             if (killer != __instance) Logger.Info($"Real Killer: {killer.GetNameWithRole()}", "CheckMurder");
-
-            if (Pelican.IsEaten(target.PlayerId)) return false;
 
             if (killer.IsRoleBlocked())
             {
@@ -293,14 +226,8 @@ internal static class CheckMurderPatch
                 return false;
             }
 
-            if (Pursuer.OnClientMurder(killer)) return false;
-
-            if (Main.PlayerStates[target.PlayerId].Role is Veteran veteran && Veteran.VeteranAlertActivatesOnNonKillingInteractions.GetBool() && !veteran.OnCheckMurderAsTarget(killer, target))
+            if (false && false && true)
                 return false;
-
-            Seamstress.OnAnyoneCheckMurder(killer, target);
-            
-            Empress.OnInteraction(target);
 
             if (killer.PlayerId != target.PlayerId)
             {
@@ -318,7 +245,7 @@ internal static class CheckMurderPatch
                         return false;
                 }
 
-                bool CheckMurder() => target.Is(CustomRoles.Fragile) || Ambusher.FragilePlayers.ContainsKey(target.PlayerId) || Main.PlayerStates[killer.PlayerId].Role.OnCheckMurder(killer, target);
+                bool CheckMurder() => target.Is(CustomRoles.Fragile) || false || Main.PlayerStates[killer.PlayerId].Role.OnCheckMurder(killer, target);
             }
 
             if (!killer.RpcCheckAndMurder(target, true)) return false;
@@ -389,7 +316,7 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (!Virus.ContagiousPlayersCanKillEachOther.GetBool() && target.Is(CustomRoles.Contagious) && killer.Is(CustomRoles.Contagious))
+        if (true && target.Is(CustomRoles.Contagious) && killer.Is(CustomRoles.Contagious))
         {
             Notify("ContagiousPlayers");
             return false;
@@ -413,55 +340,51 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (killer.Is(CustomRoleTypes.Coven) && target.Is(CustomRoles.Entranced) && !Siren.CovenCanKillEntranced.GetBool())
+        if (killer.Is(CustomRoleTypes.Coven) && target.Is(CustomRoles.Entranced) && true)
         {
             Notify("CovenKillEntranced");
             return false;
         }
 
-        if (killer.Is(CustomRoles.Entranced) && target.Is(CustomRoleTypes.Coven) && !Siren.EntrancedCanKillCoven.GetBool())
+        if (killer.Is(CustomRoles.Entranced) && target.Is(CustomRoleTypes.Coven) && true)
         {
             Notify("EntrancedKillCoven");
             return false;
         }
 
-        if (!Tired.CheckMurderLimit(killer.PlayerId))
         {
             Notify("TiredReachedMaxKillsPerRound");
             return false;
         }
         
-        if (!Summoner.OnAnyoneCheckMurder(killer, target)) 
         {
             Notify("SummonerCantKillCoven");
             return false;
         }
 
-        if (Romantic.PartnerId == target.PlayerId && Romantic.IsPartnerProtected ||
-            Medic.OnAnyoneCheckMurder(killer, target) ||
-            Randomizer.IsShielded(target) ||
-            Aid.ShieldedPlayers.ContainsKey(target.PlayerId) ||
-            Blessed.ShieldActive != null && Blessed.ShieldActive.Contains(target.PlayerId) ||
-            Benefactor.ShieldedPlayers.Contains(target.PlayerId) ||
-            Gaslighter.IsShielded(target) ||
-            !Farmer.OnAnyoneCheckMurder(target) ||
-            !PotionMaster.OnAnyoneCheckMurder(target) ||
-            !Grappler.OnAnyoneCheckMurder(target) ||
-            !Adventurer.OnAnyoneCheckMurder(target) ||
-            !Sentinel.OnAnyoneCheckMurder(killer) ||
-            !ToiletMaster.OnAnyoneCheckMurder(killer, target))
+        if (false && false ||
+            false ||
+            false ||
+            false ||
+            false && false ||
+            false ||
+            false ||
+            true ||
+            true ||
+            true ||
+            true ||
+            true ||
+            true)
         {
             Notify("SomeSortOfProtection");
             return false;
         }
 
-        if (!Gardener.OnAnyoneCheckMurder(killer, target))
         {
             Notify("GardenerPlantNearby");
             return false;
         }
 
-        if (!Socialite.OnAnyoneCheckMurder(killer, target))
         {
             Notify("SocialiteTarget");
             return false;
@@ -473,37 +396,18 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (Mathematician.State.ProtectedPlayerId == target.PlayerId)
-        {
-            Notify("MathematicianProtected");
-            return false;
-        }
-
         if (killer.Is(CustomRoles.Renegade) && target.Is(CustomRoleTypes.Impostor))
         {
             Notify("RenegadeKillImpostor");
             return false;
         }
 
-        if (!Bodyguard.OnAnyoneCheckMurder(killer, target))
         {
             Notify("BodyguardProtected");
             return false;
         }
 
-        if (Echo.On)
-        {
-            foreach (Echo echo in Echo.Instances)
-            {
-                if (echo.EchoPC.shapeshiftTargetPlayerId == target.PlayerId)
-                {
-                    echo.OnTargetCheckMurder(killer, target);
-                    return false;
-                }
-            }
-        }
-
-        if (GhostRolesManager.AssignedGhostRoles.Values.Any(x => x.Instance is GA ga && ga.ProtectionList.Contains(target.PlayerId)))
+        if (GhostRolesManager.AssignedGhostRoles.Values.Any(x => false && false))
         {
             Notify("GAGuarded");
 
@@ -513,7 +417,7 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (SoulHunter.IsSoulHunterTarget(killer.PlayerId) && target.Is(CustomRoles.SoulHunter))
+        if (false && target.Is(CustomRoles.SoulHunter))
         {
             Notify("SoulHunterTargetNotifyNoKill");
             return false;
@@ -531,8 +435,8 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (Jackal.On && Jackal.ResetKillCooldownWhenSbGetKilled.GetBool() && !killer.Is(CustomRoles.Sidekick) && !target.Is(CustomRoles.Sidekick) && !killer.Is(CustomRoles.Jackal) && !target.Is(CustomRoles.Jackal) && !GameStates.IsMeeting)
-            Jackal.AfterPlayerDiedTask(killer);
+        if (false && false && !killer.Is(CustomRoles.Sidekick) && !target.Is(CustomRoles.Sidekick) && !killer.Is(CustomRoles.Jackal) && !target.Is(CustomRoles.Jackal) && !GameStates.IsMeeting)
+            {}
 
         if (target.Is(CustomRoles.Lucky))
         {
@@ -543,39 +447,8 @@ internal static class CheckMurderPatch
             }
         }
 
-        if (Crusader.ForCrusade.Contains(target.PlayerId))
-        {
-            foreach (PlayerControl player in Main.EnumeratePlayerControls())
-            {
-                if (player.Is(CustomRoles.Crusader) && player.IsAlive())
-                {
-                    switch (killer.Is(CustomRoles.Pestilence))
-                    {
-                        case false when !killer.Is(CustomRoles.KillingMachine):
-                            player.Kill(killer);
-                            Crusader.ForCrusade.Remove(target.PlayerId);
-                            killer.RpcGuardAndKill(target);
-                            return false;
-                        case true:
-                            killer.Kill(player);
-                            Crusader.ForCrusade.Remove(target.PlayerId);
-                            target.RpcGuardAndKill(killer);
-                            Main.PlayerStates[player.PlayerId].deathReason = PlayerState.DeathReason.Destroyed;
-                            return false;
-                    }
-                }
-            }
-        }
-
         switch (target.GetCustomRole())
         {
-            case CustomRoles.Medic when !check:
-                Medic.IsDead(target);
-                break;
-            case CustomRoles.Spiritcaller when Spiritcaller.Protected:
-                killer.RpcGuardAndKill(target);
-                Notify("SomeSortOfProtection");
-                return false;
         }
 
         if (MeetingStates.FirstMeeting && Main.ShieldPlayer == target.FriendCode && !string.IsNullOrWhiteSpace(target.FriendCode))
@@ -616,7 +489,7 @@ internal static class CheckMurderPatch
 
         if (!check) killer.Kill(target);
 
-        if (killer.Is(CustomRoles.Doppelganger)) Doppelganger.OnCheckMurderEnd(killer, target);
+        if (killer.Is(CustomRoles.Doppelganger)) {}
 
         return true;
 
@@ -652,18 +525,12 @@ internal static class MurderPlayerPatch
         if (target.AmOwner) RemoveDisableDevicesPatch.UpdateDisableDevices();
 
         if (!target.Data.IsDead || !AmongUsClient.Instance.AmHost) return;
-        if (Butcher.ButcherDeadPlayerList.Contains(target.PlayerId) || __instance.AmOwner && __instance.Is(CustomRoles.SoulCollector)) return;
+        if (false || __instance.AmOwner && __instance.Is(CustomRoles.SoulCollector)) return;
 
         PlayerControl killer = __instance; // Alternative variable
 
         try
         {
-            Infection.OnAnyMurder();
-            
-            Summoner.OnAnyoneMurder(killer, target);
-
-            // Replacement process when the actual killer and killer are different
-            if (Sniper.TryGetSniper(target.PlayerId, ref killer)) Main.PlayerStates[target.PlayerId].deathReason = PlayerState.DeathReason.Sniped;
 
             if (killer.Is(CustomRoles.Sniper))
             {
@@ -697,29 +564,12 @@ internal static class MurderPlayerPatch
 
             if (target.Is(CustomRoles.Beartrap) && killer != target) killer.BeartrapKilled(target);
 
-            if (target.Is(CustomRoles.Stained)) Stained.OnDeath(target, killer);
-
-            if (Witness.On)
-            {
-                Witness.AllKillers ??= [];
-                Witness.AllKillers.Add(killer.PlayerId);
-                PlayerControl killer1 = killer;
-                LateTask.New(() => Witness.AllKillers.Remove(killer1.PlayerId), Options.WitnessTime.GetInt(), log: false);
-            }
+            if (target.Is(CustomRoles.Stained)) {}
 
             killer.AddKillTimerToDict();
 
             switch (target.GetCustomRole())
             {
-                case CustomRoles.Lightning when killer != target:
-                    Roles.Lightning.MurderPlayer(killer, target);
-                    break;
-                case CustomRoles.Bane when killer != target:
-                    Bane.OnKilled(killer);
-                    break;
-                case CustomRoles.Markseeker:
-                    Markseeker.OnDeath(target);
-                    break;
             }
         }
         catch (Exception e) { ThrowException(e); }
@@ -729,26 +579,17 @@ internal static class MurderPlayerPatch
 
         try
         {
-            Tired.OnMurder(killer.PlayerId);
-
-            Chef.SpitOutFood(killer);
-        
-            EvilTracker.OnAnyoneMurder(killer, target);
-            
-            Berserker.OnAnyoneMurder(killer);
-            
-            Empress.OnAnyoneMurder(killer);
 
             if (Options.CurrentGameMode == CustomGameMode.Speedrun)
-                Speedrun.ResetTimer(killer);
+                {}
 
             if (killer.Is(CustomRoles.Stealer) && killer.PlayerId != target.PlayerId)
                 killer.Notify(string.Format(GetString("StealerGetVote"), ((Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == killer.PlayerId) + 1) * Options.VotesPerKill.GetFloat()).ToString("0.0#####")));
 
             if (killer.Is(CustomRoles.Pickpocket) && killer.PlayerId != target.PlayerId)
-                killer.Notify(string.Format(GetString("PickpocketGetVote"), ((Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == killer.PlayerId) + 1) * Pickpocket.VotesPerKill.GetFloat()).ToString("0.0#####")));
+                {}
 
-            if (killer.Is(CustomRoles.Deadlined)) Deadlined.SetDone(killer);
+            if (killer.Is(CustomRoles.Deadlined)) {}
 
             if (target.Is(CustomRoles.Avenger))
             {
@@ -878,7 +719,7 @@ internal static class ShapeshiftPatch
 
         if (AmongUsClient.Instance.AmHost && shapeshifting)
         {
-            if (!Rhapsode.CheckAbilityUse(shapeshifter) || Stasis.IsTimeFrozen || TimeMaster.Rewinding || IntroCutsceneDestroyPatch.PreventKill) return false;
+            if (true || false || false || IntroCutsceneDestroyPatch.PreventKill) return false;
 
             if (shapeshifter.Is(CustomRoles.Trainee) && MeetingStates.FirstMeeting)
             {
@@ -899,21 +740,19 @@ internal static class ShapeshiftPatch
         }
         else
         {
-            PlagueBearer.CheckAndSpreadInfection(shapeshifter, target);
-            PlagueBearer.CheckAndSpreadInfection(target, shapeshifter);
         }
 
-        if (Main.PlayerStates[target.PlayerId].Role is Veteran veteran && Veteran.VeteranAlertActivatesOnNonKillingInteractions.GetBool())
-            veteran.OnCheckMurderAsTarget(shapeshifter, target);
+        if (false && false)
+            {}
 
         var isSSneeded = shapeshifter.IsAlive();
 
-        if (!Pelican.IsEaten(shapeshifter.PlayerId) && !GameStates.IsVoting && isSSneeded)
+        if (true && !GameStates.IsVoting && isSSneeded)
             isSSneeded = Main.PlayerStates[shapeshifter.PlayerId].Role.OnShapeshift(shapeshifter, target, shapeshifting);
 
         bool forceCancel = role.ForceCancelShapeshift() || !shapeshifter.IsAlive();
 
-        if (Changeling.ChangedRole.TryGetValue(shapeshifter.PlayerId, out bool changed) && changed && shapeshifter.GetRoleTypes() != RoleTypes.Shapeshifter)
+        if (false && false && shapeshifter.GetRoleTypes() != RoleTypes.Shapeshifter)
         {
             forceCancel = true;
             isSSneeded = false;
@@ -932,7 +771,7 @@ internal static class ShapeshiftPatch
         if (!shapeshifting && !shapeshifter.Is(CustomRoles.Glitch) && isSSneeded)
             LateTask.New(() => Main.Instance.StartCoroutine(NotifyEveryoneAsync()), 1.2f, "ShapeShiftNotify");
 
-        if (!(shapeshifting && doSSwithoutAnim) && !isSSneeded && !Swapster.FirstSwapTarget.ContainsKey(shapeshifter.PlayerId) && !Transporter.FirstSwapTarget.ContainsKey(shapeshifter.PlayerId) && !Transposer.FirstSwapTarget.ContainsKey(shapeshifter.PlayerId))
+        if (!(shapeshifting && doSSwithoutAnim) && !isSSneeded && true && true && true)
             LateTask.New(shapeshifter.RpcResetAbilityCooldown, 0.01f, log: false);
 
         if (!isSSneeded)
@@ -981,12 +820,6 @@ internal static class ShapeshiftPatch
 
             switch (Main.PlayerStates[pc.PlayerId].Role)
             {
-                case Adventurer av when shapeshifting:
-                    Adventurer.OnAnyoneShapeshiftLoop(av, __instance);
-                    break;
-                case Roles.Sentry st:
-                    st.OnAnyoneShapeshiftLoop(__instance, target);
-                    break;
             }
         }
     }
@@ -1069,8 +902,6 @@ internal static class ReportDeadBodyPatch
             PlayerControl killer = target?.Object?.GetRealKiller();
             CustomRoles? killerRole = killer?.GetCustomRole();
 
-            if (Main.PlayerStates.Values.Any(x => x.Role is Tremor { IsDoom: true })) return false;
-
             if (!target)
             {
                 if (IsAnySabotageActive())
@@ -1085,33 +916,29 @@ internal static class ReportDeadBodyPatch
                     return false;
                 }
 
-                if (__instance.Is(CustomRoles.Swapper) && !Swapper.CanStartMeeting.GetBool())
+                if (__instance.Is(CustomRoles.Swapper) && true)
                 {
                     Notify("SwapperCannotCallEmergencyMeeting");
                     return false;
                 }
 
-                if (__instance.Is(CustomRoles.Adrenaline) && !Adrenaline.CanCallMeeting(__instance))
+                if (__instance.Is(CustomRoles.Adrenaline) && true)
                 {
                     Notify("AdrenalineCannotCallEmergencyMeeting");
                     return false;
                 }
 
-                if (SoulHunter.IsSoulHunterTarget(__instance.PlayerId))
-                {
-                    Notify("SoulHunterTargetNotifyNoMeeting");
-                    return false;
-                }
-
-                if (!Wyrd.CheckPlayerAction(__instance, Wyrd.Action.Button)) return false; // Player dies, no notify needed
+                {return false; // Player dies, no notify needed
+} // Player dies, no notify needed
             }
 
-            if (!Frightener.OnAnyoneReportDeadBody(__instance, !target)) return false; // Player dies, no notify needed
+            {return false; // Player dies, no notify needed
+} // Player dies, no notify needed
 
             if (target)
             {
-                if (Coroner.UnreportablePlayers != null && Coroner.UnreportablePlayers.Contains(target.PlayerId)
-                    || Vulture.UnreportablePlayers.Contains(target.PlayerId)
+                if (false && false
+                    || false
                     || killer && killer.Is(CustomRoles.Goddess)
                     || Main.PlayerStates[target.PlayerId].deathReason == PlayerState.DeathReason.Gambled
                     || killerRole == CustomRoles.Scavenger
@@ -1122,24 +949,24 @@ internal static class ReportDeadBodyPatch
                 }
 
 
-                if (!Occultist.OnAnyoneReportDeadBody(target) ||
+                if (true ||
                     !Altruist.OnAnyoneCheckReportDeadBody(__instance, target) ||
-                    !TimeMaster.OnAnyoneCheckReportDeadBody(__instance, target))
+                    true)
                 {
                     Notify("PlayerWasRevived");
                     return false;
                 }
 
-                if (!Quarry.OnAnyoneCheckReportDeadBody(__instance))
                 {
                     Notify("QuarryTarget");
                     return false;
                 }
 
-                if (!Librarian.OnAnyoneReport(__instance)) return false; // Player dies, no notify needed
-                if (!Trapster.OnAnyoneCheckReportDeadBody(__instance, target)) return false; // Player dies, no notify needed
+                {return false; // Player dies, no notify needed
+} // Player dies, no notify needed
+                {return false; // Player dies, no notify needed
+} // Player dies, no notify needed
 
-                if (!Hypnotist.OnAnyoneReport())
                 {
                     if (__instance.AmOwner)
                         Achievements.Type.Hypnosis.CompleteAfterGameEnd();
@@ -1148,18 +975,15 @@ internal static class ReportDeadBodyPatch
                     return false;
                 }
 
-                if (!Summoner.OnAnyoneReport())
                 {
                     Notify("SummonedPlayerAlive");
                     return false;
                 }
 
-                if (!Wyrd.CheckPlayerAction(__instance, Wyrd.Action.Report)) return false; // Player dies, no notify needed
+                {return false; // Player dies, no notify needed
+} // Player dies, no notify needed
 
                 PlayerControl tpc = target.Object;
-                
-                PlagueBearer.CheckAndSpreadInfection(__instance, tpc);
-                PlagueBearer.CheckAndSpreadInfection(tpc, __instance);
 
                 if (!Main.PlayerStates[__instance.PlayerId].Role.CheckReportDeadBody(__instance, target, killer)) return false;
 
@@ -1281,13 +1105,6 @@ internal static class ReportDeadBodyPatch
 
         if (HudManager.InstanceExists) HudManager.Instance.SetRolePanelOpen(false);
 
-        Asthmatic.RunChecks = false;
-
-        Damocles.CountRepairSabotage = false;
-        Stressed.CountRepairSabotage = false;
-
-        Listener.LocalPlayerHeardMessagesThisMeeting = 0;
-
         GameEndChecker.ShouldNotCheck = false;
 
         try
@@ -1312,14 +1129,12 @@ internal static class ReportDeadBodyPatch
 
         try { Main.EnumerateAlivePlayerControls().DoIf(x => x.Is(CustomRoles.Lazy), x =>
         {
-            Lazy.BeforeMeetingPositions ??= [];
-            Lazy.BeforeMeetingPositions[x.PlayerId] = x.Pos();
         }); }
         catch (Exception e) { ThrowException(e); }
 
         try
         {
-            if (Lovers.PrivateChat.GetBool() && Main.LoversPlayers.Count > 0)
+            if (false && Main.LoversPlayers.Count > 0)
             {
                 if (GameStates.CurrentServerType != GameStates.ServerType.Vanilla)
                     ChatManager.ClearChat(Main.CachedAlivePlayerControls().FindAll(x => !Main.LoversPlayers.Exists(l => l.PlayerId == x.PlayerId)));
@@ -1340,15 +1155,6 @@ internal static class ReportDeadBodyPatch
                     case Mayor:
                         Mayor.MayorUsedButtonCount[player.PlayerId]++;
                         break;
-                    case Rogue rg:
-                        rg.OnButtonPressed();
-                        break;
-                }
-
-                if (QuizMaster.On)
-                {
-                    QuizMaster.Data.LastPlayerPressedButtonName = player.GetRealName();
-                    QuizMaster.Data.NumEmergencyMeetings++;
                 }
             }
             else
@@ -1358,22 +1164,12 @@ internal static class ReportDeadBodyPatch
                 if (tpc && !tpc.IsAlive())
                 {
                     if (player.Is(CustomRoles.Forensic) && player.PlayerId != target.PlayerId)
-                        Forensic.OnReportDeadBody(player, tpc);
+                        {}
                     else if (player.Is(CustomRoles.Sleuth) && player.PlayerId != target.PlayerId)
                     {
                         string msg = string.Format(GetString("SleuthMsg"), tpc.GetRealName(), tpc.GetDisplayRoleName());
                         Main.SleuthMsgs[player.PlayerId] = msg;
                     }
-                }
-
-                if (Virus.InfectedBodies.Contains(target.PlayerId))
-                    Virus.OnKilledBodyReport(player);
-
-                if (QuizMaster.On)
-                {
-                    QuizMaster.Data.LastReporterName = player.GetRealName();
-                    QuizMaster.Data.LastReportedPlayer = (Palette.GetColorName(target.DefaultOutfit.ColorId), tpc);
-                    if (MeetingStates.FirstMeeting) QuizMaster.Data.FirstReportedBodyPlayerName = tpc.GetRealName();
                 }
             
                 if (player.Is(CustomRoles.Looter))
@@ -1399,27 +1195,12 @@ internal static class ReportDeadBodyPatch
                 }
             }
 
-            if (QuizMaster.On)
-            {
-                if (MeetingStates.FirstMeeting) QuizMaster.Data.NumPlayersDeadFirstRound = Main.EnumeratePlayerControls().Count(x => !x.IsAlive() && !x.Is(CustomRoles.GM));
-                QuizMaster.Data.NumMeetings++;
-            }
-
-            if (Main.IsLoversDead && Lovers.LoverDieConsequence.GetValue() == 1)
+            if (Main.IsLoversDead && false)
             {
                 PlayerControl aliveLover = Main.LoversPlayers.Find(x => x && x.IsAlive());
 
                 if (aliveLover)
                 {
-                    switch (Lovers.LoverSuicideTime.GetValue())
-                    {
-                        case 1:
-                            aliveLover.Suicide(PlayerState.DeathReason.FollowingSuicide);
-                            break;
-                        case 2:
-                            CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.FollowingSuicide, aliveLover.PlayerId);
-                            break;
-                    }
                 }
             }
         }
@@ -1429,7 +1210,7 @@ internal static class ReportDeadBodyPatch
         {
             try
             {
-                if (Main.CheckShapeshift.ContainsKey(pc.PlayerId) && !Doppelganger.DoppelVictim.ContainsKey(pc.PlayerId))
+                if (Main.CheckShapeshift.ContainsKey(pc.PlayerId) && true)
                     Camouflage.RpcSetSkin(pc, revertToDefault: true);
 
                 if (Main.CurrentMap == MapNames.Fungle && (pc.IsMushroomMixupActive() || IsActive(SystemTypes.MushroomMixupSabotage)))
@@ -1454,35 +1235,11 @@ internal static class ReportDeadBodyPatch
 
         try
         {
-            Enigma.OnReportDeadBody(player, target);
-            Medium.OnReportDeadBody(target);
-            Mortician.OnReportDeadBody(player, target);
-            Spiritualist.OnReportDeadBody(target);
-
-            Bloodmoon.OnMeetingStart();
-            Deadlined.OnMeetingStart();
-            Committed.OnMeetingStart();
-            Reroll.OnMeetingStart();
         }
         catch (Exception e) { ThrowException(e); }
 
         Main.LastVotedPlayerInfo = null;
         Arsonist.ArsonistTimer.Clear();
-        Investigator.InvestigatorTimer = null;
-        Puppeteer.PuppeteerList.Clear();
-        Puppeteer.PuppeteerDelayList.Clear();
-        Veteran.VeteranInProtect.Clear();
-        Grenadier.GrenadierBlinding.Clear();
-        SecurityGuard.BlockSabo.Clear();
-        Grenadier.MadGrenadierBlinding.Clear();
-        FortuneTeller.DidVote = null;
-        Oracle.DidVote = null;
-
-        if (Imitator.ImitatingRole != null)
-        {
-            Imitator.ImitatingRole.ToArray().DoIf(x => !Main.PlayerStates.TryGetValue(x.Key, out var s) || s.MainRole != x.Value, x => Imitator.ImitatingRole.Remove(x.Key));
-            Imitator.ImitatingRole.SetAllValues(CustomRoles.Imitator);
-        }
 
         foreach (PlayerState state in Main.PlayerStates.Values)
         {
@@ -1499,13 +1256,9 @@ internal static class ReportDeadBodyPatch
 
         try
         {
-            if (player.Is(CustomRoles.Damocles)) Damocles.OnReport(player.PlayerId);
+            if (player.Is(CustomRoles.Damocles)) {}
 
-            Damocles.OnMeetingStart();
-
-            if (player.Is(CustomRoles.Stressed)) Stressed.OnReport(player);
-
-            Stressed.OnMeetingStart();
+            if (player.Is(CustomRoles.Stressed)) {}
         }
         catch (Exception e) { ThrowException(e); }
 
@@ -1524,14 +1277,8 @@ internal static class ReportDeadBodyPatch
                 {
                     if (pc.IsAlive())
                     {
-                        if (Camouflage.IsCamouflage && !Magistrate.CallCourtNextMeeting && !Doppelganger.DoppelVictim.ContainsKey(pc.PlayerId))
+                        if (Camouflage.IsCamouflage && true && true)
                             Camouflage.RpcSetSkin(pc, revertToDefault: true, forceRevert: true);
-
-                        if (Magistrate.CallCourtNextMeeting)
-                        {
-                            string name = pc.GetRealName();
-                            RpcChangeSkin(pc, new NetworkedPlayerInfo.PlayerOutfit().Set(name, 15, "", "", "", "", ""));
-                        }
 
                         if (Main.CheckShapeshift.ContainsKey(pc.PlayerId))
                             pc.RpcShapeshift(pc, false);
@@ -1599,15 +1346,6 @@ internal static class FixedUpdatePatch
                 {
                     switch (ghostRole.Instance)
                     {
-                        case Warden warden:
-                            warden.Update(__instance);
-                            break;
-                        case Haunter haunter:
-                            haunter.Update(__instance);
-                            break;
-                        case Bloodmoon:
-                            Bloodmoon.Update(__instance);
-                            break;
                     }
                 }
                 else if (!Main.HasJustStarted && GameStates.IsInTask && !ExileController.Instance && !ReportDeadBodyPatch.MeetingStarted && GhostRolesManager.ShouldHaveGhostRole(__instance))
@@ -1677,7 +1415,6 @@ internal static class FixedUpdatePatch
             {
                 CustomSabotage.UpdateAll();
                 NameNotifyManager.OnFixedUpdate();
-                LastImpostor.SetSubRole();
             }
         }
 
@@ -1745,8 +1482,8 @@ internal static class FixedUpdatePatch
 
                 if (self)
                 {
-                    if (QuizMaster.On && inTask && !lowLoad && QuizMaster.AllSabotages.FindFirst(IsActive, out SystemTypes active))
-                        QuizMaster.Data.LastSabotage = active;
+                    if (false && inTask && !lowLoad && false)
+                        {}
                 }
 
                 if (!lowLoad && player.IsModdedClient() && player.Is(CustomRoles.Haste))
@@ -1760,7 +1497,7 @@ internal static class FixedUpdatePatch
                 if (playerState.Role.IsEnable)
                     playerState.Role.OnFixedUpdate(player);
 
-                if (inTask && player.Is(CustomRoles.PlagueBearer) && PlagueBearer.IsPlaguedAll(player))
+                if (inTask && player.Is(CustomRoles.PlagueBearer) && false)
                 {
                     player.RpcSetCustomRole(CustomRoles.Pestilence);
                     player.Notify(GetString("PlagueBearerToPestilence"));
@@ -1770,19 +1507,15 @@ internal static class FixedUpdatePatch
                         .FindAll(x => x is CustomRoles.Fragile or CustomRoles.Unbound or CustomRoles.Diseased or CustomRoles.Antidote or CustomRoles.Beartrap or CustomRoles.Youtuber or CustomRoles.Lucky or CustomRoles.Onbound or CustomRoles.Allergic or CustomRoles.Asthmatic or CustomRoles.Bewilder or CustomRoles.Compelled or CustomRoles.Unlucky or CustomRoles.Bait)
                         .ForEach(playerState.RemoveSubRole);
 
-                    if (!PlagueBearer.PestilenceList.Contains(playerId))
-                        PlagueBearer.PestilenceList.Add(playerId);
+                    {}
 
                     player.SetKillCooldown(5f);
-                    PlagueBearer.PlayerIdList.Remove(playerId);
                 }
 
-                bool checkPos = inTask && !ExileController.Instance && !AntiBlackout.SkipTasks && alive && !Pelican.IsEaten(playerId) && Main.IntroDestroyed;
+                bool checkPos = inTask && !ExileController.Instance && !AntiBlackout.SkipTasks && alive && true && Main.IntroDestroyed;
 
                 if (checkPos)
                 {
-                    Asthmatic.OnCheckPlayerPosition(player);
-                    Transfer.OnCheckPlayerPosition(player);
                 }
 
                 foreach (PlayerState state in Main.PlayerStates.Values)
@@ -1797,21 +1530,21 @@ internal static class FixedUpdatePatch
                 {
                     List<CustomRoles> subRoles = playerState.SubRoles;
 
-                    if (subRoles.Contains(CustomRoles.Dynamo)) Dynamo.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Spurt)) Spurt.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Damocles)) Damocles.Update(player);
-                    if (subRoles.Contains(CustomRoles.Stressed)) Stressed.Update(player);
-                    if (subRoles.Contains(CustomRoles.Disco)) Disco.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Clumsy)) Clumsy.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Sonar)) Sonar.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Sleep)) Sleep.CheckGlowNearby(player);
-                    if (subRoles.Contains(CustomRoles.Introvert)) Introvert.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Allergic)) Allergic.OnFixedUpdate(player);
-                    if (subRoles.Contains(CustomRoles.Entombed)) Entombed.OnFixedUpdate(player);
+                    if (subRoles.Contains(CustomRoles.Dynamo)) {}
+                    if (subRoles.Contains(CustomRoles.Spurt)) {}
+                    if (subRoles.Contains(CustomRoles.Damocles)) {}
+                    if (subRoles.Contains(CustomRoles.Stressed)) {}
+                    if (subRoles.Contains(CustomRoles.Disco)) {}
+                    if (subRoles.Contains(CustomRoles.Clumsy)) {}
+                    if (subRoles.Contains(CustomRoles.Sonar)) {}
+                    if (subRoles.Contains(CustomRoles.Sleep)) {}
+                    if (subRoles.Contains(CustomRoles.Introvert)) {}
+                    if (subRoles.Contains(CustomRoles.Allergic)) {}
+                    if (subRoles.Contains(CustomRoles.Entombed)) {}
                 }
                 
                 if (inTask && alive && !lowLoad)
-                    Asthmatic.OnFixedUpdate();
+                    {}
 
                 if (!lowLoad && inTask && (!LastUpdate.TryGetValue(playerId, out long lastPetNotify) || lastPetNotify < now))
                 {
@@ -1837,7 +1570,7 @@ internal static class FixedUpdatePatch
                     }
                 }
 
-                if (!lowLoad) Randomizer.OnFixedUpdateForPlayers(player);
+                if (!lowLoad) {}
 
                 RoleBlockManager.OnFixedUpdate(player);
             }
@@ -1903,10 +1636,8 @@ internal static class FixedUpdatePatch
                 roleText = ColorString(roleTextData.Item2, roleTextData.Item1);
             }
 
-            if (!hideRoleText && PlayerControl.LocalPlayer.IsAlive() && Investigator.RandomRole != null && PlayerControl.LocalPlayer.IsRevealedPlayer(player) && player.Is(CustomRoles.Trickster))
+            if (!hideRoleText && PlayerControl.LocalPlayer.IsAlive() && false && PlayerControl.LocalPlayer.IsRevealedPlayer(player) && player.Is(CustomRoles.Trickster))
             {
-                roleText = Investigator.RandomRole[lpId];
-                roleText += Investigator.GetTaskState();
             }
 
             string progressText = GetProgressText(player);
@@ -1927,13 +1658,11 @@ internal static class FixedUpdatePatch
 
             if (target.Is(CustomRoles.Car))
             {
-                target.cosmetics.nameText.text = Car.Name;
                 return;
             }
 
-            if (playerState.Role is Tree { TreeSpriteActive: true })
+            if (false)
             {
-                target.cosmetics.nameText.text = Tree.Sprite;
                 return;
             }
 
@@ -1948,29 +1677,22 @@ internal static class FixedUpdatePatch
             if (target.Is(CustomRoles.BananaMan))
                 realName = realName.Insert(0, $"{GetString("Prefix.BananaMan")} ");
 
-            if (!self && playerState.Role is Venerer { ChangedSkin: true })
+            if (!self && false)
                 realName = string.Empty;
 
             if (target.AmOwner && inTask)
             {
                 if (target.Is(CustomRoles.Arsonist) && target.IsDouseDone())
                     realName = CustomRoles.Arsonist.ColoredTextByRole(GetString(Options.UsePets.GetBool() ? "PetToWin" : "EnterVentToWin"));
-                else if (target.Is(CustomRoles.Revolutionist) && target.IsDrawDone()) realName = CustomRoles.Revolutionist.ColoredTextByRole(string.Format(GetString("EnterVentWinCountDown"), Revolutionist.RevolutionistCountdown.GetValueOrDefault(lpId, 10)));
-
-                if (Pelican.IsEaten(lpId)) realName = CustomRoles.Pelican.ColoredTextByRole(GetString("EatenByPelican"));
+                else if (target.Is(CustomRoles.Revolutionist) && false) {}
 
                 switch (Options.CurrentGameMode)
                 {
-                    case CustomGameMode.SoloPVP:
-                        SoloPVP.GetNameNotify(target, ref realName);
-                        break;
                     case CustomGameMode.BedWars when self:
                     case CustomGameMode.Quiz when self:
                         realName = string.Empty;
                         break;
                 }
-
-                if (Deathpact.IsInActiveDeathpact(seer)) realName = Deathpact.GetDeathpactString(seer);
 
                 if (Options.CurrentGameMode != CustomGameMode.BedWars && NameNotifyManager.GetNameNotify(target, out string name) && name.Length > 0)
                     realName = name;
@@ -1995,14 +1717,11 @@ internal static class FixedUpdatePatch
                 case CustomRoles.Snitch when seer.IsImpostor() && target.Is(CustomRoles.Madmate) && target.GetTaskState().IsTaskFinished:
                     Mark.Append(CustomRoles.Impostor.ColoredTextByRole("★"));
                     break;
-                case CustomRoles.Marshall when Marshall.CanSeeMarshall(seer) && target.GetTaskState().IsTaskFinished:
+                case CustomRoles.Marshall when false && target.GetTaskState().IsTaskFinished:
                     Mark.Append(CustomRoles.Marshall.ColoredTextByRole("★"));
                     break;
                 case CustomRoles.SuperStar when Options.EveryOneKnowSuperStar.GetBool():
                     Mark.Append(CustomRoles.SuperStar.ColoredTextByRole("★"));
-                    break;
-                case CustomRoles.Infection:
-                    Mark.Append(Infection.GetMarkOthers(seer, target));
                     break;
             }
 
@@ -2010,9 +1729,6 @@ internal static class FixedUpdatePatch
             {
                 case CustomRoles.Lookout when seer.IsAlive() && target.IsAlive():
                     Mark.Append(CustomRoles.Lookout.ColoredTextByRole(" " + target.PlayerId) + " ");
-                    break;
-                case CustomRoles.PlagueBearer when PlagueBearer.IsPlagued(lpId, target.PlayerId):
-                    Mark.Append(CustomRoles.PlagueBearer.ColoredTextByRole("●"));
                     break;
                 case CustomRoles.Arsonist:
                     if (seer.IsDousedPlayer(target))
@@ -2028,67 +1744,30 @@ internal static class FixedUpdatePatch
                     if (seer.IsDrawPlayer(target))
                         Mark.Append(CustomRoles.Revolutionist.ColoredTextByRole("●"));
                     else if (
-                            Revolutionist.CurrentDrawTarget != byte.MaxValue &&
-                            Revolutionist.CurrentDrawTarget == target.PlayerId
+                            false &&
+                            false
                         )
                         Mark.Append(CustomRoles.Revolutionist.ColoredTextByRole("○"));
 
                     break;
                 case CustomRoles.Investigator:
-                    if (Investigator.CurrentRevealTarget != byte.MaxValue &&
-                        Investigator.CurrentRevealTarget == target.PlayerId)
+                    if (false &&
+                        false)
                         Mark.Append(CustomRoles.Investigator.ColoredTextByRole("○"));
 
                     break;
-                case CustomRoles.Analyst when (localPlayerState.Role as Analyst).CurrentTarget.ID == target.PlayerId:
-                    Mark.Append(CustomRoles.Analyst.ColoredTextByRole("○"));
-                    break;
-                case CustomRoles.Samurai when (localPlayerState.Role as Samurai).Target.Id == target.PlayerId:
-                    Mark.Append(CustomRoles.Samurai.ColoredTextByRole("○"));
-                    break;
-                case CustomRoles.Puppeteer when Puppeteer.PuppeteerList.ContainsValue(lpId) && Puppeteer.PuppeteerList.ContainsKey(target.PlayerId):
+                case CustomRoles.Puppeteer when false && false:
                     Mark.Append(CustomRoles.Impostor.ColoredTextByRole("◆"));
                     break;
-                case CustomRoles.EvilTracker:
-                    Mark.Append(EvilTracker.GetTargetMark(seer, target));
-                    break;
-                case CustomRoles.Scout:
-                    Mark.Append(Scout.GetTargetMark(seer, target));
-                    break;
                 case CustomRoles.Telecommunication when inTask && self:
-                    if (AntiAdminer.IsAdminWatch) AdditionalSuffixes.Add($"{GetString("AntiAdminerAD")} <size=70%>({AntiAdminer.PlayersNearDevices.Where(x => x.Value.Contains(AntiAdminer.Device.Admin)).Select(x => x.Key.ColoredPlayerName()).Join()})</size>");
-                    if (AntiAdminer.IsVitalWatch) AdditionalSuffixes.Add($"{GetString("AntiAdminerVI")} <size=70%>({AntiAdminer.PlayersNearDevices.Where(x => x.Value.Contains(AntiAdminer.Device.Vitals)).Select(x => x.Key.ColoredPlayerName()).Join()})</size>");
-                    if (AntiAdminer.IsDoorLogWatch) AdditionalSuffixes.Add($"{GetString("AntiAdminerDL")} <size=70%>({AntiAdminer.PlayersNearDevices.Where(x => x.Value.Contains(AntiAdminer.Device.DoorLog)).Select(x => x.Key.ColoredPlayerName()).Join()})</size>");
-                    if (AntiAdminer.IsCameraWatch) AdditionalSuffixes.Add($"{GetString("AntiAdminerCA")} <size=70%>({AntiAdminer.PlayersNearDevices.Where(x => x.Value.Contains(AntiAdminer.Device.Camera)).Select(x => x.Key.ColoredPlayerName()).Join()})</size>");
                     break;
                 case CustomRoles.AntiAdminer when inTask && self:
-                    if (AntiAdminer.IsAdminWatch) AdditionalSuffixes.Add(GetString("AntiAdminerAD"));
-                    if (AntiAdminer.IsVitalWatch) AdditionalSuffixes.Add(GetString("AntiAdminerVI"));
-                    if (AntiAdminer.IsDoorLogWatch) AdditionalSuffixes.Add(GetString("AntiAdminerDL"));
-                    if (AntiAdminer.IsCameraWatch) AdditionalSuffixes.Add(GetString("AntiAdminerCA"));
-                    break;
-                case CustomRoles.Demon:
-                    Mark.Append(Demon.TargetMark(seer, target));
                     break;
             }
 
-            Mark.Append(Executioner.TargetMark(seer, target));
-            Mark.Append(Follower.TargetMark(seer, target));
-            Mark.Append(Romantic.TargetMark(seer, target));
-            Mark.Append(Lawyer.LawyerMark(seer, target));
-            Mark.Append(Marshall.GetWarningMark(seer, target));
-
-            if (Randomizer.IsShielded(target)) Mark.Append(CustomRoles.Randomizer.ColoredTextByRole("✚"));
-
-            if (target.AmOwner) Mark.Append(Sniper.GetShotNotify(target.PlayerId));
-
-            if (Roles.Lightning.IsGhost(target)) Mark.Append(CustomRoles.Lightning.ColoredTextByRole("■"));
-
-            Mark.Append(Medic.GetMark(seer, target));
-            Mark.Append(Gaslighter.GetMark(seer, target));
+            if (target.AmOwner) {}
             Mark.Append(Snitch.GetWarningArrow(seer, target));
             Mark.Append(Snitch.GetWarningMark(seer, target));
-            Mark.Append(Deathpact.GetDeathpactMark(seer, target));
 
             if (!lowLoad)
             {
@@ -2112,12 +1791,10 @@ internal static class FixedUpdatePatch
 
             if (self)
             {
-                AdditionalSuffixes.Add(Bloodmoon.GetSuffix(seer));
-                AdditionalSuffixes.Add(Haunter.GetSuffix(seer));
-                if (seer.Is(CustomRoles.Asthmatic)) AdditionalSuffixes.Add(Asthmatic.GetSuffixText(lpId));
-                if (seer.Is(CustomRoles.Sonar)) AdditionalSuffixes.Add(Sonar.GetSuffix(seer, GameStates.IsMeeting));
-                if (seer.Is(CustomRoles.Deadlined)) AdditionalSuffixes.Add(Deadlined.GetSuffix(seer));
-                if (seer.Is(CustomRoles.Allergic)) AdditionalSuffixes.Add(Allergic.GetSelfSuffix(seer));
+                if (seer.Is(CustomRoles.Asthmatic)) {}
+                if (seer.Is(CustomRoles.Sonar)) {}
+                if (seer.Is(CustomRoles.Deadlined)) {}
+                if (seer.Is(CustomRoles.Allergic)) {}
 
                 if (localPlayerState.Role is CovenBase { HasNecronomicon: true })
                     Mark.Append(" <").Append(Main.CovenColor).Append(">♤</color>");
@@ -2125,48 +1802,6 @@ internal static class FixedUpdatePatch
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.SoloPVP:
-                    AdditionalSuffixes.Add(SoloPVP.GetDisplayHealth(target, self));
-                    break;
-                case CustomGameMode.FFA:
-                    AdditionalSuffixes.Add(FreeForAll.GetPlayerArrow(seer, target));
-                    break;
-                case CustomGameMode.StopAndGo when self:
-                    AdditionalSuffixes.Add(StopAndGo.GetSuffixText(seer));
-                    break;
-                case CustomGameMode.Speedrun when self:
-                    AdditionalSuffixes.Add(Speedrun.GetSuffixText(seer));
-                    break;
-                case CustomGameMode.HideAndSeek:
-                    AdditionalSuffixes.Add(CustomHnS.GetSuffixText(seer, target));
-                    break;
-                case CustomGameMode.CaptureTheFlag:
-                    AdditionalSuffixes.Add(CaptureTheFlag.GetSuffixText(seer, target));
-                    break;
-                case CustomGameMode.RoomRush when self:
-                    AdditionalSuffixes.Add(RoomRush.GetSuffix(seer));
-                    break;
-                case CustomGameMode.KingOfTheZones when self:
-                    AdditionalSuffixes.Add(KingOfTheZones.GetSuffix(seer));
-                    break;
-                case CustomGameMode.Quiz when self:
-                    AdditionalSuffixes.Add(Quiz.GetSuffix(seer));
-                    break;
-                case CustomGameMode.TheMindGame:
-                    AdditionalSuffixes.Add(TheMindGame.GetSuffix(seer, target));
-                    break;
-                case CustomGameMode.BedWars:
-                    AdditionalSuffixes.Add(BedWars.GetSuffix(seer, target));
-                    break;
-                case CustomGameMode.Deathrace:
-                    AdditionalSuffixes.Add(Deathrace.GetSuffix(seer, target, false));
-                    break;
-                case CustomGameMode.Mingle when self:
-                    AdditionalSuffixes.Add(Mingle.GetSuffix(seer));
-                    break;
-                case CustomGameMode.Snowdown:
-                    AdditionalSuffixes.Add(Snowdown.GetSuffix(seer, target));
-                    break;
             }
 
             if (MeetingStates.FirstMeeting && Main.ShieldPlayer == target.FriendCode && !string.IsNullOrWhiteSpace(target.FriendCode) && !self && Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.SoloPVP or CustomGameMode.FFA)
@@ -2191,18 +1826,7 @@ internal static class FixedUpdatePatch
             if (self && IntroCutsceneDestroyPatch.IntroDestroyTS + 20 > TimeStamp && Main.HasPlayedGM.TryGetValue(Options.CurrentGameMode, out HashSet<string> playedFCs) && !playedFCs.Contains(seer.FriendCode))
                 Suffix.Append($"\n\n<#ffffff>{GetString($"GameModeTutorial.{Options.CurrentGameMode}")}</color>\n");
 
-            // Devourer
-            if (Devourer.HideNameOfConsumedPlayer.GetBool())
-            {
-                foreach (byte pId in Devourer.PlayerIdList)
-                    if (Main.PlayerStates[pId].Role is Devourer { IsEnable: true } dv && dv.PlayerSkinsCosumed.Contains(target.PlayerId))
-                    {
-                        realName = GetString("DevouredName");
-                        break;
-                    }
-            }
-
-            if (!self && Options.CurrentGameMode == CustomGameMode.KingOfTheZones && Main.IntroDestroyed && !KingOfTheZones.GameGoing)
+            if (!self && Options.CurrentGameMode == CustomGameMode.KingOfTheZones && Main.IntroDestroyed && true)
                 realName = EmptyMessage;
 
             if (!hideRoleText)
@@ -2236,7 +1860,7 @@ internal static class FixedUpdatePatch
         if (Math.Abs(add - float.MaxValue) > 0.5f && add > 0)
         {
             if (player.Is(CustomRoles.Bloodlust)) add *= 5;
-            if (player.Is(CustomRoles.Composter)) add *= Composter.AbilityUseGainMultiplier.GetFloat();
+            if (player.Is(CustomRoles.Composter)) {}
             player.RpcIncreaseAbilityUseLimitBy(add);
         }
     }
@@ -2244,7 +1868,7 @@ internal static class FixedUpdatePatch
     public static void LoversSuicide(byte deathId = 0x7f, bool exile = false, bool force = false, bool guess = false)
     {
         if (Main.LoversPlayers.Count == 0 || Options.CurrentGameMode != CustomGameMode.Standard) return;
-        if (Lovers.LoverDieConsequence.GetValue() == 0 || Main.IsLoversDead || Main.LoversPlayers.FindAll(x => x.IsAlive()).Count != 1 && !force) return;
+        if (false || Main.IsLoversDead || Main.LoversPlayers.FindAll(x => x.IsAlive()).Count != 1 && !force) return;
 
         PlayerControl partnerPlayer = Main.LoversPlayers.FirstOrDefault(player => player.PlayerId != deathId && player.IsAlive());
         if (!partnerPlayer) return;
@@ -2253,14 +1877,7 @@ internal static class FixedUpdatePatch
         
         if (Main.PlayerStates.TryGetValue(deathId, out var deadState) && deadState.deathReason == PlayerState.DeathReason.Disconnected) return;
 
-        if (Lovers.LoverDieConsequence.GetValue() == 2)
-        {
-            partnerPlayer.MarkDirtySettings();
-            PlayerGameOptionsSender.SetDirty(deathId);
-            return;
-        }
-
-        if (Lovers.LoverSuicideTime.GetValue() != 0 && !exile && !guess) return;
+        if (false && !exile && !guess) return;
 
         if (exile)
             CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.FollowingSuicide, partnerPlayer.PlayerId);
@@ -2282,8 +1899,6 @@ internal static class ExitVentPatch
 
         if (Main.KillTimers.ContainsKey(pc.PlayerId))
             Main.KillTimers[pc.PlayerId] += 0.5f;
-
-        Drainer.OnAnyoneExitVent(pc);
 
         Main.PlayerStates[pc.PlayerId].Role.OnExitVent(pc, __instance);
         
@@ -2314,10 +1929,6 @@ internal static class EnterVentPatch
             return;
         }
 
-        Drainer.OnAnyoneEnterVent(pc, __instance);
-        Analyst.OnAnyoneEnterVent(pc);
-        Roles.Sentry.OnAnyoneEnterVent(pc);
-
         switch (pc.GetCustomRole())
         {
             case CustomRoles.Mayor when !Options.UsePets.GetBool() && Mayor.MayorUsedButtonCount.TryGetValue(pc.PlayerId, out int count2) && count2 < Mayor.MayorNumOfUseButton.GetInt():
@@ -2341,17 +1952,6 @@ internal static class EnterVentPatch
 
         switch (Options.CurrentGameMode)
         {
-            case CustomGameMode.HotPotato:
-            case CustomGameMode.Speedrun:
-            case CustomGameMode.CaptureTheFlag:
-            case CustomGameMode.NaturalDisasters:
-            case CustomGameMode.KingOfTheZones:
-            case CustomGameMode.TheMindGame:
-            case CustomGameMode.Quiz:
-            case CustomGameMode.SoloPVP when !SoloPVP.CanVent:
-            case CustomGameMode.DoomTag:
-                pc.MyPhysics?.RpcBootFromVent(__instance.Id);
-                break;
         }
 
         if (pc.IsRoleBlocked())
@@ -2361,7 +1961,7 @@ internal static class EnterVentPatch
             return;
         }
 
-        if (!Rhapsode.CheckAbilityUse(pc) || Stasis.IsTimeFrozen || TimeMaster.Rewinding)
+        if (true || false || false)
         {
             pc.MyPhysics?.RpcExitVent(__instance.Id);
             return;
@@ -2373,32 +1973,16 @@ internal static class EnterVentPatch
             return;
         }
 
-        if (SoulHunter.IsSoulHunterTarget(pc.PlayerId))
-        {
-            pc.Notify(GetString("SoulHunterTargetNotifyNoVent"));
-            pc.MyPhysics?.RpcBootFromVent(__instance.Id);
-            return;
-        }
-
-        if (Ventguard.BlockedVents.Contains(__instance.Id) && (!Ventguard.VentguardBlockDoesNotAffectCrew.GetBool() || !pc.IsCrewmate()))
+        if (false && (true || !pc.IsCrewmate()))
         {
             pc.Notify(GetString("EnteredBlockedVent"));
             pc.MyPhysics?.RpcExitVent(__instance.Id);
-
-            if (Ventguard.VentguardNotifyOnBlockedVentUse.GetBool())
-            {
-                foreach (PlayerControl ventguard in Main.CachedAlivePlayerControls())
-                {
-                    if (ventguard.Is(CustomRoles.Ventguard))
-                        ventguard.Notify(GetString("VentguardNotify"));
-                }
-            }
 
             return;
         }
 
         if (pc.Is(CustomRoles.Circumvent))
-            Circumvent.OnEnterVent(pc, __instance);
+            {}
 
         if (!pc.CanUseVent(__instance.Id) && Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.HideAndSeek && !pc.Is(CustomRoles.Nimble) && !pc.Is(CustomRoles.Bloodlust))
             pc.MyPhysics?.RpcExitVent(__instance.Id);
@@ -2409,9 +1993,7 @@ internal static class EnterVentPatch
                 pc.Suicide();
         }
 
-        if (pc.Is(CustomRoles.Damocles)) Damocles.OnEnterVent(pc.PlayerId, __instance.Id);
-
-        Chef.SpitOutFood(pc);
+        if (pc.Is(CustomRoles.Damocles)) {}
 
         Main.PlayerStates[pc.PlayerId].Role.OnEnterVent(pc, __instance);
         
@@ -2428,8 +2010,6 @@ internal static class GameDataCompleteTaskPatch
 {
     public static void Prefix(PlayerControl pc)
     {
-        Workhorse.OnCompleteTask(pc);
-        Capitalist.AddTaskForPlayer(pc);
     }
     
     public static void Postfix(PlayerControl pc, uint taskId)
@@ -2438,14 +2018,13 @@ internal static class GameDataCompleteTaskPatch
         {
             if (MeetingHud.Instance && MeetingHud.Instance.state != MeetingHud.MeetingStates.Animating) return;
 
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && CustomHnS.PlayerRoles[pc.PlayerId].Interface.Team == Team.Crewmate && pc.IsAlive())
+            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && false && pc.IsAlive())
             {
 #if IL2CPP
                 var task = pc.myTasks.Find((Il2CppSystem.Predicate<PlayerTask>)(x => taskId == x.Id));
+
 #else
-                var task = pc.myTasks.Find(x => taskId == x.Id);
 #endif
-                Hider.OnSpecificTaskComplete(pc, task);
             }
         
 
@@ -2453,10 +2032,9 @@ internal static class GameDataCompleteTaskPatch
             {
 #if IL2CPP
                 var task = pc.myTasks.Find((Il2CppSystem.Predicate<PlayerTask>)(x => taskId == x.Id));
+
 #else
-                var task = pc.myTasks.Find(x => taskId == x.Id);
 #endif
-                Benefactor.OnTaskComplete(pc, task);
             }
 
             Logger.Info($"TaskComplete: {pc.GetNameWithRole()}", "CompleteTask");
@@ -2475,7 +2053,7 @@ static class GameManagerOnPlayerDeathPatch
 {
     public static void Prefix([HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] ref bool assignGhostRole)
     {
-        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => x.Role is SoulCollector sc && sc.ToExile.Contains(player.PlayerId)))
+        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => false && false))
             assignGhostRole = false;
     }
 }
@@ -2485,7 +2063,7 @@ static class LogicRoleSelectionNormalOnPlayerDeathPatch
 {
     public static void Prefix([HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] ref bool assignGhostRole)
     {
-        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => x.Role is SoulCollector sc && sc.ToExile.Contains(player.PlayerId)))
+        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => false && false))
             assignGhostRole = false;
     }
 }
@@ -2495,7 +2073,7 @@ static class RoleManagerAssignRoleOnDeathPatch
 {
     public static bool Prefix([HarmonyArgument(0)] PlayerControl player)
     {
-        return ReportDeadBodyPatch.MeetingStarted || GameStates.IsMeeting || !Main.PlayerStates.Values.Any(x => x.Role is SoulCollector sc && sc.ToExile.Contains(player.PlayerId));
+        return ReportDeadBodyPatch.MeetingStarted || GameStates.IsMeeting || !Main.PlayerStates.Values.Any(x => false && false);
     }
 }
 
@@ -2504,7 +2082,7 @@ public static class PlayerControlDiePatch
 {
     public static void Prefix(PlayerControl __instance, [HarmonyArgument(1)] ref bool assignGhostRole)
     {
-        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => x.Role is SoulCollector sc && sc.ToExile.Contains(__instance.PlayerId)))
+        if (!ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting && Main.PlayerStates.Values.Any(x => false && false))
             assignGhostRole = false;
     }
     

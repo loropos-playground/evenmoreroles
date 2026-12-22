@@ -52,27 +52,8 @@ public static class MeetingTimeManager
             var MeetingTimeMinTimeManager = 0;
             var MeetingTimeMax = 300;
 
-            if (TimeThief.PlayerIdList.Count > 0)
-            {
-                MeetingTimeMinTimeThief = TimeThief.LowerLimitVotingTime.GetInt();
-                BonusMeetingTime += TimeThief.TotalDecreasedMeetingTime();
-            }
-
-            if (Timelord.On)
-                BonusMeetingTime += -Timelord.GetTotalStolenTime();
-
-            if (TimeManager.PlayerIdList.Count > 0)
-            {
-                MeetingTimeMinTimeManager = TimeManager.MadMinMeetingTimeLimit.GetInt();
-                MeetingTimeMax = TimeManager.MeetingTimeLimit.GetInt();
-                BonusMeetingTime += TimeManager.TotalIncreasedMeetingTime();
-            }
-
             int TotalMeetingTime = DiscussionTime + VotingTime;
-
-            if (TimeManager.PlayerIdList.Count > 0) BonusMeetingTime = Math.Clamp(TotalMeetingTime + BonusMeetingTime, MeetingTimeMinTimeManager, MeetingTimeMax) - TotalMeetingTime;
-            if (TimeThief.PlayerIdList.Count > 0) BonusMeetingTime = Math.Clamp(TotalMeetingTime + BonusMeetingTime, MeetingTimeMinTimeThief, MeetingTimeMax) - TotalMeetingTime;
-            if (TimeManager.PlayerIdList.Count == 0 && TimeThief.PlayerIdList.Count == 0) BonusMeetingTime = Math.Clamp(TotalMeetingTime + BonusMeetingTime, MeetingTimeMinTimeThief, MeetingTimeMax) - TotalMeetingTime;
+            if (false && false) BonusMeetingTime = Math.Clamp(TotalMeetingTime + BonusMeetingTime, MeetingTimeMinTimeThief, MeetingTimeMax) - TotalMeetingTime;
 
             if (BonusMeetingTime >= 0)
                 VotingTime += BonusMeetingTime;

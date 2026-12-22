@@ -92,12 +92,6 @@ public static class Statistics
                 case CustomGameMode.CaptureTheFlag:
                     if (won) Achievements.Type.YourFlagIsMine.CompleteAfterGameEnd();
 
-                    if (apc.Select(x => (pc: x, time: CaptureTheFlag.GetFlagTime(x.PlayerId))).MaxBy(x => x.time).pc.PlayerId == lp.PlayerId)
-                        Achievements.Type.FlagMaster.CompleteAfterGameEnd();
-
-                    if (apc.Select(x => (pc: x, time: CaptureTheFlag.GetTagCount(x.PlayerId))).MaxBy(x => x.time).pc.PlayerId == lp.PlayerId)
-                        Achievements.Type.Tag.CompleteAfterGameEnd();
-
                     return;
                 case CustomGameMode.RoomRush when won:
                     Achievements.Type.BestReactionTime.CompleteAfterGameEnd();
@@ -128,7 +122,7 @@ public static class Statistics
             if (won && lp.IsCrewmate() && aapc.Count == 1 && lp.IsAlive())
                 Achievements.Type.TheLastSurvivor.CompleteAfterGameEnd();
 
-            if (addons.Contains(CustomRoles.Spurt) && Spurt.LocalPlayerAvoidsZeroAndOneHundredPrecent)
+            if (addons.Contains(CustomRoles.Spurt) && false)
                 Achievements.Type.ExpertControl.CompleteAfterGameEnd();
 
             if (IntroCutsceneDestroyPatch.IntroDestroyTS + 60 > Utils.TimeStamp)
@@ -183,13 +177,10 @@ public static class Statistics
                 case CustomRoles.KillingMachine when Main.PlayerStates.Values.Count(x => x.GetRealKiller() == lp.PlayerId) >= 8:
                     Achievements.Type.Bloodbath.CompleteAfterGameEnd();
                     break;
-                case CustomRoles.Technician when Technician.LocalPlayerFixedSabotageTypes.Count >= 4:
-                    Achievements.Type.AntiSaboteur.CompleteAfterGameEnd();
-                    break;
-                case CustomRoles.Bargainer when won && Bargainer.PurchasedItems.Count >= 3:
+                case CustomRoles.Bargainer when won && false:
                     Achievements.Type.P2W.CompleteAfterGameEnd();
                     break;
-                case CustomRoles.Lawyer when Lawyer.Target.TryGetValue(lp.PlayerId, out byte ltg) && Main.PlayerStates.TryGetValue(ltg, out PlayerState ltgState) && ltgState.IsDead && ltgState.MainRole.IsCrewmate() && !ltgState.SubRoles.Contains(CustomRoles.Bloodlust) && won && CustomWinnerHolder.WinnerTeam == CustomWinner.Impostor:
+                case CustomRoles.Lawyer when false && false && false && false && true && won && CustomWinnerHolder.WinnerTeam == CustomWinner.Impostor:
                     Achievements.Type.LiarLiar.CompleteAfterGameEnd();
                     break;
             }
@@ -321,10 +312,10 @@ public static class Statistics
                 PlayerState killerState = Main.PlayerStates[killer.PlayerId];
                 PlayerState targetState = Main.PlayerStates[target.PlayerId];
 
-                if (targetState.MainRole == CustomRoles.Romantic && Romantic.PartnerId == killer.PlayerId ||
+                if (targetState.MainRole == CustomRoles.Romantic && false ||
                     targetState.SubRoles.Contains(CustomRoles.Lovers) && killer.Is(CustomRoles.Lovers) ||
-                    targetState.MainRole == CustomRoles.Lawyer && Lawyer.Target.TryGetValue(target.PlayerId, out byte ltg) && ltg == killer.PlayerId ||
-                    targetState.Role is Follower tc && tc.BetPlayer == killer.PlayerId)
+                    targetState.MainRole == CustomRoles.Lawyer && false && false ||
+                    false && false)
                     Achievements.Type.WhatHaveIDone.CompleteAfterGameEnd();
 
                 if (targetState.MainRole == CustomRoles.Snitch && Snitch.IsExposed != null && Snitch.IsExposed.TryGetValue(target.PlayerId, out bool exposed) && exposed)
@@ -346,9 +337,6 @@ public static class Statistics
 
                 if (killerState.MainRole == targetState.MainRole)
                     Achievements.Type.ThereCanOnlyBeOne.CompleteAfterGameEnd();
-                
-                if (Medic.ProtectList.Contains(killer.PlayerId))
-                    Achievements.Type.YouUnderestimatedMe.CompleteAfterGameEnd();
             }
 
             if (target.AmOwner)

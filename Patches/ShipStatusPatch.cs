@@ -104,18 +104,6 @@ internal static class UpdateSystemPatch
 
         switch (player.GetCustomRole())
         {
-            case CustomRoles.Mechanic:
-                Mechanic.UpdateSystem(player.PlayerId, systemType, amount);
-                Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                break;
-            case CustomRoles.Alchemist when systemType != SystemTypes.Electrical && Main.PlayerStates[player.PlayerId].Role is Alchemist { IsEnable: true, FixNextSabo: true }:
-                Alchemist.UpdateSystem(player, systemType, amount);
-                Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                break;
-            case CustomRoles.Technician:
-                Technician.UpdateSystem(player.PlayerId, systemType, amount);
-                Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                break;
         }
 
         switch (systemType)
@@ -139,40 +127,6 @@ internal static class UpdateSystemPatch
                 {
                     switch (Main.PlayerStates[player.PlayerId].Role)
                     {
-                        case Mechanic:
-                        {
-                            Logger.Info($"{player.GetNameWithRole()} instant-fix-lights", "Mechanic");
-                            Mechanic.SwitchSystemRepair(player.PlayerId, switchSystem, amount);
-                            Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                            break;
-                        }
-                        case Alchemist { FixNextSabo: true } am:
-                        {
-                            Logger.Info($"{player.GetNameWithRole()} instant-fix-lights", "Alchemist");
-                            if (amount.HasBit(SwitchSystem.DamageSystem)) break;
-
-                            switchSystem.ActualSwitches = (byte)(switchSystem.ExpectedSwitches ^ 1 << amount);
-                            am.FixNextSabo = false;
-                            Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                            break;
-                        }
-                        case Adventurer av:
-                        {
-                            Logger.Info($"{player.GetNameWithRole()} instant-fix-lights", "Adventurer");
-                            if (amount.HasBit(SwitchSystem.DamageSystem)) break;
-
-                            switchSystem.ActualSwitches = (byte)(switchSystem.ExpectedSwitches ^ 1 << amount);
-                            av.OnLightsFix();
-                            Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                            break;
-                        }
-                        case Technician:
-                        {
-                            Logger.Info($"{player.GetNameWithRole()} instant-fix-lights", "Technician");
-                            Technician.SwitchSystemRepair(player.PlayerId, switchSystem, amount);
-                            Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                            break;
-                        }
                     }
                 }
 
@@ -220,14 +174,11 @@ internal static class UpdateSystemPatch
             case SystemTypes.HeliSabotage:
             case SystemTypes.Electrical when !Utils.IsActive(SystemTypes.Electrical):
             {
-                if (player.Is(CustomRoles.Damocles) && Damocles.CountRepairSabotage)
-                    Damocles.OnRepairSabotage(player.PlayerId);
+                if (player.Is(CustomRoles.Damocles) && false)
+                    {}
 
-                if (player.Is(CustomRoles.Stressed) && Stressed.CountRepairSabotage)
-                    Stressed.OnRepairSabotage(player);
-
-                if (Main.PlayerStates[player.PlayerId].Role is Rogue rg)
-                    rg.OnFixSabotage();
+                if (player.Is(CustomRoles.Stressed) && false)
+                    {}
 
                 if (Options.GainAbilityUseForSabotageFix.GetBool() && !player.Is(CustomRoles.Mechanic) && !ReportDeadBodyPatch.MeetingStarted && !GameStates.IsMeeting)
                 {
@@ -235,7 +186,7 @@ internal static class UpdateSystemPatch
                     
                     if (Math.Abs(add - float.MaxValue) > 0.5f && add > 0)
                     {
-                        if (player.Is(CustomRoles.Composter)) add *= Composter.AbilityUseGainMultiplier.GetFloat();
+                        if (player.Is(CustomRoles.Composter)) {}
                         player.RpcIncreaseAbilityUseLimitBy(add);
                     }
                 }
@@ -298,9 +249,6 @@ internal static class CloseDoorsPatch
     public static bool Prefix(ShipStatus __instance, [HarmonyArgument(0)] SystemTypes room)
     {
         bool allow = !AntiBlackout.SkipTasks && Options.CurrentGameMode is not CustomGameMode.SoloPVP and not CustomGameMode.FFA and not CustomGameMode.StopAndGo and not CustomGameMode.HotPotato and not CustomGameMode.Speedrun and not CustomGameMode.CaptureTheFlag and not CustomGameMode.NaturalDisasters and not CustomGameMode.RoomRush and not CustomGameMode.KingOfTheZones and not CustomGameMode.Quiz and not CustomGameMode.TheMindGame and not CustomGameMode.BedWars and not CustomGameMode.Deathrace and not CustomGameMode.Mingle and not CustomGameMode.Snowdown and not CustomGameMode.DoomTag;
-
-        if (Doorjammer.JammedRooms.Contains(room)) allow = false;
-        if (SecurityGuard.BlockSabo.Count > 0) allow = false;
         if (Options.DisableCloseDoor.GetBool()) allow = false;
 #if IL2CPP
         if (Main.CurrentMap != MapNames.Polus && ((__instance.Systems[SystemTypes.Sabotage].CastFast<SabotageSystemType>()).AnyActive)) allow = false;
@@ -364,7 +312,7 @@ public static class HauntMenuMinigameSetHauntTargetPatch
 {
     public static bool Prefix(HauntMenuMinigame __instance, [HarmonyArgument(0)] PlayerControl target)
     {
-        if (Options.CurrentGameMode == CustomGameMode.Quiz && Quiz.AllowKills) return false;
+        if (Options.CurrentGameMode == CustomGameMode.Quiz && false) return false;
 
         if (!target)
         {

@@ -888,41 +888,6 @@ internal static class CustomSettingsUIPatches
                 int index = 0;
                 int num = 0;
 
-                foreach (var group in CustomHnS.GetAllHnsRoleTypes().Select(x => (Role: Enum.Parse<CustomRoles>(ignoreCase: true, value: x.Name), Interface: (IHideAndSeekRole)Activator.CreateInstance(x))).Where(x => x.Role is not (CustomRoles.Hider or CustomRoles.Seeker)).GroupBy(x => x.Interface.Team))
-                {
-                    Team team = group.Key;
-                    Color color = team.GetColor();
-                    
-                    var categoryHeaderEditRole = Object.Instantiate(__instance.categoryHeaderEditRoleOrigin, Vector3.zero, Quaternion.identity, tab.transform);
-                    categoryHeaderEditRole.SetHeader(StringNames.None, 20);
-                    categoryHeaderEditRole.Title.text = Translator.GetString($"HNS.{team}Roles").ToUpper();
-                    categoryHeaderEditRole.Title.color = Utils.GetTextColor(color);
-                    categoryHeaderEditRole.Background.color = color;
-                    categoryHeaderEditRole.blankLabel.color = color.ShadeColor(0.5f);
-                    categoryHeaderEditRole.chanceLabel.color = color.ShadeColor(0.25f);
-                    categoryHeaderEditRole.countLabel.color = color.ShadeColor(0.25f);
-                    categoryHeaderEditRole.transform.localPosition = new Vector3(4.986f, y, -2f);
-                    categoryHeaderEditRole.gameObject.SetActive(true);
-                    num++;
-                    y -= 0.522f;
-                    bool any = false;
-
-                    foreach ((CustomRoles role, _) in group)
-                    {
-                        CreateQuotaOption(role, ref y, index, tab, Options.CustomRoleSpawnChances[role]);
-                        any = true;
-                        index++;
-                    }
-
-                    if (!any)
-                    {
-                        Object.Destroy(categoryHeaderEditRole.gameObject);
-                        y += 0.742f;
-                    }
-                    
-                    y -= 0.22f;
-                }
-
                 tab.SetActive(false);
                 Tabs[tabGroup] = tab;
                 TabChildrenCount[tabGroup] = index + num * 2;

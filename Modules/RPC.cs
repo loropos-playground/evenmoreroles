@@ -680,37 +680,27 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SyncChangeling:
                 {
-                    if (Main.PlayerStates[reader.ReadByte()].Role is not Changeling changeling) break;
-
-                    changeling.CurrentRole = (CustomRoles)reader.ReadPackedInt32();
                     break;
                 }
                 case CustomRPC.SyncSentry:
                 {
                     byte id = reader.ReadByte();
-                    if (Main.PlayerStates[id].Role is not Roles.Sentry sentry) break;
-
-                    sentry.MonitoredRoom = Utils.GetPlayerById(id).GetPlainShipRoom();
                     break;
                 }
                 case CustomRPC.SyncOverheat:
                 {
-                    ((Overheat)Main.PlayerStates[reader.ReadByte()].Role).Temperature = reader.ReadPackedInt32();
                     break;
                 }
                 case CustomRPC.SyncIntrovert:
                 {
-                    Introvert.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncAllergic:
                 {
-                    Allergic.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncAsthmatic:
                 {
-                    Asthmatic.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetBountyTarget:
@@ -722,7 +712,6 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SyncBargainer:
                 {
-                    Bargainer.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetKillOrSpell:
@@ -732,17 +721,14 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetCpTasksDone:
                 {
-                    Crewpostor.RecieveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetLibrarianMode:
                 {
-                    Librarian.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncSoulHunter:
                 {
-                    SoulHunter.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetDousedPlayer:
@@ -755,17 +741,14 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetPlaguedPlayer:
                 {
-                    PlagueBearer.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncHeadHunter:
                 {
-                    HeadHunter.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncDamoclesTimer:
                 {
-                    Damocles.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetDrawPlayer:
@@ -773,7 +756,6 @@ internal static class RPCHandlerPatch
                     byte revolutionistId = reader.ReadByte();
                     byte drawId = reader.ReadByte();
                     bool drawed = reader.ReadBoolean();
-                    Revolutionist.IsDraw[(revolutionistId, drawId)] = drawed;
                     break;
                 }
                 case CustomRPC.SetRevealedPlayer:
@@ -781,8 +763,6 @@ internal static class RPCHandlerPatch
                     byte investigatorId = reader.ReadByte();
                     byte revealId = reader.ReadByte();
                     bool revealed = reader.ReadBoolean();
-                    Investigator.IsRevealed ??= [];
-                    Investigator.IsRevealed[(investigatorId, revealId)] = revealed;
                     break;
                 }
                 case CustomRPC.SetNameColorData:
@@ -792,7 +772,6 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.RpcPassBomb:
                 {
-                    Agitator.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.DoSpell:
@@ -802,67 +781,55 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetBanditStealLimit:
                 {
-                    Bandit.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SniperSync:
                 {
                     byte id = reader.ReadByte();
-                    (Main.PlayerStates[id].Role as Sniper)?.ReceiveRPC(reader);
                 }
 
                     break;
                 case CustomRPC.SyncSpy:
                 {
-                    Spy.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetAlchemistPotion:
                 {
-                    Alchemist.ReceiveRPCData(reader);
                     break;
                 }
                 case CustomRPC.SetRicochetTarget:
                 {
-                    Ricochet.ReceiveRPCSyncTarget(reader);
                     break;
                 }
                 case CustomRPC.SyncRabbit:
                 {
-                    Rabbit.ReceiveRPCStatic(reader);
                     break;
                 }
                 case CustomRPC.SyncYinYanger:
                 {
-                    YinYanger.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetTetherTarget:
                 {
-                    Tether.ReceiveRPCSyncTarget(reader);
                     break;
                 }
                 case CustomRPC.SetHitmanTarget:
                 {
                     byte hitmanId = reader.ReadByte();
                     byte targetId = reader.ReadByte();
-                    (Main.PlayerStates[hitmanId].Role as Hitman)?.ReceiveRPC(targetId);
                 }
 
                     break;
                 case CustomRPC.SetWeaponMasterMode:
                 {
-                    WeaponMaster.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncGlitchTimers:
                 {
-                    Glitch.ReceiveRPCSyncTimers(reader);
                     break;
                 }
                 case CustomRPC.DruidAddTrigger:
                 {
-                    Druid.ReceiveRPCAddTrigger(reader);
                     break;
                 }
                 case CustomRPC.SetHackerLimit:
@@ -880,22 +847,18 @@ internal static class RPCHandlerPatch
                     break;
                 case CustomRPC.SetExecutionerTarget:
                 {
-                    Executioner.ReceiveRPC(reader, true);
                     break;
                 }
                 case CustomRPC.RemoveExecutionerTarget:
                 {
-                    Executioner.ReceiveRPC(reader, false);
                     break;
                 }
                 case CustomRPC.SetLawyerTarget:
                 {
-                    Lawyer.ReceiveRPC(reader, true);
                     break;
                 }
                 case CustomRPC.RemoveLawyerTarget:
                 {
-                    Lawyer.ReceiveRPC(reader, false);
                     break;
                 }
                 case CustomRPC.SendFireworkerState:
@@ -903,19 +866,15 @@ internal static class RPCHandlerPatch
                     byte id = reader.ReadByte();
                     int count = reader.ReadInt32();
                     int state = reader.ReadInt32();
-                    var newState = (Fireworker.FireworkerState)state;
-                    (Main.PlayerStates[id].Role as Fireworker)?.ReceiveRPC(count, newState);
                 }
 
                     break;
                 case CustomRPC.SyncMycologist:
                 {
-                    Mycologist.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncBubble:
                 {
-                    Bubble.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetCurrentDousingTarget:
@@ -934,7 +893,7 @@ internal static class RPCHandlerPatch
                     byte doTargetId = reader.ReadByte();
                     
                     if (PlayerControl.LocalPlayer.PlayerId == revolutionistId)
-                        Revolutionist.CurrentDrawTarget = doTargetId;
+                        {}
 
                     break;
                 }
@@ -944,18 +903,16 @@ internal static class RPCHandlerPatch
                     byte doTargetId = reader.ReadByte();
                     
                     if (PlayerControl.LocalPlayer.PlayerId == investigatorId)
-                        Investigator.CurrentRevealTarget = doTargetId;
+                        {}
 
                     break;
                 }
                 case CustomRPC.SetEvilTrackerTarget:
                 {
-                    EvilTracker.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncInfection:
                 {
-                    Infection.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.PenguinSync:
@@ -990,22 +947,18 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetDemonHealth:
                 {
-                    Demon.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetPelicanEtenNum:
                 {
-                    Pelican.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetDoomsayerProgress:
                 {
-                    Doomsayer.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.VigilanteKill:
                 {
-                    Vigilante.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.PlayCustomSound:
@@ -1015,30 +968,25 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetGhostPlayer:
                 {
-                    Roles.Lightning.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetStalkerKillCount:
                 {
-                    Stalker.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetGreedyOe:
                 {
                     byte id = reader.ReadByte();
                     bool isOdd = reader.ReadBoolean();
-                    (Main.PlayerStates[id].Role as Greedy)?.ReceiveRPC(isOdd);
                 }
 
                     break;
                 case CustomRPC.SetCollectorVotes:
                 {
-                    Collector.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetQuickShooterShotLimit:
                 {
-                    QuickShooter.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.GuessKill:
@@ -1048,7 +996,6 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetMarkedPlayer:
                 {
-                    Ninja.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncChronomancer:
@@ -1056,17 +1003,14 @@ internal static class RPCHandlerPatch
                     byte id = reader.ReadByte();
                     bool isRampaging = reader.ReadBoolean();
                     int chargePercent = reader.ReadInt32();
-                    (Main.PlayerStates[id].Role as Chronomancer)?.ReceiveRPC(isRampaging, chargePercent);
                     break;
                 }
                 case CustomRPC.SetMedicalerProtectList:
                 {
-                    Medic.ReceiveRPCForProtectList(reader);
                     break;
                 }
                 case CustomRPC.SyncPsychicRedList:
                 {
-                    Psychic.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetKillTimer:
@@ -1104,12 +1048,10 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.Judge:
                 {
-                    Prosecutor.ReceiveRPC(reader, __instance);
                     break;
                 }
                 case CustomRPC.MeetingKill:
                 {
-                    Councillor.ReceiveRPC(reader, __instance);
                     break;
                 }
                 case CustomRPC.Guess:
@@ -1119,22 +1061,18 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.NemesisRevenge:
                 {
-                    Nemesis.ReceiveRPC(reader, __instance);
                     break;
                 }
                 case CustomRPC.SyncFollowerTargetAndTimes:
                 {
-                    Follower.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncRomanticTarget:
                 {
-                    Romantic.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncVengefulRomanticTarget:
                 {
-                    VengefulRomantic.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetConsigliere:
@@ -1147,22 +1085,18 @@ internal static class RPCHandlerPatch
                     break;
                 case CustomRPC.SyncHookshot:
                 {
-                    Hookshot.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.AddTornado:
                 {
-                    Tornado.ReceiveRPCAddTornado(reader);
                     break;
                 }
                 case CustomRPC.SetDoppelgangerStealLimit:
                 {
-                    Doppelganger.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SyncStressedTimer:
                 {
-                    Stressed.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.KillFlash:
@@ -1173,120 +1107,90 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.SetCleanserCleanLimit:
                 {
-                    Cleanser.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetJailorTarget:
                 {
-                    Jailor.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SetSwapperVotes:
                 {
-                    Swapper.ReceiveRPC(reader, __instance);
                     break;
                 }
                 case CustomRPC.SetTrackerTarget:
                 {
-                    Scout.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.RoomRushDataSync:
                 {
-                    RoomRush.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.FFASync:
                 {
                     switch (reader.ReadPackedInt32())
                     {
-                        case 1:
-                            int roundTime = reader.ReadPackedInt32();
-                            FreeForAll.RoundTime = roundTime;
-                            break;
-                        case 2:
-                            FreeForAll.KillCount[reader.ReadByte()] = reader.ReadPackedInt32();
-                            break;
                     }
                     
                     break;
                 }
                 case CustomRPC.QuizSync:
                 {
-                    Quiz.AllowKills = reader.ReadBoolean();
                     break;
                 }
                 case CustomRPC.HNSSync:
                 {
-                    CustomHnS.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.HotPotatoSync:
                 {
-                    HotPotato.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SoloPVPSync:
                 {
                     switch (reader.ReadPackedInt32())
                     {
-                        case 1:
-                            SoloPVP.RoundTimer = Stopwatch.StartNew();
-                            break;
-                        case 2:
-                            SoloPVP.PlayerScore[reader.ReadByte()] = reader.ReadPackedInt32();
-                            break;
                     }
                     
                     break;
                 }
                 case CustomRPC.CTFSync:
                 {
-                    CaptureTheFlag.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.KOTZSync:
                 {
-                    KingOfTheZones.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.SpeedrunSync:
                 {
-                    if (reader.ReadPackedInt32() == 1) Speedrun.CanKill = [];
-                    else Speedrun.CanKill.Add(reader.ReadByte());
+                    if (reader.ReadPackedInt32() == 1) {}
+                    else {}
 
                     break;
                 }
                 case CustomRPC.NaturalDisastersSync:
                 {
-                    NaturalDisasters.SurvivalTimes[reader.ReadByte()] = reader.ReadPackedInt32();
                     break;
                 }
                 case CustomRPC.TMGSync:
                 {
-                    TheMindGame.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.BedWarsSync:
                 {
-                    BedWars.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.DeathraceSync:
                 {
-                    if (Deathrace.Data.TryGetValue(reader.ReadByte(), out Deathrace.PlayerData data))
-                        data.Lap = reader.ReadPackedInt32();
                     
                     break;
                 }
                 case CustomRPC.DoomTagSync:
                 {
-                    DoomTag.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.InspectorCommand:
                 {
-                    Inspector.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.Invisibility:
@@ -1362,12 +1266,10 @@ internal static class RPCHandlerPatch
                 }
                 case CustomRPC.Deadlined:
                 {
-                    Deadlined.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.Blessed:
                 {
-                    Blessed.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.Necronomicon:
@@ -1379,24 +1281,18 @@ internal static class RPCHandlerPatch
                 case CustomRPC.Stained:
                 {
                     byte id = reader.ReadByte();
-                    Stained.VioletNameList ??= [];
-                    Stained.VioletNameList.Add(id);
-                    LateTask.New(() => Stained.VioletNameList.Remove(id), 3f);
                     break;
                 }
                 case CustomRPC.Entombed:
                 {
-                    Entombed.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.Committed:
                 {
-                    Committed.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.Haunter:
                 {
-                    Haunter.ReceiveRPC(reader);
                     break;
                 }
                 case CustomRPC.CTA:
@@ -1678,7 +1574,7 @@ internal static class RPC
     public static void SetCurrentDrawTarget(byte revolutionistId, byte targetId)
     {
         if (PlayerControl.LocalPlayer.PlayerId == revolutionistId)
-            Revolutionist.CurrentDrawTarget = targetId;
+            {}
         else
         {
             MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetCurrentDrawTarget, SendOption.Reliable);
@@ -1691,7 +1587,7 @@ internal static class RPC
     public static void SetCurrentRevealTarget(byte investigatorId, byte targetId)
     {
         if (PlayerControl.LocalPlayer.PlayerId == investigatorId)
-            Investigator.CurrentRevealTarget = targetId;
+            {}
         else
         {
             MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetCurrentRevealTarget, SendOption.Reliable);

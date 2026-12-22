@@ -945,27 +945,8 @@ public static class Options
         CustomRolesHelper.CanCheck = true;
     }
 
-    public static CustomGameMode CurrentGameMode => GameMode.GetInt() switch
-    {
-        1 => CustomGameMode.SoloPVP,
-        2 => CustomGameMode.FFA,
-        3 => CustomGameMode.StopAndGo,
-        4 => CustomGameMode.HotPotato,
-        5 => CustomGameMode.HideAndSeek,
-        6 => CustomGameMode.Speedrun,
-        7 => CustomGameMode.CaptureTheFlag,
-        8 => CustomGameMode.NaturalDisasters,
-        9 => CustomGameMode.RoomRush,
-        10 => CustomGameMode.KingOfTheZones,
-        11 => CustomGameMode.Quiz,
-        12 => CustomGameMode.TheMindGame,
-        13 => CustomGameMode.BedWars,
-        14 => CustomGameMode.Deathrace,
-        15 => CustomGameMode.Mingle,
-        16 => CustomGameMode.Snowdown,
-        17 => CustomGameMode.DoomTag,
-        _ => CustomGameMode.Standard
-    };
+    // Even More Roles : seul le mode Standard existe.
+    public static CustomGameMode CurrentGameMode => CustomGameMode.Standard;
 
     public static float DefaultKillCooldown = KillCooldown?.GetFloat() ?? 30f;
 
@@ -1204,8 +1185,6 @@ public static class Options
             .GroupBy(x => x.Tab)
             .OrderBy(x => (int)x.Key)
             .ToDictionary(x => x.Key, x => x.ToArray());
-
-        CustomHnS.AllHnSRoles = CustomHnS.GetAllHnsRoles(CustomHnS.GetAllHnsRoleTypes());
     }
 
     private static void GroupAddons()
@@ -1876,41 +1855,6 @@ public static class Options
         #region Gamemodes
 
         MainLoadingText = "Building Settings for Other Gamemodes";
-
-        // SoloPVP
-        SoloPVP.SetupCustomOption();
-        // FFA
-        FreeForAll.SetupCustomOption();
-        // Move And Stop
-        StopAndGo.SetupCustomOption();
-        // Hot Potato
-        HotPotato.SetupCustomOption();
-        // Speedrun
-        Speedrun.SetupCustomOption();
-        // Hide And Seek
-        CustomHnS.SetupCustomOption();
-        // Capture The Flag
-        CaptureTheFlag.SetupCustomOption();
-        // Natural Disasters
-        NaturalDisasters.SetupCustomOption();
-        // Room Rush
-        RoomRush.SetupCustomOption();
-        // King Of The Zones
-        KingOfTheZones.SetupCustomOption();
-        // Quiz
-        Quiz.SetupCustomOption();
-        // The Mind Game
-        TheMindGame.SetupCustomOption();
-        // Bed Wars
-        BedWars.SetupCustomOption();
-        // Deathrace
-        Deathrace.SetupCustomOption();
-        // Mingle
-        Mingle.SetupCustomOption();
-        // Snowdown
-        Snowdown.SetupCustomOption();
-        // DoomTag
-        DoomTag.SetupCustomOption();
 
         yield return null;
 

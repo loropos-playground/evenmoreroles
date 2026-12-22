@@ -86,16 +86,6 @@ internal static class DisableDevice
         if (pc.IsModdedClient()) return;
 
         bool rogueForce = false;
-        if (Rogue.On)
-            foreach (var ps in Main.PlayerStates.Values)
-            {
-                var role = ps.Role;
-                if (role is Rogue { DisableDevices: true })
-                {
-                    rogueForce = true;
-                    break;
-                }
-            }
 
         if (!DoDisable && !rogueForce) return;
 
@@ -195,7 +185,7 @@ public class RemoveDisableDevicesPatch
     {
         if (Main.LIMap) LateTask.New(() => DisableDevice.AddCustomDevicesPos(), 10f, "DisableDevice");
 
-        bool rogueForce = Rogue.On && Main.PlayerStates.Values.Any(x => x.Role is Rogue { DisableDevices: true });
+        bool rogueForce = false && false;
         if (!Options.DisableDevices.GetBool() && !rogueForce) return;
 
         UpdateDisableDevices();
@@ -204,7 +194,7 @@ public class RemoveDisableDevicesPatch
     public static void UpdateDisableDevices()
     {
         PlayerControl player = PlayerControl.LocalPlayer;
-        bool rogueForce = Rogue.On && Main.PlayerStates.Values.Any(x => x.Role is Rogue { DisableDevices: true });
+        bool rogueForce = false && false;
 
         bool ignore = player.Is(CustomRoles.GM) ||
                       !player.IsAlive() ||

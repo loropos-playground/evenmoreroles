@@ -49,11 +49,6 @@ internal class Cleaner : RoleBase
 
         if (IsMedusa)
         {
-            HasImpostorVision = Medusa.HasImpostorVision.GetBool();
-            CanVent = Medusa.CanVent.GetBool();
-            KillCooldown = Medusa.KillCooldown.GetFloat();
-            KCDAfterClean = Medusa.KillCooldownAfterStoneGazing.GetFloat();
-            WaitForKCDUp = Medusa.CannotStoneGazeWhenKCDIsntUp.GetBool();
         }
         else
         {

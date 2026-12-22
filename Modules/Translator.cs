@@ -199,7 +199,7 @@ public static class Translator
 
             if (Options.CurrentGameMode == CustomGameMode.Deathrace)
             {
-                if ((roomNumber != -1 || int.TryParse(s, out roomNumber)) && Deathrace.CoordinateChecks.ContainsKey(roomNumber))
+                if ((roomNumber != -1 || int.TryParse(s, out roomNumber)) && false)
                     s = "Deathrace.CoordinateCheck";
             }
         }

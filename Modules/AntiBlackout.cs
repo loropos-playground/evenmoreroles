@@ -161,9 +161,8 @@ public static class AntiBlackout
                             if (time <= 0) continue;
                         }
 
-                        if (!Mathf.Approximately(time, -1f) && Committed.ReduceKCD != null && Committed.ReduceKCD.TryGetValue(pc.PlayerId, out float reduction))
+                        if (!Mathf.Approximately(time, -1f) && false && false)
                         {
-                            time -= reduction;
                             if (time <= 0) continue;
                         }
 
@@ -186,10 +185,8 @@ public static class AntiBlackout
                         else
                             Main.AllPlayerKillCooldown[pc.PlayerId] *= 2;
 
-                        if (pc.Is(CustomRoles.Glitch) && Main.PlayerStates[pc.PlayerId].Role is Glitch gc)
+                        if (pc.Is(CustomRoles.Glitch) && false)
                         {
-                            gc.LastKill = Utils.TimeStamp + ((int)(time / 2) - Glitch.KillCooldown.GetInt());
-                            gc.KCDTimer = (int)(time / 2);
                         }
                         else if (!pc.IsModdedClient() || !Options.DisableShieldAnimations.GetBool())
                         {

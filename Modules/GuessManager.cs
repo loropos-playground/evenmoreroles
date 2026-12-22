@@ -62,7 +62,7 @@ public static class GuessManager
     public static bool GuesserMsg(PlayerControl pc, string msg, bool isUI = false)
     {
         if (!AmongUsClient.Instance.AmHost) return false;
-        if (!GameStates.IsMeeting || MeetingHud.Instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding || !pc || Starspawn.IsDayBreak) return false;
+        if (!GameStates.IsMeeting || MeetingHud.Instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding || !pc || false) return false;
 
         bool hasGuessingRole = pc.GetCustomRole() is CustomRoles.NiceGuesser or CustomRoles.EvilGuesser or CustomRoles.Doomsayer or CustomRoles.Prosecutor or CustomRoles.Swapper or CustomRoles.Councillor or CustomRoles.NecroGuesser or CustomRoles.Augur;
         if (!hasGuessingRole && !pc.Is(CustomRoles.Guesser) && !Options.GuesserMode.GetBool()) return false;
@@ -96,14 +96,14 @@ public static class GuessManager
                     return true;
                 }
 
-                if (pc.Is(CustomRoles.Decryptor) && Decryptor.GuessMode.GetValue() == 2) goto SkipCheck;
+                if (pc.Is(CustomRoles.Decryptor) && false) goto SkipCheck;
 
                 if (pc.IsCrewmate() && !Options.CrewmatesCanGuess.GetBool() ||
                     pc.IsImpostor() && !Options.ImpostorsCanGuess.GetBool() ||
                     pc.Is(CustomRoleTypes.Coven) && !Options.CovenCanGuess.GetBool() ||
                     pc.IsNeutralKiller() && !Options.NeutralKillersCanGuess.GetBool() ||
                     pc.GetCustomRole().IsNonNK() && !Options.PassiveNeutralsCanGuess.GetBool() ||
-                    pc.Is(CustomRoles.Decryptor) && Decryptor.GuessMode.GetValue() == 0 ||
+                    pc.Is(CustomRoles.Decryptor) && false ||
                     Options.GuesserNumRestrictions.GetBool() && !Guessers.Contains(pc.PlayerId))
                 {
                     if (pc.GetCustomRole() is CustomRoles.EvilGuesser or CustomRoles.NiceGuesser) goto SkipCheck;
@@ -151,7 +151,7 @@ public static class GuessManager
                             return true;
                     }
 
-                    if (!pc.Is(CustomRoles.Guesser) && CopyCat.Instances.Exists(x => x.CopyCatPC == pc))
+                    if (!pc.Is(CustomRoles.Guesser) && false)
                     {
                         ShowMessage("GuessDisabled");
                         return true;
@@ -192,9 +192,9 @@ public static class GuessManager
                         }
                     }
 
-                    bool forceAllowGuess = hasGuessSetting && guessSetting.GetValue() == 0 || convertedGuessSetting?.GetValue() == 0 || role is CustomRoles.LovingCrewmate or CustomRoles.LovingImpostor or CustomRoles.Lovers && Lovers.GuessAbility.GetValue() == 2;
+                    bool forceAllowGuess = hasGuessSetting && guessSetting.GetValue() == 0 || convertedGuessSetting?.GetValue() == 0 || role is CustomRoles.LovingCrewmate or CustomRoles.LovingImpostor or CustomRoles.Lovers && false;
 
-                    if (role == CustomRoles.Lovers && Lovers.GuessAbility.GetValue() == 0)
+                    if (role == CustomRoles.Lovers && false)
                     {
                         ShowMessage("GuessLovers");
                         return true;
@@ -208,47 +208,23 @@ public static class GuessManager
 
                     switch (pc.GetCustomRole())
                     {
-                        case CustomRoles.Augur when !((Augur)Main.PlayerStates[pc.PlayerId].Role).CanGuess:
-                        case CustomRoles.Augur when Main.GuesserGuessed[pc.PlayerId] >= Augur.MaxGuessesPerGame.GetInt():
-                        case CustomRoles.Augur when Main.GuesserGuessedMeeting[pc.PlayerId] >= Augur.MaxGuessesPerMeeting.GetInt():
-                        case CustomRoles.NiceGuesser when Main.GuesserGuessed[pc.PlayerId] >= Options.GGCanGuessTime.GetInt():
-                        case CustomRoles.EvilGuesser when Main.GuesserGuessed[pc.PlayerId] >= Options.EGCanGuessTime.GetInt():
-                            ShowMessage("GGGuessMax");
-                            return true;
-                        case CustomRoles.Shifter when !Shifter.CanGuess.GetBool():
-                        case CustomRoles.Specter when !Options.PhantomCanGuess.GetBool():
-                        case CustomRoles.Terrorist when !Terrorist.TerroristCanGuess.GetBool():
-                        case CustomRoles.Workaholic when !Workaholic.WorkaholicCanGuess.GetBool():
-                        case CustomRoles.God when !God.GodCanGuess.GetBool():
-                        case CustomRoles.Revenant:
-                        case CustomRoles.Executioner when Executioner.Target[pc.PlayerId] == target.PlayerId && Executioner.KnowTargetRole.GetBool() && !Executioner.CanGuessTarget.GetBool():
-                            ShowMessage("GuessDisabled");
-                            return true;
                         case CustomRoles.Monarch when role == CustomRoles.Knighted:
                             ShowMessage("GuessKnighted");
                             return true;
-                        case CustomRoles.Berserker when ((Berserker)Main.PlayerStates[pc.PlayerId].Role).Form >= 4:
-                            ShowMessage("GuessBerserker");
-                            return true;
                         case CustomRoles.Doomsayer:
-                            if (Doomsayer.CantGuess)
-                            {
-                                ShowMessage("DoomsayerCantGuess");
-                                return true;
-                            }
 
                             if ((
-                                    target.IsImpostor() && !Doomsayer.DCanGuessImpostors.GetBool() ||
-                                    target.IsCrewmate() && !Doomsayer.DCanGuessCrewmates.GetBool() ||
-                                    (role.IsNeutral() || target.IsNeutralKiller()) && !Doomsayer.DCanGuessNeutrals.GetBool() ||
-                                    role.IsCoven() && !Doomsayer.DCanGuessCoven.GetBool())
+                                    target.IsImpostor() && true ||
+                                    target.IsCrewmate() && true ||
+                                    (role.IsNeutral() || target.IsNeutralKiller()) && true ||
+                                    role.IsCoven() && true)
                                 && !forceAllowGuess)
                             {
                                 ShowMessage("GuessNotAllowed");
                                 return true;
                             }
 
-                            if (role.IsAdditionRole() && !Doomsayer.DCanGuessAdt.GetBool() && !forceAllowGuess)
+                            if (role.IsAdditionRole() && true && !forceAllowGuess)
                             {
                                 ShowMessage("GuessAdtRole");
                                 return true;
@@ -257,7 +233,7 @@ public static class GuessManager
                             break;
                     }
 
-                    if (Medic.ProtectList.Contains(target.PlayerId) && !Medic.GuesserIgnoreShield.GetBool())
+                    if (false && true)
                     {
                         ShowMessage("GuessShielded");
                         return true;
@@ -268,13 +244,10 @@ public static class GuessManager
                         case CustomRoles.Crewmate or CustomRoles.CrewmateEHR when CrewmateVanillaRoles.VanillaCrewmateCannotBeGuessed.GetBool():
                             ShowMessage("GuessVanillaCrewmate");
                             return true;
-                        case CustomRoles.Workaholic when Workaholic.WorkaholicVisibleToEveryone.GetBool():
-                            ShowMessage("GuessWorkaholic");
-                            return true;
                         case CustomRoles.Doctor when Options.DoctorVisibleToEveryone.GetBool() && !target.HasEvilAddon():
                             ShowMessage("GuessDoctor");
                             return true;
-                        case CustomRoles.Marshall when target.Is(CustomRoles.Marshall) && !Marshall.CanBeGuessedOnTaskCompletion.GetBool() && target.GetTaskState().IsTaskFinished:
+                        case CustomRoles.Marshall when target.Is(CustomRoles.Marshall) && true && target.GetTaskState().IsTaskFinished:
                             ShowMessage("GuessMarshallTask");
                             return true;
                         case CustomRoles.Monarch when pc.Is(CustomRoles.Knighted):
@@ -288,7 +261,6 @@ public static class GuessManager
                             return true;
                         case CustomRoles.Pestilence:
                             ShowMessage("GuessPestilence");
-                            if (DoubleShot.CheckGuess(pc, isUI)) return true;
                             guesserSuicide = true;
                             break;
                         case CustomRoles.Specter:
@@ -297,42 +269,18 @@ public static class GuessManager
                         case CustomRoles.Snitch when target.Is(CustomRoles.Snitch) && pc.IsSnitchTarget() && target.GetTaskState().RemainingTasksCount <= Snitch.RemainingTasksToBeFound:
                             ShowMessage("EGGuessSnitchTaskDone");
                             return true;
-                        case CustomRoles.Merchant when Merchant.IsBribedKiller(pc, target):
-                            ShowMessage("BribedByMerchant2");
-                            return true;
                         case CustomRoles.SuperStar:
                             ShowMessage("GuessSuperStar");
                             return true;
-                        case CustomRoles.Backstabber when target.Is(CustomRoles.Backstabber) && Backstabber.RevealAfterKilling.GetBool() && target.GetAbilityUseLimit() == 0f:
+                        case CustomRoles.Backstabber when target.Is(CustomRoles.Backstabber) && false && target.GetAbilityUseLimit() == 0f:
                             ShowMessage("GuessBackstabber");
                             return true;
-                        case CustomRoles.President when Main.PlayerStates[target.PlayerId].Role is President { IsRevealed: true }:
-                            ShowMessage("GuessPresident");
-                            return true;
-                        case CustomRoles.EvilEraser when EvilEraser.ErasedPlayers.Contains(target.PlayerId) && pc.Is(CustomRoles.EvilEraser):
-                        case CustomRoles.NiceEraser when NiceEraser.ErasedPlayers.Contains(target.PlayerId) && pc.Is(CustomRoles.NiceEraser):
+                        case CustomRoles.EvilEraser when false && pc.Is(CustomRoles.EvilEraser):
+                        case CustomRoles.NiceEraser when false && pc.Is(CustomRoles.NiceEraser):
                             ShowMessage("GuessErased");
-                            return true;
-                        case CustomRoles.Tank when !Tank.CanBeGuessed.GetBool():
-                            ShowMessage("GuessTank");
                             return true;
                         case CustomRoles.Ankylosaurus:
                             ShowMessage("GuessAnkylosaurus");
-                            return true;
-                        case CustomRoles.Evader when !Evader.CanBeGuessed.GetBool():
-                        case CustomRoles.Tree:
-                        case CustomRoles.Car:
-                        case CustomRoles.DonutDelivery when DonutDelivery.IsUnguessable(pc, target):
-                        case CustomRoles.Shifter:
-                        case CustomRoles.Speedrunner when target.Is(CustomRoles.Speedrunner) && !pc.Is(Team.Crewmate) && target.GetTaskState().CompletedTasksCount >= Speedrunner.SpeedrunnerNotifyAtXTasksLeft.GetInt() && Speedrunner.SpeedrunnerNotifyKillers.GetBool():
-                        case CustomRoles.Goose when !Goose.CanBeGuessed.GetBool():
-                        case CustomRoles.BananaMan:
-                        case CustomRoles.Disco:
-                        case CustomRoles.Flash:
-                        case CustomRoles.Giant:
-                        case CustomRoles.Glow:
-                        case CustomRoles.LastImpostor:
-                            ShowMessage("GuessObviousAddon");
                             return true;
                         case CustomRoles.GM:
                             Utils.SendMessage(GetString("GuessGM"), pc.PlayerId);
@@ -341,49 +289,11 @@ public static class GuessManager
 
                     if (target.Is(CustomRoles.Onbound))
                     {
-                        Onbound.NumBlocked ??= [];
                         
-                        if (!Onbound.NumBlocked.TryGetValue(target.PlayerId, out HashSet<byte> attempters))
-                            Onbound.NumBlocked[target.PlayerId] = attempters = [];
-                        
-                        if (attempters.Count < Onbound.MaxAttemptsBlocked.GetInt())
-                        {
-                            attempters.Add(pc.PlayerId);
-                            ShowMessage("GuessOnbound");
-
-                            if (Onbound.GuesserSuicides.GetBool())
-                            {
-                                if (DoubleShot.CheckGuess(pc, isUI)) return true;
-                                guesserSuicide = true;
-                            }
-                            else return true;
-                        }
-                        else if (attempters.Contains(pc.PlayerId))
-                        {
-                            ShowMessage("GuessOnbound");
-                            return true;
-                        }
+                        {}
                     }
 
-                    if (Jailor.PlayerIdList.Any(x => Main.PlayerStates[x].Role is Jailor { IsEnable: true } jl && jl.JailorTarget == target.PlayerId))
-                    {
-                        if (!isUI) Utils.SendMessage(GetString("CantGuessJailed"), pc.PlayerId, CustomRoles.Jailor.ColoredTextByRole(GetString("JailorTitle")));
-                        else pc.ShowPopUp($"{CustomRoles.Jailor.ColoredTextByRole(GetString("JailorTitle"))}\n{GetString("CantGuessJailed")}");
-
-                        Logger.Info($"Player {pc.GetNameWithRole()} tried to guess jailed player {target.GetNameWithRole()}", "Guesser");
-                        return true;
-                    }
-
-                    if (Jailor.PlayerIdList.Any(x => Main.PlayerStates[x].Role is Jailor { IsEnable: true } jl && jl.JailorTarget == pc.PlayerId && role != CustomRoles.Jailor))
-                    {
-                        if (!isUI) Utils.SendMessage(GetString("JailedCanOnlyGuessJailor"), pc.PlayerId, CustomRoles.Jailor.ColoredTextByRole(GetString("JailorTitle")));
-                        else pc.ShowPopUp($"{CustomRoles.Jailor.ColoredTextByRole(GetString("JailorTitle"))}\n{GetString("JailedCanOnlyGuessJailor")}");
-
-                        Logger.Info($"Player {pc.GetNameWithRole()} tried to guess {target.GetNameWithRole()} while jailed", "Guesser");
-                        return true;
-                    }
-
-                    if (Markseeker.PlayerIdList != null && Markseeker.PlayerIdList.Any(x => Main.PlayerStates[x].Role is Markseeker { TargetRevealed: true } ms && ms.MarkedId == target.PlayerId))
+                    if (false && false)
                     {
                         ShowMessage("GuessMarkseekerTarget");
                         return true;
@@ -401,7 +311,7 @@ public static class GuessManager
                                 return true;
                             // Guesser (Add-on) Can't Guess Add-ons
                             default:
-                                if (pc.Is(CustomRoles.Guesser) && !Guesser.GCanGuessAdt.GetBool())
+                                if (pc.Is(CustomRoles.Guesser) && true)
                                 {
                                     ShowMessage("GuessAdtRole");
                                     return true;
@@ -428,8 +338,6 @@ public static class GuessManager
                     {
                         if (!isUI) Utils.SendMessage(GetString("LaughToWhoGuessSelf"), pc.PlayerId, Utils.ColorString(Color.cyan, GetString("MessageFromKPD")));
                         else pc.ShowPopUp($"{Utils.ColorString(Color.cyan, GetString("MessageFromKPD"))}\n{GetString("LaughToWhoGuessSelf")}");
-
-                        if (DoubleShot.CheckGuess(pc, isUI)) return true;
                         guesserSuicide = true;
                     }
                     else if (pc.Is(CustomRoles.NiceGuesser) && role.IsCrewmate() && !Options.GGCanGuessCrew.GetBool() && !pc.Is(CustomRoles.Madmate))
@@ -448,7 +356,6 @@ public static class GuessManager
                     }
                     else if (!target.Is(role) && !target.Is(CustomRoles.Unbound))
                     {
-                        if (DoubleShot.CheckGuess(pc, isUI)) return true;
 
                         guesserSuicide = true;
                         Logger.Msg($"{guesserSuicide}", "guesserSuicide3");
@@ -477,52 +384,27 @@ public static class GuessManager
 
                     if (pc.IsHost()) Utils.FlashColor(guesserSuicide ? new(1f, 0f, 0f, 0.3f) : new(0f, 1f, 0f, 0.3f));
 
-                    if (Main.PlayerStates[pc.PlayerId].Role is NecroGuesser ng)
+                    if (pc.Is(CustomRoles.Doomsayer) && false)
                     {
-                        if (!guesserSuicide) ng.GuessedPlayers++;
-                        ShowMessage(!guesserSuicide ? "NecroGuesser.GuessCorrect" : "NecroGuesser.GuessIncorrect");
-                        return true;
-                    }
-
-                    if (pc.Is(CustomRoles.Doomsayer) && Doomsayer.AdvancedSettings.GetBool())
-                    {
-                        if (Doomsayer.GuessesCountPerMeeting >= Doomsayer.MaxNumberOfGuessesPerMeeting.GetInt() && pc.PlayerId != dp.PlayerId)
+                        if (false && pc.PlayerId != dp.PlayerId)
                         {
                             ShowMessage("DoomsayerCantGuess");
                             return true;
                         }
 
-                        Doomsayer.GuessesCountPerMeeting++;
-
-                        if (Doomsayer.GuessesCountPerMeeting >= Doomsayer.MaxNumberOfGuessesPerMeeting.GetInt())
-                            Doomsayer.CantGuess = true;
-
-                        if (!Doomsayer.KillCorrectlyGuessedPlayers.GetBool() && pc.PlayerId != dp.PlayerId)
+                        if (true && pc.PlayerId != dp.PlayerId)
                         {
                             ShowMessage("DoomsayerCorrectlyGuessRole");
 
-                            if (Doomsayer.GuessedRoles.Contains(role))
-                                LateTask.New(() => Utils.SendMessage(GetString("DoomsayerGuessSameRoleAgainMsg"), pc.PlayerId, CustomRoles.Doomsayer.ColoredTextByRole(GetString("DoomsayerGuessCountTitle"))), 0.7f, "Doomsayer Guess Same Role Again Msg");
-                            else
                             {
-                                Doomsayer.GuessingToWin[pc.PlayerId]++;
-                                Doomsayer.SendRPC(pc);
-                                Doomsayer.GuessedRoles.Add(role);
-
-                                LateTask.New(() => Utils.SendMessage(string.Format(GetString("DoomsayerGuessCountMsg"), Doomsayer.GuessingToWin[pc.PlayerId]), pc.PlayerId, CustomRoles.Doomsayer.ColoredTextByRole(GetString("DoomsayerGuessCountTitle"))), 0.7f, "Doomsayer Guess Msg 1");
                             }
-
-                            Doomsayer.CheckCountGuess(pc);
 
                             return true;
                         }
 
-                        if (Doomsayer.DoesNotSuicideWhenMisguessing.GetBool() && pc.PlayerId == dp.PlayerId)
+                        if (false && pc.PlayerId == dp.PlayerId)
                         {
                             ShowMessage("DoomsayerNotCorrectlyGuessRole");
-
-                            if (Doomsayer.MisguessRolePrevGuessRoleUntilNextMeeting.GetBool())
-                                Doomsayer.CantGuess = true;
 
                             return true;
                         }
@@ -531,7 +413,6 @@ public static class GuessManager
                     if (pc.Is(CustomRoles.Augur) && pc.PlayerId == dp.PlayerId)
                     {
                         ShowMessage("Augur.IncorrectGuess");
-                        ((Augur)Main.PlayerStates[pc.PlayerId].Role).CanGuess = false;
                         return true;
                     }
 
@@ -547,20 +428,13 @@ public static class GuessManager
                             dp.RpcGuesserMurderPlayer();
                         }
 
-                        if (dp.Is(CustomRoles.Medic)) Medic.IsDead(dp);
+                        if (dp.Is(CustomRoles.Medic)) {}
 
                         if (pc.Is(CustomRoles.Doomsayer) && pc.PlayerId != dp.PlayerId)
                         {
-                            Doomsayer.GuessingToWin[pc.PlayerId]++;
-                            Doomsayer.SendRPC(pc);
 
-                            if (!Doomsayer.GuessedRoles.Contains(role))
-                                Doomsayer.GuessedRoles.Add(role);
-
-                            Doomsayer.CheckCountGuess(pc);
+                            {}
                         }
-
-                        MeetingManager.OnGuess(dp, pc);
                         Utils.AfterPlayerDeathTasks(dp, true);
                         
                         if (pc.AmOwner && pc.Is(CustomRoles.Decryptor) && dp.Is(CustomRoles.God))
@@ -568,9 +442,9 @@ public static class GuessManager
 
                         LateTask.New(() => Utils.SendMessage(string.Format(GetString("GuessKill"), Main.AllPlayerNames.GetValueOrDefault(dp.PlayerId, name)), 255, CustomRoles.NiceGuesser.ColoredTextByRole(GetString("GuessKillTitle")), importance: MessageImportance.High), 0.6f, "Guess Msg");
 
-                        if (pc.Is(CustomRoles.Doomsayer) && pc.PlayerId != dp.PlayerId) LateTask.New(() => Utils.SendMessage(string.Format(GetString("DoomsayerGuessCountMsg"), Doomsayer.GuessingToWin[pc.PlayerId]), pc.PlayerId, CustomRoles.Doomsayer.ColoredTextByRole(GetString("DoomsayerGuessCountTitle"))), 0.7f, "Doomsayer Guess Msg 2");
+                        if (pc.Is(CustomRoles.Doomsayer) && pc.PlayerId != dp.PlayerId) {}
                         if (pc.Is(CustomRoles.Stealer) && pc.PlayerId != dp.PlayerId) LateTask.New(() => Utils.SendMessage(string.Format(GetString("StealerGetVote"), (int)(Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == pc.PlayerId) * Options.VotesPerKill.GetFloat())), pc.PlayerId), 0.7f, log: false);
-                        if (pc.Is(CustomRoles.Pickpocket) && pc.PlayerId != dp.PlayerId) LateTask.New(() => Utils.SendMessage(string.Format(GetString("PickpocketGetVote"), (int)(Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == pc.PlayerId) * Pickpocket.VotesPerKill.GetFloat())), pc.PlayerId), 0.7f, log: false);
+                        if (pc.Is(CustomRoles.Pickpocket) && pc.PlayerId != dp.PlayerId) {}
                     }, 0.2f, "Guesser Kill");
 
                     if (guesserSuicide && pc.AmOwner)
@@ -798,7 +672,7 @@ public static class GuessManager
     public static void GuesserOnClick(byte playerId, MeetingHud __instance, bool specificRoleChoosing = false)
     {
         PlayerControl pc = Utils.GetPlayerById(playerId);
-        if (!pc || !pc.IsAlive() || GuesserUI || MeetingHud.Instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding || Starspawn.IsDayBreak) return;
+        if (!pc || !pc.IsAlive() || GuesserUI || MeetingHud.Instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding || false) return;
 
         try
         {
@@ -1038,10 +912,6 @@ public static class GuessManager
                             if (specificRoleChoosing) 
                             {
                                 Loner.ProcessGuesserUI(playerId, role);
-                                Changeling.ProcessGuesserUI(role);
-                                Inquirer.ProcessGuesserUI(playerId, role);
-                                Forger.ProcessGuesserUI(playerId, role);
-                                Pawn.ProcessGuesserUI(role);
                             }
                             else
                             {
@@ -1094,7 +964,7 @@ public static class GuessManager
 
         if (role.IsForOtherGameMode()) return false;
         if (!role.IsEnable() && !role.RoleExist(true) && !CanMakeRoleSpawn(role)) return false;
-        return Options.CurrentGameMode == CustomGameMode.Standard && !CustomHnS.AllHnSRoles.Contains(role) && !role.IsGhostRole() && !role.IsVanilla();
+        return Options.CurrentGameMode == CustomGameMode.Standard && true && !role.IsGhostRole() && !role.IsVanilla();
 
         bool CanMakeRoleSpawn(CustomRoles r)
         {
@@ -1170,15 +1040,13 @@ public static class GuessManager
 
         public static bool CanGuess(PlayerControl lp, bool restrictions)
         {
-            if ((!Options.UseMeetingShapeshift.GetBool() || !Options.UseMeetingShapeshiftForGuessing.GetBool()) && Banshee.Instances != null && Banshee.Instances.Exists(x => x.ScreechedPlayers.Contains(lp.PlayerId))) return false; // Vanilla clients can't guess with their chat hidden, so don't let modded clients guess for fairness
+            if ((!Options.UseMeetingShapeshift.GetBool() || !Options.UseMeetingShapeshiftForGuessing.GetBool()) && false && false) return false; // Vanilla clients can't guess with their chat hidden, so don't let modded clients guess for fairness
             return lp.Is(CustomRoles.Guesser) || lp.GetCustomRole() switch
             {
                 CustomRoles.EvilGuesser => true,
                 CustomRoles.NiceGuesser => true,
                 CustomRoles.NecroGuesser => true,
                 CustomRoles.Augur => true,
-                CustomRoles.Doomsayer when !Doomsayer.CantGuess => true,
-                CustomRoles.Decryptor when Decryptor.GuessMode.GetValue() == 2 => true,
                 _ when Options.GuesserMode.GetBool() => lp.GetTeam() switch
                 {
                     Team.Impostor => Options.ImpostorsCanGuess.GetBool(),

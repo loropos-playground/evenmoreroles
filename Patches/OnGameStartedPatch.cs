@@ -110,44 +110,9 @@ internal static class ChangeRoleSettings
             Main.MadmateNum = 0;
 
             Mayor.MayorUsedButtonCount = [];
-            Paranoid.ParaUsedButtonCount = [];
-            Vector.VectorVentCount = [];
             Cleaner.CleanerBodies = [];
-            Virus.InfectedBodies = [];
-            Workaholic.WorkaholicAlive = [];
-            Virus.VirusNotify = [];
-            Veteran.VeteranInProtect = [];
-            Grenadier.GrenadierBlinding = [];
-            SecurityGuard.BlockSabo = [];
-            Ventguard.BlockedVents = [];
-            Grenadier.MadGrenadierBlinding = [];
-            Butcher.ButcherDeadPlayerList = [];
-            Warlock.WarlockTimer = [];
             Arsonist.IsDoused = [];
-            Revolutionist.IsDraw = [];
             Arsonist.ArsonistTimer = [];
-            Revolutionist.RevolutionistTimer = [];
-            Revolutionist.RevolutionistStart = [];
-            Revolutionist.RevolutionistLastTime = [];
-            Revolutionist.RevolutionistCountdown = [];
-            Warlock.CursedPlayers = [];
-            Nemesis.NemesisRevenged = [];
-            Warlock.IsCurseAndKill = [];
-            Warlock.IsCursed = false;
-            Forensic.ForensicNotify = null;
-            Provocateur.Provoked = [];
-            Crusader.ForCrusade = [];
-            Godfather.GodfatherTarget = byte.MaxValue;
-            Crewpostor.TasksDone = [];
-            Messenger.Sent = null;
-            Lazy.BeforeMeetingPositions = null;
-            Introvert.TeleportAwayDelays = null;
-            Onbound.NumBlocked = null;
-            Blessed.ShieldActive = null;
-            Talkative.NumMessagesThisMeeting = null;
-            Entombed.BlockedRoom = null;
-            Disco.LastChange = null;
-            Stained.VioletNameList = null;
 
             try
             {
@@ -217,8 +182,6 @@ internal static class ChangeRoleSettings
             CheckForEndVotingPatch.EjectionText = string.Empty;
 
             Arsonist.CurrentDousingTarget = byte.MaxValue;
-            Revolutionist.CurrentDrawTarget = byte.MaxValue;
-            Investigator.CurrentRevealTarget = byte.MaxValue;
             Main.PlayerColors = [];
 
             RPC.SyncAllPlayerNames();
@@ -297,31 +260,14 @@ internal static class ChangeRoleSettings
 
             try
             {
-                LastImpostor.Init();
                 TargetArrow.Init();
                 LocateArrow.Init();
                 DoubleTrigger.Init();
-                Workhorse.Init();
-                Damocles.Initialize();
-                Stressed.Init();
-                Asthmatic.Init();
-                DoubleShot.Init();
-                Circumvent.Init();
-                Committed.Init();
-                Reroll.Init();
-                Transfer.Init();
             }
             catch (Exception ex) { Logger.Exception(ex, "Init Roles"); }
 
             try
             {
-                SoloPVP.Init();
-                FreeForAll.Init();
-                StopAndGo.Init();
-                HotPotato.Init();
-                CustomHnS.Init();
-                Speedrun.Init();
-                DoomTag.Init();
             }
             catch (Exception e) { Utils.ThrowException(e); }
 
@@ -822,7 +768,7 @@ internal static class StartGameHostPatch
                 }
             }
 
-            if (!overrideLovers && CustomRoles.Lovers.IsEnable() && (RoleResult.ContainsValue(CustomRoles.Hater) ? -1 : IRandom.Instance.Next(1, 100)) <= Lovers.LoverSpawnChances.GetInt()) AssignLoversRolesFromList();
+            if (!overrideLovers && CustomRoles.Lovers.IsEnable() && false) AssignLoversRolesFromList();
 
             // Add-on assignment
             var aapc = Main.EnumerateAlivePlayerControls().Shuffle();
@@ -854,7 +800,7 @@ internal static class StartGameHostPatch
                 if (Main.AlwaysSpawnTogetherCombos.TryGetValue(OptionItem.CurrentPreset, out Dictionary<CustomRoles, List<CustomRoles>> alwaysList) && alwaysList.TryGetValue(state.MainRole, out List<CustomRoles> addonList))
                     addonList.ForEach(x => state.SetSubRole(x));
 
-                if (!state.MainRole.IsImpostor() && !(state.MainRole == CustomRoles.Traitor && Traitor.CanGetImpostorOnlyAddons.GetBool()))
+                if (!state.MainRole.IsImpostor() && !(state.MainRole == CustomRoles.Traitor && false))
                     state.SubRoles.RemoveAll(x => x.IsImpOnlyAddon());
 
                 if (state.SubRoles.Contains(CustomRoles.BananaMan))
@@ -906,14 +852,6 @@ internal static class StartGameHostPatch
 
             try
             {
-                Stressed.Add();
-                Asthmatic.Add();
-                Circumvent.Add();
-                Dynamo.Add();
-                Spurt.Add();
-                Allergic.Init();
-                Lovers.Init();
-                LateTask.New(Tired.Reset, 7f, log: false);
             }
             catch (Exception e) { Utils.ThrowException(e); }
 
@@ -925,35 +863,7 @@ internal static class StartGameHostPatch
 
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.HideAndSeek:
-                    CustomHnS.StartSeekerBlindTime();
-                    goto default;
-                case CustomGameMode.CaptureTheFlag:
-                    CaptureTheFlag.Init();
-                    goto default;
-                case CustomGameMode.NaturalDisasters:
-                    NaturalDisasters.OnGameStart();
-                    break;
-                case CustomGameMode.KingOfTheZones:
-                    KingOfTheZones.Init();
-                    goto default;
-                case CustomGameMode.Quiz:
-                    Quiz.Init();
-                    goto default;
-                case CustomGameMode.BedWars:
-                    BedWars.Initialize();
-                    goto default;
-                case CustomGameMode.Deathrace:
-                    Deathrace.Init();
-                    goto default;
-                case CustomGameMode.Snowdown:
-                    Snowdown.Init();
-                    goto default;
-                case CustomGameMode.DoomTag:
-                    DoomTag.OnGameStart();
-                    goto default;
                 default:
-                    if (Options.IntegrateNaturalDisasters.GetBool()) goto case CustomGameMode.NaturalDisasters;
                     break;
             }
 
@@ -971,63 +881,7 @@ internal static class StartGameHostPatch
             }
 
 
-            switch (Options.CurrentGameMode)
-            {
-                case CustomGameMode.Standard:
-                    GameEndChecker.SetPredicateToNormal();
-                    break;
-                case CustomGameMode.SoloPVP:
-                    GameEndChecker.SetPredicateToSoloPVP();
-                    break;
-                case CustomGameMode.FFA:
-                    GameEndChecker.SetPredicateToFFA();
-                    break;
-                case CustomGameMode.StopAndGo:
-                    GameEndChecker.SetPredicateToStopAndGo();
-                    break;
-                case CustomGameMode.HotPotato:
-                    GameEndChecker.SetPredicateToHotPotato();
-                    break;
-                case CustomGameMode.Speedrun:
-                    GameEndChecker.SetPredicateToSpeedrun();
-                    break;
-                case CustomGameMode.HideAndSeek:
-                    GameEndChecker.SetPredicateToHideAndSeek();
-                    break;
-                case CustomGameMode.CaptureTheFlag:
-                    GameEndChecker.SetPredicateToCaptureTheFlag();
-                    break;
-                case CustomGameMode.NaturalDisasters:
-                    GameEndChecker.SetPredicateToNaturalDisasters();
-                    break;
-                case CustomGameMode.RoomRush:
-                    GameEndChecker.SetPredicateToRoomRush();
-                    break;
-                case CustomGameMode.KingOfTheZones:
-                    GameEndChecker.SetPredicateToKingOfTheZones();
-                    break;
-                case CustomGameMode.Quiz:
-                    GameEndChecker.SetPredicateToQuiz();
-                    break;
-                case CustomGameMode.TheMindGame:
-                    GameEndChecker.SetPredicateToTheMindGame();
-                    break;
-                case CustomGameMode.BedWars:
-                    GameEndChecker.SetPredicateToBedWars();
-                    break;
-                case CustomGameMode.Deathrace:
-                    GameEndChecker.SetPredicateToDeathrace();
-                    break;
-                case CustomGameMode.Mingle:
-                    GameEndChecker.SetPredicateToMingle();
-                    break;
-                case CustomGameMode.Snowdown:
-                    GameEndChecker.SetPredicateToSnowdown();
-                    break;
-                case CustomGameMode.DoomTag:
-                    GameEndChecker.SetPredicateToDoomTag();
-                    break;
-            }
+            GameEndChecker.SetPredicateToNormal();
 
             // Add players with unclassified roles to the list of players who require ResetCam.
             Main.ResetCamPlayerList.UnionWith(Main.PlayerStates.Where(p => p.Value.MainRole.IsDesyncRole() && !p.Key.GetPlayer().UsesPetInsteadOfKill() || p.Value.SubRoles.Contains(CustomRoles.Bloodlust)).Select(p => p.Key));
@@ -1253,13 +1107,8 @@ internal static class StartGameHostPatch
     {
         try
         {
-            if (Lovers.LegacyLovers.GetBool())
-            {
-                Main.LoversPlayers = Main.EnumeratePlayerControls().Where(x => x.GetCustomRole() is CustomRoles.LovingCrewmate or CustomRoles.LovingImpostor).Take(2).ToList();
-                return;
-            }
 
-            List<PlayerControl> allPlayers = Main.EnumeratePlayerControls().Where(pc => (!Main.NeverSpawnTogetherCombos.TryGetValue(OptionItem.CurrentPreset, out Dictionary<CustomRoles, List<CustomRoles>> bannedCombos) || bannedCombos.All(x => !pc.Is(x.Key) || !x.Value.Contains(CustomRoles.Lovers))) && !pc.Is(CustomRoles.GM) && (!pc.HasSubRole() || pc.GetCustomSubRoles().Count < Options.NoLimitAddonsNumMax.GetInt()) && pc.GetCustomRole() is not (CustomRoles.Altruist or CustomRoles.Provocateur or CustomRoles.Dictator or CustomRoles.DoubleAgent or CustomRoles.Nuker or CustomRoles.Bomber or CustomRoles.Curser or CustomRoles.Hater or CustomRoles.God or CustomRoles.Revenant) && (!pc.IsCrewmate() || Lovers.CrewCanBeInLove.GetBool()) && (!pc.GetCustomRole().IsNeutral() || Lovers.NeutralCanBeInLove.GetBool()) && (!pc.Is(CustomRoleTypes.Coven) || Lovers.CovenCanBeInLove.GetBool()) && (!pc.IsImpostor() || Lovers.ImpCanBeInLove.GetBool())).ToList();
+            List<PlayerControl> allPlayers = Main.EnumeratePlayerControls().Where(pc => (!Main.NeverSpawnTogetherCombos.TryGetValue(OptionItem.CurrentPreset, out Dictionary<CustomRoles, List<CustomRoles>> bannedCombos) || bannedCombos.All(x => !pc.Is(x.Key) || !x.Value.Contains(CustomRoles.Lovers))) && !pc.Is(CustomRoles.GM) && (!pc.HasSubRole() || pc.GetCustomSubRoles().Count < Options.NoLimitAddonsNumMax.GetInt()) && pc.GetCustomRole() is not (CustomRoles.Altruist or CustomRoles.Provocateur or CustomRoles.Dictator or CustomRoles.DoubleAgent or CustomRoles.Nuker or CustomRoles.Bomber or CustomRoles.Curser or CustomRoles.Hater or CustomRoles.God or CustomRoles.Revenant) && (!pc.IsCrewmate() || false) && (!pc.GetCustomRole().IsNeutral() || false) && (!pc.Is(CustomRoleTypes.Coven) || false) && (!pc.IsImpostor() || false)).ToList();
             const CustomRoles role = CustomRoles.Lovers;
             int count = Math.Clamp(rawCount, 0, allPlayers.Count);
             if (rawCount == -1) count = Math.Clamp(role.GetCount(), 0, allPlayers.Count);
@@ -1345,7 +1194,7 @@ internal static class StartGameHostPatch
 
             return;
 
-            bool ForceImp(byte id) => IsBasisChangingPlayer(id, CustomRoles.Bloodlust) || Options.CurrentGameMode == CustomGameMode.Speedrun && Speedrun.CanKill.Contains(id);
+            bool ForceImp(byte id) => IsBasisChangingPlayer(id, CustomRoles.Bloodlust) || Options.CurrentGameMode == CustomGameMode.Speedrun && false;
         }
 
         public static void SendRpcForDesync()
@@ -1369,7 +1218,7 @@ internal static class StartGameHostPatch
                             PlayerControl player = Utils.GetPlayerById(playerId);
                             if (player == null || role.IsDesyncRole()) continue;
 
-                            if (Options.CurrentGameMode == CustomGameMode.Speedrun && Speedrun.CanKill.Contains(playerId)) continue;
+                            if (Options.CurrentGameMode == CustomGameMode.Speedrun && false) continue;
 
                             RoleTypes roleType = role.GetRoleTypes();
 

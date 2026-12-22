@@ -555,12 +555,6 @@ namespace EHR
             try
             {
                 if (Gone) return;
-
-                if (SpawnTimeStamp + Tornado.TornadoDuration.GetInt() < Utils.TimeStamp)
-                {
-                    Gone = true;
-                    Despawn();
-                }
             }
             catch (NullReferenceException)
             {
@@ -604,8 +598,6 @@ namespace EHR
         {
             Despawn();
         }
-
-        protected override bool ConstantlyChangesPosition => Abyssbringer.BlackHoleMovesTowardsNearestPlayer.GetBool();
     }
 
     internal sealed class SprayedArea : CustomNetObject
@@ -782,7 +774,6 @@ namespace EHR
 
             if (timer <= 0f)
             {
-                BedWars.OnTNTExplode(Location);
                 Despawn();
             }
         }
@@ -846,7 +837,6 @@ namespace EHR
     {
         public FallenTree(Vector2 position)
         {
-            CreateNetObject(Tree.FallenSprite, position);
         }
     }
 
@@ -871,7 +861,6 @@ namespace EHR
         {
             Thrower = thrower;
             Direction = direction;
-            CreateNetObject($"<size={Snowdown.SnowballSize * 100}%><line-height=97%><cspace=0.16em><#0000>W</color><mark=#e4fdff>WWWW</mark><#0000>W</color>\n<mark=#e4fdff>WWWWWW</mark>\n<mark=#e4fdff>WWWWWW</mark>\n<mark=#e4fdff>WWWWWW</mark>\n<mark=#e4fdff>WWWWWW</mark>\n<#0000>W</color><mark=#e4fdff>WWWW</mark><#0000>W", from);
             Active = true;
         }
 
@@ -881,16 +870,12 @@ namespace EHR
             
             if (!Active) return;
             
-            Vector2 newPos = Position + Direction * Time.fixedDeltaTime * Snowdown.SnowballThrowSpeed;
-            
-            if (PhysicsHelpers.AnythingBetween(Position, newPos, Constants.ShipOnlyMask, false) ||
-                newPos.x < Snowdown.MapBounds.X.Left || newPos.x > Snowdown.MapBounds.X.Right || newPos.y < Snowdown.MapBounds.Y.Bottom || newPos.y > Snowdown.MapBounds.Y.Top)
+            if (false ||
+                false || false || false || false)
             {
                 SetInactive();
                 return;
             }
-
-            TP(newPos);
         }
 
         public void SetInactive()

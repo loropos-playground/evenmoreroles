@@ -140,7 +140,7 @@ internal static class GameEndChecker
             {
                 case CustomWinner.Crewmate:
                     WinnerIds.UnionWith(Main.EnumeratePlayerControls()
-                        .Where(pc => (pc.Is(CustomRoleTypes.Crewmate) || pc.Is(CustomRoles.Haunter) && Haunter.CanWinWithCrew(pc)) && !pc.IsMadmate() && !pc.IsConverted() && !pc.Is(CustomRoles.EvilSpirit))
+                        .Where(pc => (pc.Is(CustomRoleTypes.Crewmate) || pc.Is(CustomRoles.Haunter) && false) && !pc.IsMadmate() && !pc.IsConverted() && !pc.Is(CustomRoles.EvilSpirit))
                         .Select(pc => pc.PlayerId));
 
                     break;
@@ -187,22 +187,19 @@ internal static class GameEndChecker
 
                     WinnerRoles.Add(CustomRoles.Spiritcaller);
                     break;
-                case CustomWinner.RuthlessRomantic:
-                    WinnerIds.Add(Romantic.PartnerId);
-                    break;
             }
 
             if (WinnerTeam is not CustomWinner.Draw and not CustomWinner.None and not CustomWinner.Error)
             {
-                if ((WinnerTeam == CustomWinner.Coven || Summoner.Instances != null && Summoner.Instances.Exists(x => WinnerIds.Contains(x.SummonerId))) && Summoner.AdditionalWinners != null)
-                    WinnerIds.UnionWith(Summoner.AdditionalWinners);
+                if ((WinnerTeam == CustomWinner.Coven || false && false) && false)
+                    {}
 
                 foreach (PlayerControl pc in Main.CachedAllPlayerControls())
                 {
                     CustomRoles role = pc.GetCustomRole();
                     RoleBase roleBase = Main.PlayerStates[pc.PlayerId].Role;
 
-                    if (GhostRolesManager.AssignedGhostRoles.TryGetValue(pc.PlayerId, out var ghostRole) && ghostRole.Instance is Shade shade && shade.Protected.IsSupersetOf(Main.EnumerateAlivePlayerControls().Select(x => x.PlayerId)))
+                    if (GhostRolesManager.AssignedGhostRoles.TryGetValue(pc.PlayerId, out var ghostRole) && false && false)
                     {
                         AdditionalWinnerTeams.Add(AdditionalWinners.Shade);
                         WinnerIds.Add(pc.PlayerId);
@@ -210,7 +207,7 @@ internal static class GameEndChecker
 
                     switch (role)
                     {
-                        case CustomRoles.Stalker when pc.IsAlive() && (WinnerTeam == CustomWinner.Impostor && !reason.Equals(GameOverReason.ImpostorsBySabotage) || WinnerTeam == CustomWinner.Stalker || WinnerTeam == CustomWinner.Crewmate && !reason.Equals(GameOverReason.CrewmatesByTask) && roleBase is Stalker { IsWinKill: true } && Stalker.SnatchesWin.GetBool()):
+                        case CustomRoles.Stalker when pc.IsAlive() && (WinnerTeam == CustomWinner.Impostor && !reason.Equals(GameOverReason.ImpostorsBySabotage) || WinnerTeam == CustomWinner.Stalker || WinnerTeam == CustomWinner.Crewmate && !reason.Equals(GameOverReason.CrewmatesByTask) && false && false):
                             ResetAndSetWinner(CustomWinner.Stalker);
                             WinnerIds.Add(pc.PlayerId);
                             break;
@@ -218,42 +215,8 @@ internal static class GameEndChecker
                             WinnerIds.Add(pc.PlayerId);
                             AdditionalWinnerTeams.Add(AdditionalWinners.Specter);
                             break;
-                        case CustomRoles.VengefulRomantic when VengefulRomantic.HasKilledKiller:
-                            WinnerIds.Add(pc.PlayerId);
-                            WinnerIds.Add(Romantic.PartnerId);
-                            AdditionalWinnerTeams.Add((AdditionalWinners)role);
-                            break;
                         case CustomRoles.SchrodingersCat when !pc.IsConverted():
                             WinnerIds.Remove(pc.PlayerId);
-                            break;
-                        case CustomRoles.Opportunist when pc.IsAlive():
-                        case CustomRoles.Pursuer when pc.IsAlive() && WinnerTeam is not CustomWinner.Jester and not CustomWinner.Lovers and not CustomWinner.Terrorist and not CustomWinner.Executioner and not CustomWinner.Collector and not CustomWinner.Innocent and not CustomWinner.Youtuber:
-                        case CustomRoles.Sunnyboy when !pc.IsAlive():
-                        case CustomRoles.Maverick when pc.IsAlive() && roleBase is Maverick mr && mr.NumOfKills >= Maverick.MinKillsToWin.GetInt():
-                        case CustomRoles.Provocateur when Provocateur.Provoked.TryGetValue(pc.PlayerId, out byte tar) && !WinnerIds.Contains(tar):
-                        case CustomRoles.Hater when (roleBase as Hater).IsWon:
-                        case CustomRoles.Postman when (roleBase as Postman).IsFinished:
-                        case CustomRoles.Dealer when (roleBase as Dealer).IsWon:
-                        case CustomRoles.Impartial when (roleBase as Impartial).IsWon:
-                        case CustomRoles.Tank when (roleBase as Tank).IsWon:
-                        case CustomRoles.Technician when (roleBase as Technician).IsWon:
-                        case CustomRoles.Backstabber when (roleBase as Backstabber).CheckWin():
-                        case CustomRoles.Predator when (roleBase as Predator).IsWon:
-                        case CustomRoles.Gaslighter when (roleBase as Gaslighter).AddAsAdditionalWinner():
-                        case CustomRoles.SoulHunter when (roleBase as SoulHunter).Souls >= SoulHunter.NumOfSoulsToWin.GetInt():
-                        case CustomRoles.SchrodingersCat when WinnerTeam == CustomWinner.Crewmate && SchrodingersCat.WinsWithCrewIfNotAttacked.GetBool():
-                        case CustomRoles.Curser when WinnerTeam != CustomWinner.Crewmate:
-                        case CustomRoles.NoteKiller when !NoteKiller.CountsAsNeutralKiller && NoteKiller.Kills >= NoteKiller.NumKillsNeededToWin:
-                        case CustomRoles.NecroGuesser when (roleBase as NecroGuesser).GuessedPlayers >= NecroGuesser.NumGuessesToWin.GetInt():
-                        case CustomRoles.RoomRusher when (roleBase as RoomRusher).Won:
-                        case CustomRoles.Clerk when WinnerTeam != CustomWinner.Crewmate || reason == GameOverReason.CrewmatesByTask:
-                        case CustomRoles.Auditor when WinnerTeam != CustomWinner.Crewmate:
-                        case CustomRoles.Magistrate when WinnerTeam != CustomWinner.Crewmate:
-                        case CustomRoles.Seamstress when WinnerTeam != CustomWinner.Crewmate:
-                        case CustomRoles.Spirit when WinnerTeam != CustomWinner.Crewmate:
-                        case CustomRoles.Starspawn when WinnerTeam != CustomWinner.Crewmate:
-                            WinnerIds.Add(pc.PlayerId);
-                            AdditionalWinnerTeams.Add((AdditionalWinners)role);
                             break;
                     }
                 }
@@ -265,9 +228,9 @@ internal static class GameEndChecker
 
                     switch (role)
                     {
-                        case CustomRoles.Follower when roleBase is Follower tc && tc.BetPlayer != byte.MaxValue && (WinnerIds.Contains(tc.BetPlayer) || Main.PlayerStates.TryGetValue(tc.BetPlayer, out PlayerState ps) && (WinnerRoles.Contains(ps.MainRole) || WinnerTeam == CustomWinner.Bloodlust && ps.SubRoles.Contains(CustomRoles.Bloodlust))):
-                        case CustomRoles.Romantic when WinnerIds.Contains(Romantic.PartnerId) || Main.PlayerStates.TryGetValue(Romantic.PartnerId, out PlayerState ps1) && (WinnerRoles.Contains(ps1.MainRole) || WinnerTeam == CustomWinner.Bloodlust && ps1.SubRoles.Contains(CustomRoles.Bloodlust)):
-                        case CustomRoles.Lawyer when Lawyer.Target.TryGetValue(pc.PlayerId, out byte lawyertarget) && (WinnerIds.Contains(lawyertarget) || Main.PlayerStates.TryGetValue(lawyertarget, out PlayerState ps2) && (WinnerRoles.Contains(ps2.MainRole) || WinnerTeam == CustomWinner.Bloodlust && ps2.SubRoles.Contains(CustomRoles.Bloodlust))):
+                        case CustomRoles.Follower when false && false && (false || false && (false || WinnerTeam == CustomWinner.Bloodlust && false)):
+                        case CustomRoles.Romantic when false || false && (false || WinnerTeam == CustomWinner.Bloodlust && false):
+                        case CustomRoles.Lawyer when false && (false || false && (false || WinnerTeam == CustomWinner.Bloodlust && false)):
                             WinnerIds.Add(pc.PlayerId);
                             AdditionalWinnerTeams.Add((AdditionalWinners)role);
                             break;
@@ -295,14 +258,6 @@ internal static class GameEndChecker
                             WinnerIds.Add(pc.PlayerId);
                             break;
                     }
-                }
-
-                byte[] winningPhantasm = GhostRolesManager.AssignedGhostRoles.Where(x => x.Value.Instance is Phantasm { IsWon: true }).Select(x => x.Key).ToArray();
-
-                if (winningPhantasm.Length > 0)
-                {
-                    AdditionalWinnerTeams.Add(AdditionalWinners.Phantasm);
-                    WinnerIds.UnionWith(winningPhantasm);
                 }
 
                 if (CustomRoles.God.RoleExist())
@@ -368,15 +323,6 @@ internal static class GameEndChecker
                 }
 
                 WinnerIds.RemoveWhere(x => Main.PlayerStates[x].MainRole == CustomRoles.Shifter);
-
-                // Investor win condition should be checked after all winners are set
-                byte[] winningInvestors = Main.PlayerStates.Values.Where(x => x.Role is Investor { IsWon: true }).Select(x => x.Player.PlayerId).ToArray();
-
-                if (winningInvestors.Length > 0)
-                {
-                    AdditionalWinnerTeams.Add(AdditionalWinners.Investor);
-                    WinnerIds.UnionWith(winningInvestors);
-                }
             }
 
             Statistics.OnGameEnd();
@@ -407,7 +353,6 @@ internal static class GameEndChecker
 
     private static IEnumerator CoEndGame(InnerNetClient self, GameOverReason reason)
     {
-        Silencer.ForSilencer.Clear();
 
         // Set ghost role
         List<byte> playersToRevive = [];
@@ -470,38 +415,10 @@ internal static class GameEndChecker
     {
         try
         {
-            if (Summoner.AdditionalWinners != null && Summoner.AdditionalWinners.Contains(state.Player.PlayerId)) return true;
+            if (false && false) return true;
             
             switch (state.MainRole)
             {
-                case CustomRoles.Specter when state.TaskState.RemainingTasksCount <= 0 && state.IsDead:
-                case CustomRoles.VengefulRomantic when VengefulRomantic.HasKilledKiller:
-                case CustomRoles.SchrodingersCat when !state.SubRoles.Any(x => x.IsConverted()):
-                case CustomRoles.Opportunist when !state.IsDead:
-                case CustomRoles.Sunnyboy when state.IsDead:
-                case CustomRoles.Maverick when !state.IsDead && state.Role is Maverick mr && mr.NumOfKills >= Maverick.MinKillsToWin.GetInt():
-                case CustomRoles.Provocateur when Provocateur.Provoked.TryGetValue(state.Player.PlayerId, out byte tar) && !WinnerIds.Contains(tar):
-                case CustomRoles.Hater when ((Hater)state.Role).IsWon:
-                case CustomRoles.Postman when ((Postman)state.Role).IsFinished:
-                case CustomRoles.Dealer when ((Dealer)state.Role).IsWon:
-                case CustomRoles.Impartial when ((Impartial)state.Role).IsWon:
-                case CustomRoles.Tank when ((Tank)state.Role).IsWon:
-                case CustomRoles.Technician when ((Technician)state.Role).IsWon:
-                case CustomRoles.Backstabber when ((Backstabber)state.Role).CheckWin():
-                case CustomRoles.Predator when ((Predator)state.Role).IsWon:
-                case CustomRoles.Gaslighter when ((Gaslighter)state.Role).AddAsAdditionalWinner():
-                case CustomRoles.SoulHunter when ((SoulHunter)state.Role).Souls >= SoulHunter.NumOfSoulsToWin.GetInt():
-                case CustomRoles.Curser:
-                case CustomRoles.NoteKiller when !NoteKiller.CountsAsNeutralKiller && NoteKiller.Kills >= NoteKiller.NumKillsNeededToWin:
-                case CustomRoles.NecroGuesser when ((NecroGuesser)state.Role).GuessedPlayers >= NecroGuesser.NumGuessesToWin.GetInt():
-                case CustomRoles.RoomRusher when ((RoomRusher)state.Role).Won:
-                case CustomRoles.Auditor:
-                case CustomRoles.Clerk:
-                case CustomRoles.Magistrate:
-                case CustomRoles.Seamstress:
-                case CustomRoles.Spirit:
-                case CustomRoles.Starspawn:
-                    return true;
                 default:
                     return false;
             }
@@ -518,90 +435,22 @@ internal static class GameEndChecker
         Predicate = new NormalGameEndPredicate();
     }
 
-    public static void SetPredicateToSoloPVP()
-    {
-        Predicate = new SoloPVPGameEndPredicate();
-    }
 
-    public static void SetPredicateToFFA()
-    {
-        Predicate = new FFAGameEndPredicate();
-    }
 
-    public static void SetPredicateToStopAndGo()
-    {
-        Predicate = new StopAndGoGameEndPredicate();
-    }
 
-    public static void SetPredicateToHotPotato()
-    {
-        Predicate = new HotPotatoGameEndPredicate();
-    }
 
-    public static void SetPredicateToSpeedrun()
-    {
-        Predicate = new SpeedrunGameEndPredicate();
-    }
 
-    public static void SetPredicateToHideAndSeek()
-    {
-        Predicate = new HideAndSeekGameEndPredicate();
-    }
 
-    public static void SetPredicateToCaptureTheFlag()
-    {
-        Predicate = new CaptureTheFlagGameEndPredicate();
-    }
 
-    public static void SetPredicateToNaturalDisasters()
-    {
-        Predicate = new NaturalDisastersGameEndPredicate();
-    }
 
-    public static void SetPredicateToRoomRush()
-    {
-        Predicate = new RoomRushGameEndPredicate();
-    }
 
-    public static void SetPredicateToKingOfTheZones()
-    {
-        Predicate = new KingOfTheZonesGameEndPredicate();
-    }
 
-    public static void SetPredicateToQuiz()
-    {
-        Predicate = new QuizGameEndPredicate();
-    }
 
-    public static void SetPredicateToTheMindGame()
-    {
-        Predicate = new TheMindGameGameEndPredicate();
-    }
 
-    public static void SetPredicateToBedWars()
-    {
-        Predicate = new BedWarsGameEndPredicate();
-    }
     
-    public static void SetPredicateToDeathrace()
-    {
-        Predicate = new DeathraceGameEndPredicate();
-    }
     
-    public static void SetPredicateToMingle()
-    {
-        Predicate = new MingleGameEndPredicate();
-    }
 
-    public static void SetPredicateToSnowdown()
-    {
-        Predicate = new SnowdownGameEndPredicate();
-    }
 
-    public static void SetPredicateToDoomTag()
-    {
-        Predicate = new DoomTagGameEndPredicate();
-    }
 
     private class NormalGameEndPredicate : GameEndPredicate
     {
@@ -706,7 +555,7 @@ internal static class GameEndChecker
                             break;
                         }
                     }
-                    if (!allCrew || !Lovers.CrewLoversWinWithCrew.GetBool())
+                    if (!allCrew || true)
                     {
                         ResetAndSetWinner(CustomWinner.Lovers);
                         for (int i = 0; i < Main.LoversPlayers.Count; i++)
@@ -718,7 +567,7 @@ internal static class GameEndChecker
             }
 
             if (hasCustomTeamCount) return false;
-            if (Pawn.KeepsGameGoing.GetBool() && hasPawn) return false;
+            if (false && hasPawn) return false;
 
             CrewStates.Clear();
             foreach (var playerState in Main.PlayerStates.Values)
@@ -975,423 +824,22 @@ internal static class GameEndChecker
         }
 }
 
-    private class SoloPVPGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
 
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
 
-            if (SoloPVP.RoundTimer.IsRunning && SoloPVP.RoundTimer.Elapsed.TotalSeconds < SoloPVP.GameTime) return false;
 
-            HashSet<byte> winners = [Main.EnumeratePlayerControls().FirstOrDefault(x => !x.Is(CustomRoles.GM) && SoloPVP.GetRankFromScore(x.PlayerId) == 1)?.PlayerId ?? Main.EnumerateAlivePlayerControls().First().PlayerId];
-            int kills = SoloPVP.PlayerScore[winners.First()];
-            winners.UnionWith(SoloPVP.PlayerScore.Where(x => x.Value == kills).Select(x => x.Key));
 
-            WinnerIds = winners;
 
-            Main.DoBlockNameChange = true;
 
-            return true;
-        }
-    }
 
-    private class FFAGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
 
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
 
-            if (FreeForAll.RoundTime <= 0)
-            {
-                PlayerControl winner = Main.GM.Value && PlayerControl.AllPlayerControls.Count == 1 ? PlayerControl.LocalPlayer : Main.EnumeratePlayerControls().Where(x => !x.Is(CustomRoles.GM)).OrderBy(x => FreeForAll.GetRankFromScore(x.PlayerId)).First();
-                byte winnerId = winner.PlayerId;
-                Logger.Warn($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "FFA");
-                WinnerIds = [winnerId];
 
-                Main.DoBlockNameChange = true;
 
-                return true;
-            }
 
-            if (FreeForAll.FFATeamMode.GetBool())
-            {
-                IEnumerable<HashSet<byte>> teams = FreeForAll.PlayerTeams.GroupBy(x => x.Value, x => x.Key).Select(x => x.Where(p =>
-                {
-                    PlayerControl pc = GetPlayerById(p);
-                    return pc && !pc.Data.Disconnected;
-                }).ToHashSet()).Where(x => x.Count > 0);
 
-                foreach (HashSet<byte> team in teams)
-                {
-                    if (Main.EnumerateAlivePlayerControls().All(x => team.Contains(x.PlayerId)))
-                    {
-                        WinnerIds = team;
 
-                        Main.DoBlockNameChange = true;
-                        return true;
-                    }
-                }
-            }
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            switch (aapc.Count)
-            {
-                case 1:
-                {
-                    PlayerControl winner = aapc[0];
-
-                    Logger.Info($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "FFA");
-
-                    WinnerIds =
-                    [
-                        winner.PlayerId
-                    ];
-
-                    Main.DoBlockNameChange = true;
-
-                    return true;
-                }
-                case 0:
-                    FreeForAll.RoundTime = 0;
-                    Logger.Warn("No players alive. Force ending the game", "FFA");
-                    return false;
-                default:
-                    return false;
-            }
-        }
-    }
-
-    private class StopAndGoGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-
-            if (StopAndGo.RoundTime <= 0 || !StopAndGo.RoundTimer.IsRunning)
-            {
-                var apc = Main.CachedAllPlayerControls();
-                SetWinner(Main.GM.Value && apc.Count == 1 ? PlayerControl.LocalPlayer : apc.Where(x => !x.Is(CustomRoles.GM)).OrderBy(x => StopAndGo.GetRankFromScore(x.PlayerId)).ThenByDescending(x => x.IsAlive()).First());
-                return true;
-            }
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            if (aapc.FindFirst(x => x.GetTaskState().IsTaskFinished, out var winnerPc))
-            {
-                SetWinner(winnerPc);
-                return true;
-            }
-
-            switch (aapc.Count)
-            {
-                case 1 when !GameStates.IsLocalGame:
-                    SetWinner(aapc[0]);
-                    return true;
-                case 0:
-                    StopAndGo.RoundTimer.Stop();
-                    Logger.Warn("No players alive. Force ending the game", "StopAndGo");
-                    break;
-            }
-
-            return false;
-
-            void SetWinner(PlayerControl winner)
-            {
-                Logger.Warn($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "StopAndGo");
-                WinnerIds = [winner.PlayerId];
-                Main.DoBlockNameChange = true;
-            }
-        }
-    }
-
-    private class HotPotatoGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            switch (aapc.Count)
-            {
-                case 1:
-                    PlayerControl winner = aapc[0];
-                    Logger.Info($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "HotPotato");
-                    WinnerIds = [winner.PlayerId];
-                    Main.DoBlockNameChange = true;
-                    return true;
-                case 0:
-                    ResetAndSetWinner(CustomWinner.Error);
-                    Logger.Warn("No players alive. Force ending the game", "HotPotato");
-                    return true;
-                default:
-                    return false;
-            }
-        }
-    }
-
-    private class HideAndSeekGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return CustomHnS.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class SpeedrunGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return Speedrun.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class CaptureTheFlagGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return CaptureTheFlag.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class NaturalDisastersGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            switch (aapc.Count)
-            {
-                case 1:
-                    PlayerControl winner = aapc[0];
-                    Logger.Info($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "NaturalDisasters");
-                    WinnerIds = [winner.PlayerId];
-                    Main.DoBlockNameChange = true;
-                    return true;
-                case 0:
-                    ResetAndSetWinner(CustomWinner.Error);
-                    Logger.Warn("No players alive. Force ending the game", "NaturalDisasters");
-                    return true;
-                default:
-                    return false;
-            }
-        }
-    }
-
-    private class RoomRushGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            switch (aapc.Count)
-            {
-                case 1:
-                    PlayerControl winner = aapc[0];
-                    Logger.Info($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "RoomRush");
-                    WinnerIds = [winner.PlayerId];
-                    Main.DoBlockNameChange = true;
-                    return true;
-                case 0:
-                    ResetAndSetWinner(CustomWinner.None);
-                    Logger.Warn("No players alive. Force ending the game", "RoomRush");
-                    return true;
-                default:
-                    return false;
-            }
-        }
-    }
-
-    private class KingOfTheZonesGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return KingOfTheZones.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class QuizGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-
-            if (Quiz.AllowKills) return false;
-
-            var aapc = Main.CachedAlivePlayerControls();
-
-            switch (aapc.Count)
-            {
-                case 1:
-                    PlayerControl winner = aapc[0];
-                    Logger.Info($"Winner: {winner.GetRealName().RemoveHtmlTags()}", "Quiz");
-                    WinnerIds = [winner.PlayerId];
-                    Main.DoBlockNameChange = true;
-                    return true;
-                case 0:
-                    ResetAndSetWinner(CustomWinner.None);
-                    Logger.Warn("No players alive. Force ending the game", "Quiz");
-                    return true;
-                default:
-                    return false;
-            }
-        }
-    }
-
-    private class TheMindGameGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return TheMindGame.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class BedWarsGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return BedWars.CheckForGameEnd(out reason);
-        }
-    }
-
-    private class DeathraceGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return Deathrace.CheckGameEnd(out reason);
-        }
-    }
-
-    private class MingleGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return Mingle.CheckGameEnd(out reason);
-        }
-    }
     
-    private class SnowdownGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
 
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return Snowdown.CheckGameEnd(out reason);
-        }
-    }
-
-    private class DoomTagGameEndPredicate : GameEndPredicate
-    {
-        public override bool CheckForGameEnd(out GameOverReason reason)
-        {
-            reason = GameOverReason.ImpostorsByKill;
-            return WinnerIds.Count <= 0 && CheckGameEndByLivingPlayers(out reason);
-        }
-
-        private static bool CheckGameEndByLivingPlayers(out GameOverReason reason)
-        {
-            return DoomTag.CheckForGameEnd(out reason);
-        }
-    }
 
     public abstract class GameEndPredicate
     {

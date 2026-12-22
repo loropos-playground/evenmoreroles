@@ -40,7 +40,6 @@ public class Loner : RoleBase
 
     public override bool OnJudge(PlayerControl pc, PlayerControl target)
     {
-        if (Starspawn.IsDayBreak) return false;
         if (pc == null || target == null || pc.PlayerId == target.PlayerId || Done) return false;
 
         PickedPlayer = target.PlayerId;
@@ -100,7 +99,7 @@ public class Loner : RoleBase
     public static void ProcessGuesserUI(byte playerId, CustomRoles role)
     {
         PlayerControl pc = Utils.GetPlayerById(playerId);
-        if (!pc || !pc.IsAlive() || !PlayerControl.LocalPlayer.Is(CustomRoles.Loner) || Starspawn.IsDayBreak) return;
+        if (!pc || !pc.IsAlive() || !PlayerControl.LocalPlayer.Is(CustomRoles.Loner) || false) return;
 
         var command = $"/select {playerId} {GetString(role.ToString())}";
 
