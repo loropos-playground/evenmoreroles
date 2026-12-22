@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="LadderMod.Role.Crewmate.Sheriff">Sheriff</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.IntroBlurb">Abats les Impostors, mais vise juste.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.MedDescription">Tu peux tirer sur un joueur.[nl]Si c'est un Crewmate, tu meurs avec lui.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.TabDescription">Tire sur les Impostors. Si tu tires sur un Crewmate, tu meurs aussi.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.WikiDescription">Le Sheriff n'a pas de tâches. Après le premier round, il peut tuer n'importe quel joueur. Si la cible est Crewmate, le Sheriff meurt avec elle.</string>
+    <string name="LadderMod.Role.Neutral.Jester">Jester</string>
+    <string name="LadderMod.Role.Neutral.Jester.IntroBlurb">Fais-toi éjecter pour gagner.</string>
+    <string name="LadderMod.Role.Neutral.Jester.MedDescription">Fais-toi éjecter par un vote.[nl]Tu gagnes alors seul.</string>
+    <string name="LadderMod.Role.Neutral.Jester.TabDescription">Gagne seul si tu es éjecté à la suite d'un vote.</string>
+    <string name="LadderMod.Role.Neutral.Jester.WikiDescription">Le Jester est un Neutral. Il gagne seul s'il est éjecté à la suite d'un vote.</string>
+    <string name="LadderMod.Options.Sheriff.Cooldown">Cooldown du tir</string>
+    <string name="LadderMod.Options.Sheriff.MaxShots">Nombre de tirs max</string>
+    <string name="LadderMod.Options.Sheriff.CanShootFirstRound">Peut tirer dès le premier round</string>
+    <string name="LadderMod.Options.Sheriff.CanShootNeutrals">Peut tuer les Neutrals sans mourir</string>
+    <string name="LadderMod.Options.Jester.CanCallMeeting">Peut utiliser le bouton d'urgence</string>
+    <string name="LadderMod.Button.Shoot">Tirer</string>
+    <string name="LadderMod.GameOver.JesterWin">Victoire du Jester</string>
+</resources>

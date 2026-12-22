@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="LadderMod.Role.Crewmate.Sheriff">Sheriff</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.IntroBlurb">Shoot the Impostors, but aim well.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.MedDescription">You can shoot a player.[nl]If they are a Crewmate, you die with them.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.TabDescription">Shoot the Impostors. Shooting a Crewmate kills you too.</string>
+    <string name="LadderMod.Role.Crewmate.Sheriff.WikiDescription">The Sheriff has no tasks. After the first round they can kill any player. If the target is a Crewmate, the Sheriff dies with them.</string>
+    <string name="LadderMod.Role.Neutral.Jester">Jester</string>
+    <string name="LadderMod.Role.Neutral.Jester.IntroBlurb">Get voted out to win.</string>
+    <string name="LadderMod.Role.Neutral.Jester.MedDescription">Get ejected by a vote.[nl]You then win alone.</string>
+    <string name="LadderMod.Role.Neutral.Jester.TabDescription">Win alone if you get voted out.</string>
+    <string name="LadderMod.Role.Neutral.Jester.WikiDescription">The Jester is a Neutral who wins alone when ejected by a vote.</string>
+    <string name="LadderMod.Options.Sheriff.Cooldown">Shoot Cooldown</string>
+    <string name="LadderMod.Options.Sheriff.MaxShots">Max Shots</string>
+    <string name="LadderMod.Options.Sheriff.CanShootFirstRound">Can Shoot In First Round</string>
+    <string name="LadderMod.Options.Sheriff.CanShootNeutrals">Can Kill Neutrals Safely</string>
+    <string name="LadderMod.Options.Jester.CanCallMeeting">Can Use Emergency Button</string>
+    <string name="LadderMod.Button.Shoot">Shoot</string>
+    <string name="LadderMod.GameOver.JesterWin">Jester Wins</string>
+</resources>
