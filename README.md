@@ -34,7 +34,7 @@ Le fichier produit est `bin/IL2CPP/net6.0/EHR.dll`. Pour copier directement dans
 1. Créer un projet gratuit sur [supabase.com](https://supabase.com).
 2. Dans **SQL Editor**, coller [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Le script peut être relancé sans risque.
 3. Dans **Project Settings > API**, copier l'URL du projet et la clé `anon`.
-4. Sur le PC de l'hôte, ouvrir le fichier de config BepInEx du mod (`BepInEx/config/com.gurge44.endlesshostroles.cfg` ou équivalent) et remplir la section `[Ladder]` : `SupabaseUrl` et `SupabaseAnonKey`.
+4. Sur le PC de l'hôte, ouvrir le fichier de config BepInEx du mod (`BepInEx/config/com.gurge44.endlesshostroles.cfg`) et remplir la section `[Ladder]` : `SupabaseUrl` et `SupabaseAnonKey`.
 
 Sans configuration, les parties restent dans `BepInEx/config/ladder/pending/` et seront envoyées dès que Supabase est configuré. Une partie renvoyée deux fois n'est comptée qu'une fois.
 
