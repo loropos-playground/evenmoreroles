@@ -863,7 +863,7 @@ public static class LobbyViewSettingsPanePatch
                         index = 0; // Set 0 when all settings are drawn
                         option.Header = header;
 
-                        int chancePerGame = Options.CustomRoleSpawnChances.TryGetValue(role, out StringOptionItem valueRoleOpt) ? valueRoleOpt.GetChance() : 0;
+                        int chancePerGame = Options.GetRoleSpawnMode(role);
                         bool roleDisabled = chancePerGame == 0;
 
                         if (enabledOrNotCollapsed && role is not CustomRoles.Seeker and not CustomRoles.Hider)

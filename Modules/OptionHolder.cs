@@ -1315,6 +1315,7 @@ public static class Options
 
     public static int GetRoleSpawnMode(CustomRoles role)
     {
+        if (!Modules.EvenMoreRoles.RoleWhitelist.IsAllowed(role)) return 0;
         return CustomRoleSpawnChances.TryGetValue(role, out StringOptionItem sc) ? sc.GetChance() : 0;
     }
 
@@ -3581,6 +3582,8 @@ public static class Options
             .SetHeader(true)
             .SetGameMode(customGameMode) as StringOptionItem;
 
+        if (!Modules.EvenMoreRoles.RoleWhitelist.IsAllowed(role)) spawnOption.SetHidden(true);
+
         CustomRoleSpawnChances.Add(role, spawnOption);
 
         OptionItem countOption = new IntegerOptionItem(id + 1, "Maximum", new(1, 15, 1), 1, tab)
@@ -3596,6 +3599,8 @@ public static class Options
         var spawnOption = new StringOptionItem(id, role.ToString(), RatesZeroOne, 0, tab).SetColor(Utils.GetRoleColor(role))
             .SetHeader(true)
             .SetGameMode(customGameMode) as StringOptionItem;
+
+        if (!Modules.EvenMoreRoles.RoleWhitelist.IsAllowed(role)) spawnOption.SetHidden(true);
 
         OptionItem countOption = new IntegerOptionItem(id + 1, "Maximum", new(allowZeroCount ? 0 : 1, canSetNum ? 15 : 1, 1), 1, tab)
             .SetParent(spawnOption)
@@ -3651,6 +3656,8 @@ public static class Options
             .SetColor(Utils.GetRoleColor(role))
             .SetHeader(true)
             .SetGameMode(customGameMode) as StringOptionItem;
+
+        if (!Modules.EvenMoreRoles.RoleWhitelist.IsAllowed(role)) spawnOption.SetHidden(true);
 
         OptionItem countOption = new IntegerOptionItem(id + 1, "Maximum", new(count, count, count), count, tab)
             .SetParent(spawnOption)

@@ -137,6 +137,7 @@ internal class Lovers : IAddon
             .SetHidden(true)
             .SetGameMode(customGameMode);
 
+        if (!Modules.EvenMoreRoles.RoleWhitelist.IsAllowed(role)) spawnOption.SetHidden(true);
         CustomRoleSpawnChances.Add(role, spawnOption);
         CustomRoleCounts.Add(role, countOption);
 
