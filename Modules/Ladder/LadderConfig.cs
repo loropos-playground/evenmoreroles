@@ -15,13 +15,17 @@ public static class LadderConfig
     public static ConfigEntry<string> SupabaseAnonKey { get; private set; }
     public static ConfigEntry<int> MinPlayers { get; private set; }
 
+    // Projet Supabase du ladder. La clé "publishable" est publique : elle permet seulement d'envoyer une partie et de lire le classement.
+    private const string DefaultUrl = "https://lzgtiwvbjbfenmhzatrc.supabase.co";
+    private const string DefaultKey = "sb_publishable_dALfh5A7qb5VAdtWd25bfA_Tbs6hSO1";
+
     public static string Folder => Path.Combine(Paths.ConfigPath, "ladder");
 
     public static void Bind(ConfigFile config)
     {
         Enabled = config.Bind("Ladder", "Enabled", true, "Enregistrer les parties classées (mode Standard) quand tu es l'hôte.");
-        SupabaseUrl = config.Bind("Ladder", "SupabaseUrl", "", "URL du projet Supabase, ex. https://xxxx.supabase.co. Vide = parties gardées en local.");
-        SupabaseAnonKey = config.Bind("Ladder", "SupabaseAnonKey", "", "Clé publique (anon) du projet Supabase.");
+        SupabaseUrl = config.Bind("Ladder", "SupabaseUrl", DefaultUrl, "URL du projet Supabase. Vide = parties gardées en local.");
+        SupabaseAnonKey = config.Bind("Ladder", "SupabaseAnonKey", DefaultKey, "Clé publique (publishable) du projet Supabase.");
         MinPlayers = config.Bind("Ladder", "MinPlayers", 4, "Nombre minimum de joueurs pour qu'une partie soit classée.");
     }
 }

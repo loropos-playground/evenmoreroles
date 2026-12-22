@@ -165,8 +165,8 @@ public static class LadderTracker
                 string payload = $"{{\"payload\":{File.ReadAllText(file)}}}";
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{url}/rest/v1/rpc/submit_game");
                 request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                // Les clés "publishable" de Supabase ne passent que par l'en-tête apikey (pas de Bearer).
                 request.Headers.Add("apikey", key);
-                request.Headers.Add("Authorization", $"Bearer {key}");
 
                 using HttpResponseMessage response = await Http.SendAsync(request);
 

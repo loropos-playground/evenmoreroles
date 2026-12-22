@@ -160,3 +160,5 @@ $$;
 
 grant execute on function submit_game(jsonb) to anon;
 grant select on leaderboard to anon;
+-- Lecture seule pour le site (fiche joueur, historique). Les écritures restent interdites.
+grant select on players, games, game_players to anon;

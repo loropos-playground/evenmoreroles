@@ -105,7 +105,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 async function api(path) {
   const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/${path}`, {
-    headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}` }
+    headers: { apikey: cfg.supabaseAnonKey }
   });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json();
