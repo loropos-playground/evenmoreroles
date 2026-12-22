@@ -4,13 +4,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using AmongUs.InnerNet.GameDataMessages;
-using EHR.Gamemodes;
 using EHR.Modules;
 using EHR.Roles;
 using Hazel;
 using InnerNet;
 using UnityEngine;
-using Tree = EHR.Roles.Tree;
 
 // Credit: https://github.com/Rabek009/MoreGamemodes/blob/e054eb498094dfca0a365fc6b6fea8d17f9974d7/Modules/AllObjects
 // Huge thanks to Rabek009 for this code!
@@ -586,17 +584,6 @@ namespace EHR
         }
     }
 
-    internal sealed class AdventurerItem : CustomNetObject
-    {
-        public readonly Adventurer.Resource Resource;
-
-        internal AdventurerItem(Vector2 position, Adventurer.Resource resource, PlayerControl adventurer)
-        {
-            Resource = resource;
-            (char Icon, Color Color) data = Adventurer.ResourceDisplayData[resource];
-            CreateNetObject($"<size=300%><font=\"VCR SDF\"><line-height=67%>{Utils.ColorString(data.Color, data.Icon.ToString())}</line-height></font></size>", position, onlyVisibleTo: adventurer);
-        }
-    }
 
     internal sealed class Toilet : CustomNetObject
     {
@@ -747,45 +734,9 @@ namespace EHR
         }
     }
 
-    internal sealed class BlueBed : BedWars.Bed
-    {
-        public BlueBed(Vector2 position)
-        {
-            BaseSprite = "<size=70%><line-height=97%><cspace=0.16em><mark=#c7deff>WW</mark><mark=#00aeff>WWWW</mark>\n<mark=#c7deff>WW</mark><mark=#00aeff>WWWW</mark>\n<mark=#c7deff>WW</mark><mark=#00aeff>WWWW</mark>\n<mark=#82531a>W</mark><#0000>WWWW</color><mark=#82531a>W";
-            UpdateStatus(false);
-            CreateNetObject(GetSprite(), position);
-        }
-    }
 
-    internal sealed class GreenBed : BedWars.Bed
-    {
-        public GreenBed(Vector2 position)
-        {
-            BaseSprite = "<size=70%><line-height=97%><cspace=0.16em><mark=#baffd0>WW</mark><mark=#00ff7b>WWWW</mark>\n<mark=#baffd0>WW</mark><mark=#00ff7b>WWWW</mark>\n<mark=#baffd0>WW</mark><mark=#00ff7b>WWWW</mark>\n<mark=#82531a>W</mark><#0000>WWWW</color><mark=#82531a>W";
-            UpdateStatus(false);
-            CreateNetObject(GetSprite(), position);
-        }
-    }
 
-    internal sealed class YellowBed : BedWars.Bed
-    {
-        public YellowBed(Vector2 position)
-        {
-            BaseSprite = "<size=70%><line-height=97%><cspace=0.16em><mark=#fffebd>WW</mark><mark=#ffff00>WWWW</mark>\n<mark=#fffebd>WW</mark><mark=#ffff00>WWWW</mark>\n<mark=#fffebd>WW</mark><mark=#ffff00>WWWW</mark>\n<mark=#82531a>W</mark><#0000>WWWW</color><mark=#82531a>W";
-            UpdateStatus(false);
-            CreateNetObject(GetSprite(), position);
-        }
-    }
 
-    internal sealed class RedBed : BedWars.Bed
-    {
-        public RedBed(Vector2 position)
-        {
-            BaseSprite = "<size=70%><line-height=97%><cspace=0.16em><mark=#ffbbb5>WW</mark><mark=#ff0008>WWWW</mark>\n<mark=#ffbbb5>WW</mark><mark=#ff0008>WWWW</mark>\n<mark=#ffbbb5>WW</mark><mark=#ff0008>WWWW</mark>\n<mark=#82531a>W</mark><#0000>WWWW</color><mark=#82531a>W";
-            UpdateStatus(false);
-            CreateNetObject(GetSprite(), position);
-        }
-    }
 
     internal sealed class BedWarsItemGenerator : CustomNetObject
     {
@@ -907,37 +858,6 @@ namespace EHR
         }
     }
 
-    public sealed class DeathracePowerUp : CustomNetObject
-    {
-        public readonly Deathrace.PowerUp PowerUp;
-        
-        public DeathracePowerUp(Vector2 position, Deathrace.PowerUp powerUp)
-        {
-            PowerUp = powerUp;
-            
-            char icon = powerUp switch
-            {
-                Deathrace.PowerUp.Smoke => '♨',
-                Deathrace.PowerUp.Taser => '〄',
-                Deathrace.PowerUp.EnergyDrink => '∂',
-                Deathrace.PowerUp.Grenade => '♁',
-                Deathrace.PowerUp.Ice => '☃',
-                _ => throw new ArgumentOutOfRangeException(nameof(powerUp), powerUp, "Unhandled power-up type")
-            };
-            
-            Color color = powerUp switch
-            {
-                Deathrace.PowerUp.Smoke => new Color(0.5f, 0.5f, 0.5f),
-                Deathrace.PowerUp.Taser => new Color(1f, 1f, 0f),
-                Deathrace.PowerUp.EnergyDrink => new Color(1f, 0.5f, 0f),
-                Deathrace.PowerUp.Grenade => new Color(1f, 0f, 0f),
-                Deathrace.PowerUp.Ice => new Color(0f, 1f, 1f),
-                _ => throw new ArgumentOutOfRangeException(nameof(powerUp), powerUp, "Unhandled power-up type")
-            };
-            
-            CreateNetObject(Utils.ColorString(color, $"{icon}\n<size=80%>{Translator.GetString($"Deathrace.PowerUpDisplay.{powerUp}").ToUpper()}</size>"), position);
-        }
-    }
     
     internal sealed class Snowball : CustomNetObject
     {

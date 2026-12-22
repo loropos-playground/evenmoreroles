@@ -9,7 +9,6 @@ using AmongUs.Data;
 using AmongUs.GameOptions;
 #endif
 using AmongUs.InnerNet.GameDataMessages;
-using EHR.Gamemodes;
 using EHR.Modules;
 using EHR.Modules.Extensions;
 using EHR.Patches;

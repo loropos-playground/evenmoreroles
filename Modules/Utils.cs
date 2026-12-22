@@ -12,7 +12,6 @@ using System.Text.RegularExpressions;
 using AmongUs.Data;
 using AmongUs.GameOptions;
 using AmongUs.InnerNet.GameDataMessages;
-using EHR.Gamemodes;
 using EHR.Modules;
 using EHR.Patches;
 using EHR.Roles;
@@ -21,7 +20,6 @@ using Hazel;
 using InnerNet;
 using UnityEngine;
 using static EHR.Translator;
-using Tree = EHR.Roles.Tree;
 
 #if IL2CPP
 using System.Text.Json;
