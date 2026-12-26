@@ -71,7 +71,9 @@ internal static class GameTracker
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (data == null || data.Disconnected)
             {
-                player.Death = "left";
+                // Partir vivant est une défaite. Un mort peut partir : il garde le résultat de son camp et ses actions.
+                if (player.Death == null) player.Death = "left";
+                else player.Won = TeamWon(player.Team, endReason);
                 continue;
             }
 
@@ -189,8 +191,9 @@ internal static class GameTracker
     {
         if (_game == null || __instance.Data == null) return;
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Team != "crewmate") return;
-        var (done, total) = CountTasks(__instance.Data);
-        if (total > 0 && done >= total) player.TaskTime ??= _game.Seconds;
+        // Noté à chaque tâche, pour ne rien perdre si le joueur part après sa mort.
+        (player.TasksDone, player.TasksTotal) = CountTasks(__instance.Data);
+        if (player.TasksTotal > 0 && player.TasksDone >= player.TasksTotal) player.TaskTime ??= _game.Seconds;
     });
 
     // ---------------------------------------------------------------- outils
@@ -208,6 +211,14 @@ internal static class GameTracker
             player.Team = data.Role.IsImpostor ? "impostor" : "crewmate";
         }
     }
+
+    /// <summary>Pour un joueur déjà parti, dont le jeu n'a plus le rôle.</summary>
+    private static bool TeamWon(string team, GameOverReason endReason) => team switch
+    {
+        "impostor" => GameManager.Instance.DidImpostorsWin(endReason),
+        "crewmate" => GameManager.Instance.DidHumansWin(endReason),
+        _ => false // Un Neutral mort ne gagne pas après coup. À revoir quand ces rôles existeront.
+    };
 
     private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)
     {
