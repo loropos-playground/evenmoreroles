@@ -1,0 +1,59 @@
+using System;
+using HarmonyLib;
+using Hazel;
+
+namespace EvenMoreRoles;
+
+/// <summary>
+/// Messages de l'hôte vers les joueurs qui ont aussi le mod. Le jeu normal les ignore.
+/// </summary>
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
+internal static class ModRpc
+{
+    private const byte CallId = 221;
+    private const uint Signature = 0x454D5231; // « EMR1 » : évite de lire le message d'un autre mod.
+
+    public enum Kind : byte
+    {
+        Settings,
+        Vote
+    }
+
+    /// <param name="targetClientId">-1 pour tout le monde.</param>
+    public static void SendFromHost(Kind kind, Action<MessageWriter> write, int targetClientId = -1)
+    {
+        var host = PlayerControl.LocalPlayer;
+        if (host == null || !GameState.AmHost) return;
+        var writer = AmongUsClient.Instance.StartRpcImmediately(host.NetId, CallId, SendOption.Reliable, targetClientId);
+        writer.Write(Signature);
+        writer.Write((byte)kind);
+        write(writer);
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+    }
+
+    [HarmonyPrefix]
+    private static bool Receive(PlayerControl __instance, byte callId, MessageReader reader)
+    {
+        if (callId != CallId) return true;
+
+        try
+        {
+            if (__instance.OwnerId != AmongUsClient.Instance.HostId || reader.ReadUInt32() != Signature) return false;
+            switch ((Kind)reader.ReadByte())
+            {
+                case Kind.Settings:
+                    Settings.GameSettings.Read(reader);
+                    break;
+                case Kind.Vote:
+                    Features.LiveVotes.Add(reader.ReadByte(), reader.ReadByte());
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Plugin.Logger.LogError(e);
+        }
+
+        return false;
+    }
+}

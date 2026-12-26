@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+namespace EvenMoreRoles.Stats;
+
+/// <summary>Ce que l'on sait d'un joueur pendant la partie.</summary>
+internal sealed class PlayerRecord
+{
+    public byte Slot;
+    public string FriendCode = "";
+    public string Name = "";
+    public string Color = "";
+    public string Role = "";
+    public string Team = "crewmate";
+    public bool Won;
+    public string? Death; // kill, vote, judge, left ; null = vivant
+    public byte? KilledBy;
+    public int? DeathRound;
+    public int? Lived;
+    public bool FirstDeath;
+    public int TasksDone;
+    public int TasksTotal;
+    public int? TaskTime;
+    public int Reports;
+    public int Buzzes;
+}
+
+/// <summary>
+/// Les faits bruts d'une partie. Les points ne sont pas calculés ici mais dans la base (supabase/schema.sql),
+/// pour que le barème puisse changer sans réinstaller le mod.
+/// Le camp d'une cible est noté au moment de l'action, car un rôle peut changer ensuite.
+/// </summary>
+internal sealed class GameRecord
+{
+    public readonly Guid Id = Guid.NewGuid();
+    public readonly DateTime StartedAt = DateTime.UtcNow;
+    public readonly Dictionary<byte, PlayerRecord> Players = new();
+    public readonly List<(int Meeting, byte Voter, byte? Target, string? Team, string? Role)> Votes = new();
+    public readonly List<(byte Killer, byte Victim, string VictimTeam)> Kills = new();
+    public readonly List<(int Meeting, byte Target, string Team)> Ejections = new();
+    public readonly List<(byte Judge, byte Target, string Team)> Verdicts = new();
+    public int MapId;
+    public int Meetings;
+    public bool TestMode;
+
+    public int Seconds => (int)(DateTime.UtcNow - StartedAt).TotalSeconds;
+
+    public string ToJson(DateTime endedAt, string reason) => JsonSerializer.Serialize(new
+    {
+        game_id = Id,
+        mod_version = Plugin.Version,
+        map_id = MapId,
+        started_at = StartedAt,
+        ended_at = endedAt,
+        end_reason = reason,
+        meetings = Meetings,
+        players = Players.Values.Select(p => new
+        {
+            slot = p.Slot,
+            friend_code = p.FriendCode,
+            name = p.Name,
+            color = p.Color,
+            role = p.Role,
+            team = p.Team,
+            won = p.Won,
+            death = p.Death,
+            killed_by = p.KilledBy,
+            death_round = p.DeathRound,
+            lived = p.Lived,
+            first_death = p.FirstDeath,
+            tasks_done = p.TasksDone,
+            tasks_total = p.TasksTotal,
+            task_time = p.TaskTime,
+            reports = p.Reports,
+            buzzes = p.Buzzes
+        }),
+        votes = Votes.Select(v => new { meeting = v.Meeting, voter = v.Voter, target = v.Target, target_team = v.Team, target_role = v.Role }),
+        kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam }),
+        ejections = Ejections.Select(e => new { meeting = e.Meeting, target = e.Target, target_team = e.Team }),
+        verdicts = Verdicts.Select(v => new { judge = v.Judge, target = v.Target, target_team = v.Team })
+    }, new JsonSerializerOptions { WriteIndented = true });
+}
