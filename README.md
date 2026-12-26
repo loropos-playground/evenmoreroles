@@ -1,50 +1,55 @@
 # Even More Roles
 
-Mod Among Us **host-only** : seul l'hôte de la partie installe le mod, et tous les joueurs profitent des nouveaux rôles, y compris sur Epic, mobile, Switch, PlayStation et Xbox. Les joueurs PC qui installent aussi le mod auront à terme une interface plus riche.
+Mod Among Us construit fonctionnalité par fonctionnalité. L'hôte a le mod ; les autres joueurs
+peuvent l'installer pour avoir plus d'informations à l'écran, ou jouer avec le jeu normal.
 
-Basé sur [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) (EHR) de Gurge44, sous licence GPL-3.0. Instantané importé : commit `8e4ca95` du 19/12/2026. Le README d'origine est dans [docs/EHR-README.md](docs/EHR-README.md).
+## Fonctionnalités
 
-> Ce mod n'est pas affilié à Innersloth LLC.
+| Fichier | Rôle | Qui en profite |
+| --- | --- | --- |
+| `src/Features/FineSettings.cs` | Vision et vitesse par 0,1, cooldown de kill par 0,5 s, durées de réunion par 1 s, jusqu'à 8 tâches courtes (Maj : dix fois plus vite) | Tout le lobby, si l'hôte a le mod |
+| `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
+| `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
+| `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |
 
-## Ce qu'on ajoute à EHR
+Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
 
-- **Ladder** : chez l'hôte, chaque partie d'au moins 10 joueurs est envoyée à Supabase. L'envoi depuis cette ancienne base ([`Modules/Ladder/`](Modules/Ladder)) n'est plus compatible : il est refait dans le nouveau mod.
-- **Site** : classement par saison, système de points, fiches des joueurs et des rôles, favoris sans compte, dans [`site/`](site). Ajouter `?exemple` à l'adresse affiche des joueurs et des parties fictifs.
-- À venir : affichage allégé pour les joueurs sans mod, interface dédiée pour les joueurs avec mod, rôles ajustés au draft, nouveaux rôles (DeathTask, Doller…).
+| Réglage | Fichier dans `src/Features/` | Qui en profite |
+| --- | --- | --- |
+| Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
+| Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
+| Réacteurs Polus (15 à 120 s, par 0,5 s) | `PolusReactor.cs` | Tout le lobby |
+| Bouclier anti T1 et sa durée (1 à 300 s, par 1 s), pseudo cyan pendant ce temps | `FirstDeathShield.cs` | Tout le lobby |
+| Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
+| Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
+| Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
-## Installer le mod (hôte)
+## Classement
 
-1. Télécharger BepInEx 6 IL2CPP (build 735 ou plus récent, Windows x64) et le dézipper dans le dossier du jeu : Steam > Among Us > Gérer > Parcourir les fichiers locaux.
-2. Lancer le jeu une fois, puis le fermer.
-3. Copier `EHR.dll` dans `BepInEx/plugins/`.
-4. Lancer Among Us normalement depuis Steam et créer une partie.
+`src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
+`BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
+calcule les points. Tout nouveau rôle Neutral doit renvoyer le camp « neutral » dans `GameTracker.RefreshRoles`.
+
+Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
+changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script
+peut être relancé sans perdre les parties. Les codes ami restent privés, le site ne lit que des identifiants anonymes.
+
+`site/` est publié par GitHub Pages à chaque fusion dans `main`. Ajouter `?exemple` à l'adresse affiche des joueurs fictifs.
 
 ## Compiler
 
-Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download) (EHR utilise des fonctionnalités C# récentes, la cible reste .NET 6).
+SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMoreRoles.dll` dans
+`BepInEx/plugins/` du jeu. Ne pas le mettre à côté d'un autre mod comme `EHR.dll`.
 
-```bash
-dotnet build EHR.csproj -c IL2CPP
-```
+Les images de l'écran d'accueil (`assets/home/`) sont dessinées par `tools/ecran-accueil/`. Les titres utilisent la police
+Amatic SC, sous licence SIL Open Font License.
 
-Le fichier produit est `bin/IL2CPP/net6.0/EHR.dll`. Pour copier directement dans le jeu, crée un `local.props` à partir de `local.props.example` avec le chemin de ton dossier Among Us.
+## Branches
 
-## Brancher le ladder (Supabase)
+`main` contient toujours la version à jour du mod, du site et de la base. Chaque tâche part de `main` sur une branche courte,
+supprimée une fois fusionnée. L'ancien mod, basé sur Endless Host Roles, est archivé sous le tag `ancien-mod`.
 
-1. Créer un projet gratuit sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Le script peut être relancé sans risque.
-3. Dans **Project Settings > API**, copier l'URL du projet et la clé `anon`.
-4. Sur le PC de l'hôte, ouvrir le fichier de config BepInEx du mod (`BepInEx/config/com.gurge44.endlesshostroles.cfg`) et remplir la section `[Ladder]` : `SupabaseUrl` et `SupabaseAnonKey`.
+Ce mod n'est pas affilié à Among Us ni à Innersloth LLC, et son contenu n'est ni approuvé ni
+sponsorisé par Innersloth LLC. Certains éléments sont la propriété d'Innersloth LLC. © Innersloth LLC.
 
-Sans configuration, les parties restent dans `BepInEx/config/ladder/pending/` et seront envoyées dès que Supabase est configuré. Une partie renvoyée deux fois n'est comptée qu'une fois.
-
-**Points** : le mod envoie les faits de la partie et la base calcule les points (`points_detail` dans `supabase/schema.sql`). Un seul Elo par joueur, caché pendant 5 matchs de placement (départ à 300, points ×2,5), neuf divisions, et une remise au départ à chaque saison de 3 mois. Une partie est classée à partir de 10 joueurs. Les règles complètes sont sur la page « Système de points » du site : si tu changes le barème dans `schema.sql`, change-la aussi dans `site/app.js` et `site/demo.js`.
-
-Le script efface l'ancien classement (Elo sur 1000) à sa première exécution. Les codes ami restent privés : le site ne lit que des vues avec un identifiant anonyme.
-
-## Mettre le site en ligne
-
-1. Remplir [`site/config.js`](site/config.js) avec l'URL et la clé `anon` Supabase (la clé ne permet que de lire).
-2. Publier le dossier `site/` sur un hébergeur statique gratuit : Netlify (glisser-déposer le dossier), Cloudflare Pages ou Vercel. GitHub Pages marche aussi si le dépôt devient public.
-
-Sans configuration, le site affiche des données de démonstration.
+Mentions des projets dont ce mod s'inspire : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

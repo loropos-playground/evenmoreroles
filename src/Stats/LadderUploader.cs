@@ -1,0 +1,76 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace EvenMoreRoles.Stats;
+
+/// <summary>
+/// Écrit chaque partie sur le PC de l'hôte, puis envoie celles qui sont classées.
+/// Dossiers : « non-classees », « a-envoyer », « envoyees » et « refusees ».
+/// </summary>
+internal static class LadderUploader
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
+    public static void Save(GameRecord game, string reason)
+    {
+        var ranked = game.Players.Count >= LadderConfig.MinPlayers && !game.TestMode;
+        var now = DateTime.UtcNow;
+        var folder = Folder(ranked ? "a-envoyer" : "non-classees");
+        var file = Path.Combine(folder, $"{now:yyyyMMdd-HHmmss}_{game.Id}.json");
+        File.WriteAllText(file, game.ToJson(now, reason));
+        Plugin.Logger.LogInfo($"Classement : partie {(ranked ? "classée" : "non classée")} ({game.Players.Count} joueurs) enregistrée dans {file}");
+        if (ranked) _ = Task.Run(SendPending);
+    }
+
+    /// <summary>Envoie aussi les parties restées en attente, de la plus ancienne à la plus récente.</summary>
+    private static async Task SendPending()
+    {
+        if (LadderConfig.Url == "" || LadderConfig.Key == "") return;
+        await OneAtATime.WaitAsync();
+        try
+        {
+            var files = Directory.GetFiles(Folder("a-envoyer"), "*.json");
+            Array.Sort(files, StringComparer.Ordinal);
+            foreach (var file in files)
+                if (!await Send(file)) return;
+        }
+        catch (Exception e)
+        {
+            Plugin.Logger.LogWarning($"Classement : envoi impossible, nouvel essai après la prochaine partie. {e.Message}");
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
+
+    /// <returns>Faux si la base ne répond pas : les parties suivantes attendront, pour garder l'ordre.</returns>
+    private static async Task<bool> Send(string file)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{LadderConfig.Url}/rest/v1/rpc/submit_game");
+        request.Headers.Add("apikey", LadderConfig.Key);
+        request.Content = new StringContent($"{{\"payload\":{await File.ReadAllTextAsync(file)}}}", Encoding.UTF8, "application/json");
+
+        using var response = await Http.SendAsync(request);
+        var answer = await response.Content.ReadAsStringAsync();
+
+        // 400 : la base a lu la partie et la juge invalide, la renvoyer ne servirait à rien.
+        if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.BadRequest)
+        {
+            Plugin.Logger.LogWarning($"Classement : erreur {(int)response.StatusCode}, nouvel essai après la prochaine partie. {answer}");
+            return false;
+        }
+
+        File.Move(file, Path.Combine(Folder(response.IsSuccessStatusCode ? "envoyees" : "refusees"), Path.GetFileName(file)), true);
+        Plugin.Logger.LogInfo($"Classement : {Path.GetFileName(file)}, réponse {answer}");
+        return true;
+    }
+
+    private static string Folder(string name) => Directory.CreateDirectory(Path.Combine(LadderConfig.Folder, name)).FullName;
+}
