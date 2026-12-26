@@ -6,7 +6,7 @@ using UnityEngine;
 namespace EvenMoreRoles.Settings;
 
 /// <summary>
-/// Ajoute la catégorie « Even More Roles » sous les réglages du jeu, dans le menu de l'hôte
+/// Ajoute la catégorie « Even More Roles » au-dessus des réglages du jeu, dans le menu de l'hôte
 /// et dans le panneau du lobby. Les positions suivent celles du menu d'origine.
 /// </summary>
 [HarmonyPatch]
@@ -27,10 +27,9 @@ internal static class SettingsMenu
     {
         if (!IsNormalMode) return;
 
-        // On part du dernier réglage affiché, quelle que soit la liste du jeu.
-        var y = 0.713f;
-        foreach (var child in __instance.Children) y = Mathf.Min(y, child.transform.localPosition.y - 0.45f);
-        var top = y;
+        // On prend la place de la première catégorie, sous le choix de la carte, et on descend les réglages du jeu.
+        var height = 0.63f + 0.45f * GameSettings.All.Length;
+        var y = MoveDown(__instance, height);
 
         var header = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
         header.SetHeader(StringNames.GameSettings, MenuMask);
@@ -66,8 +65,26 @@ internal static class SettingsMenu
             y -= 0.45f;
         }
 
-        __instance.scrollBar.SetYBoundsMax(__instance.scrollBar.ContentYBounds.max + top - y);
+        __instance.scrollBar.SetYBoundsMax(__instance.scrollBar.ContentYBounds.max + height);
         Plugin.Logger.LogInfo($"Menu du lobby : {GameSettings.All.Length} réglages ajoutés");
+    }
+
+    /// <summary>Descend les catégories et les réglages du jeu. Renvoie la hauteur qu'avait la première catégorie.</summary>
+    private static float MoveDown(GameOptionsMenu menu, float height)
+    {
+        var top = float.MinValue;
+        for (var i = 0; i < menu.settingsContainer.childCount; i++)
+        {
+            var child = menu.settingsContainer.GetChild(i);
+            var isHeader = child.GetComponent<CategoryHeaderMasked>() != null;
+            if (!isHeader && child.GetComponent<OptionBehaviour>() == null) continue;
+            if (child == menu.MapPicker.transform) continue;
+
+            if (isHeader) top = Mathf.Max(top, child.localPosition.y);
+            child.localPosition += Vector3.down * height;
+        }
+
+        return top > float.MinValue ? top : 0.713f;
     }
 
     private static void SetUpOption(OptionBehaviour option, Setting setting, GameOptionsMenu menu)
@@ -145,8 +162,10 @@ internal static class SettingsMenu
     {
         if (!IsNormalMode) return;
 
+        // Même ordre que dans le menu : nos réglages d'abord, ceux du jeu en dessous.
         var y = 1.44f;
-        foreach (var item in __instance.settingsInfo) y = Mathf.Min(y, item.transform.localPosition.y - PaneRow);
+        var height = 1.05f + PaneRow * ((GameSettings.All.Length + 1) / 2);
+        foreach (var item in __instance.settingsInfo) item.transform.localPosition += Vector3.down * height;
 
         var header = Object.Instantiate(__instance.categoryHeaderOrigin, __instance.settingsContainer);
         header.SetHeader(StringNames.GameSettings, PaneMask);

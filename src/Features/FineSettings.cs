@@ -6,12 +6,13 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Réglages de base du jeu plus précis : vision et vitesse par 0,1, cooldown de kill par 0,5 s,
-/// durées de réunion par 1 s. Maj + clic avance dix fois plus vite.
+/// durées de réunion par 1 s, jusqu'à 8 tâches courtes. Maj + clic avance dix fois plus vite.
 /// </summary>
 [HarmonyPatch]
 internal static class FineSettings
 {
     private const int FastMultiplier = 10;
+    private const int MaxShortTasks = 8;
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.CreateSettings))]
     private static void RefineSteps()
@@ -48,6 +49,9 @@ internal static class FineSettings
             case Int32OptionNames.DiscussionTime:
             case Int32OptionNames.VotingTime:
                 setting.Increment = 1;
+                break;
+            case Int32OptionNames.NumShortTasks:
+                setting.ValidRange = new IntRange(setting.ValidRange.min, MaxShortTasks);
                 break;
         }
     }

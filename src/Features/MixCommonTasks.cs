@@ -45,6 +45,9 @@ internal static class MixCommonTasks
             Pick(longPool, longCount, picked, usedTypes);
             // S'il n'y a pas assez de tâches longues différentes, on complète avec des courtes.
             Pick(shortPool, longCount + shortCount - picked.Count, picked, usedTypes);
+            // Si la carte n'a plus de tâche différente à donner, la même peut revenir à un autre endroit, comme dans le jeu.
+            usedTypes.Clear();
+            Pick(shortPool, longCount + shortCount - picked.Count, picked, usedTypes);
             data.RpcSetTasks(picked.ToArray());
         }
 
@@ -57,6 +60,7 @@ internal static class MixCommonTasks
         foreach (var task in pool.OrderBy(_ => UnityEngine.Random.value).ToList())
         {
             if (count <= 0) return;
+            if (picked.Contains((byte)task.Index)) continue;
             if (!usedTypes.Add(task.TaskType)) continue;
             picked.Add((byte)task.Index);
             count--;
