@@ -46,7 +46,7 @@ public static class AFKDetector
 
         var waitingTime = 10f;
         if (!pc.IsAlive()) waitingTime += 5f;
-        if (pc.Is(CustomRoles.Truant) && !MeetingStates.FirstMeeting) waitingTime += Options.TruantWaitingTime.GetFloat();
+        if (pc.Is(CustomRoles.Truant) && !MeetingStates.FirstMeeting) waitingTime += 0f;
 
         PlayerData[pc.PlayerId] = new()
         {

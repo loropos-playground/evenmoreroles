@@ -1812,22 +1812,22 @@ internal static class ExtendedPlayerControl
             if (player.Is(CustomRoles.Mare))
             {
                 if (IsActive(SystemTypes.Electrical))
-                    Main.AllPlayerKillCooldown[player.PlayerId] = Options.MareKillCD.GetFloat();
+                    Main.AllPlayerKillCooldown[player.PlayerId] = 0f;
                 else
-                    Main.AllPlayerKillCooldown[player.PlayerId] = Options.MareKillCDNormally.GetFloat();
+                    Main.AllPlayerKillCooldown[player.PlayerId] = 0f;
             }
 
             if (player.Is(CustomRoles.Bloodlust)) {}
 
             if (Main.KilledDiseased.TryGetValue(player.PlayerId, out int value))
             {
-                Main.AllPlayerKillCooldown[player.PlayerId] += value * Options.DiseasedCDOpt.GetFloat();
+                Main.AllPlayerKillCooldown[player.PlayerId] += value * 0f;
                 Logger.Info($"KCD of player set to {Main.AllPlayerKillCooldown[player.PlayerId]}", "Diseased");
             }
 
             if (Main.KilledAntidote.TryGetValue(player.PlayerId, out int value1))
             {
-                float kcd = Main.AllPlayerKillCooldown[player.PlayerId] - value1 * Options.AntidoteCDOpt.GetFloat();
+                float kcd = Main.AllPlayerKillCooldown[player.PlayerId] - value1 * 0f;
                 if (kcd < 0) kcd = 0;
 
                 Main.AllPlayerKillCooldown[player.PlayerId] = kcd;
@@ -1856,7 +1856,7 @@ internal static class ExtendedPlayerControl
                 ReportDeadBodyPatch.CanReport[player.PlayerId] = true;
                 player.MarkDirtySettings();
                 RPC.PlaySoundRPC(player.PlayerId, Sounds.TaskComplete);
-            }, Options.BeartrapBlockMoveTime.GetFloat(), "Beartrap BlockMove");
+            }, 0f, "Beartrap BlockMove");
 
             if (player.AmOwner)
                 Achievements.Type.TooCold.CompleteAfterGameEnd();

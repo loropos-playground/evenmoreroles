@@ -19,7 +19,7 @@ internal static class SwitchGameModePatch
 
     public static void Postfix(GameModes gameMode)
     {
-        if (!Options.IsLoaded || !AmongUsClient.Instance.AmHost && PlayerControl.LocalPlayer != null || gameMode != GameModes.HideNSeek) return;
+        if (!Options.IsLoaded || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost && PlayerControl.LocalPlayer != null || gameMode != GameModes.HideNSeek) return;
 
         if (!Warned)
         {

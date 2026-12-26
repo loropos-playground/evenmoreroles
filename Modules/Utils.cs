@@ -361,9 +361,9 @@ public static class Utils
 
             if (targetRole == CustomRoles.SuperStar && seer.IsAlive())
             {
-                if (!Options.ImpKnowSuperStarDead.GetBool() && seer.IsImpostor()) continue;
-                if (!Options.NeutralKnowSuperStarDead.GetBool() && (seer.GetCustomRole().IsNeutral() || seer.Is(CustomRoles.Bloodlust))) continue;
-                if (!Options.CovenKnowSuperStarDead.GetBool() && seer.Is(CustomRoleTypes.Coven)) continue;
+                if (!false && seer.IsImpostor()) continue;
+                if (!false && (seer.GetCustomRole().IsNeutral() || seer.Is(CustomRoles.Bloodlust))) continue;
+                if (!false && seer.Is(CustomRoleTypes.Coven)) continue;
 
                 seer.KillFlash();
                 seer.Notify(CustomRoles.SuperStar.ColoredTextByRole(GetString("OnSuperStarDead")));
@@ -617,7 +617,7 @@ public static class Utils
             roleText = $"{GetString("Prefix.Bloodlust")} {roleText}";
         }
 
-        if (targetSubRoles.Contains(CustomRoles.Egoist) && (self || pure || seeTargetBetrayalAddons && Options.ImpEgoistVisibalToAllies.GetBool()))
+        if (targetSubRoles.Contains(CustomRoles.Egoist) && (self || pure || seeTargetBetrayalAddons && false))
         {
             roleColor = GetRoleColor(CustomRoles.Egoist);
             roleText = $"{GetString("Prefix.Egoist")} {roleText}";
@@ -906,14 +906,14 @@ public static class Utils
     {
         return pc && pc.IsCrewmate() && !pc.Is(CustomRoles.Madmate)
                && !(
-                   pc.Is(CustomRoles.Sheriff) && !Options.SheriffCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.Mayor) && !Options.MayorCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.NiceGuesser) && !Options.NGuesserCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.Snitch) && !Options.SnitchCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.Prosecutor) && !Options.JudgeCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.Marshall) && !Options.MarshallCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.Investigator) && !Options.InvestigatorCanBeMadmate.GetBool() ||
-                   pc.Is(CustomRoles.President) && !Options.PresidentCanBeMadmate.GetBool() ||
+                   pc.Is(CustomRoles.Sheriff) && !false ||
+                   pc.Is(CustomRoles.Mayor) && !false ||
+                   pc.Is(CustomRoles.NiceGuesser) && !false ||
+                   pc.Is(CustomRoles.Snitch) && !false ||
+                   pc.Is(CustomRoles.Prosecutor) && !false ||
+                   pc.Is(CustomRoles.Marshall) && !false ||
+                   pc.Is(CustomRoles.Investigator) && !false ||
+                   pc.Is(CustomRoles.President) && !false ||
                    pc.Is(CustomRoles.Swapper) ||
                    pc.Is(CustomRoles.Speedrunner) ||
                    pc.Is(CustomRoles.LazyGuy) ||
@@ -2759,7 +2759,7 @@ public static class Utils
 
                     switch (seerRole)
                     {
-                        case CustomRoles.SuperStar when Options.EveryOneKnowSuperStar.GetBool():
+                        case CustomRoles.SuperStar when false:
                             SelfMark.Append(CustomRoles.SuperStar.ColoredTextByRole("★"));
                             break;
                         case CustomRoles.Telecommunication:
@@ -2956,7 +2956,7 @@ public static class Utils
                             if (forMeeting) TargetMark.Append(false ? ColorString(Team.Coven.GetColor(), "\u25c0") : string.Empty);
                             if (forMeeting) {}
 
-                            if (target.Is(CustomRoles.SuperStar) && Options.EveryOneKnowSuperStar.GetBool())
+                            if (target.Is(CustomRoles.SuperStar) && false)
                                 TargetMark.Append(CustomRoles.SuperStar.ColoredTextByRole("★"));
 
                             TargetMark.Append(Snitch.GetWarningMark(seer, target));
@@ -3036,7 +3036,7 @@ public static class Utils
 
                             if (Options.CurrentGameMode != CustomGameMode.Standard) goto BeforeEnd;
 
-                            if (guesserIsForMeeting || forMeeting || seerRole == CustomRoles.Nemesis && !seer.IsAlive() && Options.NemesisCanKillNum.GetInt() >= 1)
+                            if (guesserIsForMeeting || forMeeting || seerRole == CustomRoles.Nemesis && !seer.IsAlive() && 0 >= 1)
                             {
                                 byte id = target.PlayerId;
                                 
@@ -3183,7 +3183,7 @@ public static class Utils
         if (seer.Is(CustomRoles.God) && false) return true;
         if (seer.Is(CustomRoles.Revenant) && false) return true;
         if (seer.IsRevealedPlayer(target) && !target.Is(CustomRoles.Trickster)) return true;
-        if (seer.Is(CustomRoles.Mimic) && !target.IsAlive() && Options.MimicCanSeeDeadRoles.GetBool()) return true;
+        if (seer.Is(CustomRoles.Mimic) && !target.IsAlive() && false) return true;
         if (!target.IsAlive() && target.Is(CustomRoles.Gravestone)) return true;
 
         var lovers = Main.LoversPlayers;
@@ -3208,10 +3208,10 @@ public static class Utils
         }
 
         if (seerImp && target.IsMadmate() && Options.ImpKnowWhosMadmate.GetBool()) return true;
-        if (seer.Is(CustomRoles.Crewpostor) && targetImp && Options.CrewpostorKnowsAllies.GetBool()) return true;
+        if (seer.Is(CustomRoles.Crewpostor) && targetImp && false) return true;
         if (seer.Is(CustomRoles.Hypocrite) && targetImp && false) return true;
         if (seerImp && target.Is(CustomRoles.Hypocrite) && false) return true;
-        if (seerImp && target.Is(CustomRoles.Crewpostor) && Options.AlliesKnowCrewpostor.GetBool()) return true;
+        if (seerImp && target.Is(CustomRoles.Crewpostor) && false) return true;
         if (target.Is(CustomRoles.Workaholic) && false) return true;
         if (target.Is(CustomRoles.Doctor) && !target.HasEvilAddon() && Options.DoctorVisibleToEveryone.GetBool()) return true;
         if (target.Is(CustomRoles.Mayor) && Mayor.MayorRevealWhenDoneTasks.GetBool() && target.GetTaskState().IsTaskFinished) return true;
@@ -3278,14 +3278,14 @@ public static class Utils
         if (Main.VisibleTasksCount && !local.IsAlive() && Options.GhostCanSeeOtherRoles.GetBool() && (!IsRevivingRoleAlive() || !Main.DiedThisRound.Contains(localId)))
             return true;
 
-        if (local.Is(CustomRoles.Mimic) && Main.VisibleTasksCount && !target.IsAlive() && Options.MimicCanSeeDeadRoles.GetBool())
+        if (local.Is(CustomRoles.Mimic) && Main.VisibleTasksCount && !target.IsAlive() && false)
             return true;
 
         var targetRole = target.GetCustomRole();
         switch (targetRole)
         {
             case CustomRoles.Crewpostor:
-                if (local.Is(CustomRoleTypes.Impostor) && Options.CrewpostorKnowsAllies.GetBool())
+                if (local.Is(CustomRoleTypes.Impostor) && false)
                     return true;
                 break;
 
@@ -3328,7 +3328,7 @@ public static class Utils
         if (targetMad && localImp && Options.ImpKnowWhosMadmate.GetBool()) return true;
         if (targetImp && localMad && Options.MadmateKnowWhosImp.GetBool()) return true;
 
-        if (targetImp && local.Is(CustomRoles.Crewpostor) && Options.AlliesKnowCrewpostor.GetBool()) return true;
+        if (targetImp && local.Is(CustomRoles.Crewpostor) && false) return true;
         if (targetImp && local.Is(CustomRoles.Hypocrite) && false) return true;
 
         if (targetImp && localImp && Options.ImpKnowAlliesRole.GetBool() && CustomTeamManager.ArentInCustomTeam(localId, targetId)) return true;
@@ -3612,10 +3612,10 @@ public static class Utils
         {
             CustomRoles.Mayor when Mayor.MayorHasPortableButton.GetBool() => (int)Math.Round(Options.AdjustedDefaultKillCooldown),
             CustomRoles.Paranoid => (int)Math.Round(Options.AdjustedDefaultKillCooldown),
-            CustomRoles.Grenadier => Options.GrenadierSkillCooldown.GetInt() + (includeDuration ? Options.GrenadierSkillDuration.GetInt() : 0),
-            CustomRoles.Lighter => Options.LighterSkillCooldown.GetInt() + (includeDuration ? Options.LighterSkillDuration.GetInt() : 0),
-            CustomRoles.SecurityGuard => Options.SecurityGuardSkillCooldown.GetInt() + (includeDuration ? Options.SecurityGuardSkillDuration.GetInt() : 0),
-            CustomRoles.Pacifist => Options.PacifistCooldown.GetInt(),
+            CustomRoles.Grenadier => 0 + (includeDuration ? 0 : 0),
+            CustomRoles.Lighter => 0 + (includeDuration ? 0 : 0),
+            CustomRoles.SecurityGuard => 0 + (includeDuration ? 0 : 0),
+            CustomRoles.Pacifist => 0,
             CustomRoles.Hacker => playerId.IsPlayerModdedClient() ? -1 : Hacker.AbilityCD.GetInt(),
             CustomRoles.Sniper => Options.DefaultShapeshiftCooldown.GetInt(),
             _ => -1
@@ -3686,7 +3686,7 @@ public static class Utils
                             {
                                 Main.AllPlayerSpeed[pc.PlayerId] = Options.PlayerSpeed.GetFloat();
                                 pc.MarkDirtySettings();
-                            }, Options.TruantWaitingTime.GetFloat() - 2f, $"Truant Waiting: {pc.GetNameWithRole()}");
+                            }, 0f - 2f, $"Truant Waiting: {pc.GetNameWithRole()}");
                         }
                     }
                     catch (Exception e) { ThrowException(e); }
@@ -3733,14 +3733,14 @@ public static class Utils
 
         LateTask.New(() => Main.ProcessShapeshifts = true, 1f, log: false);
 
-        if (Options.DiseasedCDReset.GetBool())
+        if (false)
         {
             Main.KilledDiseased.SetAllValues(0);
             Main.KilledDiseased.Keys.ToValidPlayers().Do(x => x.ResetKillCooldown());
             Main.KilledDiseased.Clear();
         }
 
-        if (Options.AntidoteCDReset.GetBool())
+        if (false)
         {
             Main.KilledAntidote.SetAllValues(0);
             Main.KilledAntidote.Keys.ToValidPlayers().Do(x => x.ResetKillCooldown());
@@ -3817,7 +3817,7 @@ public static class Utils
                     {
                         (
                             from pc in Main.EnumeratePlayerControls()
-                            where (Options.ImpKnowSuperStarDead.GetBool() || !pc.GetCustomRole().IsImpostor()) && (Options.NeutralKnowSuperStarDead.GetBool() || !pc.GetCustomRole().IsNeutral()) && (Options.CovenKnowSuperStarDead.GetBool() || !pc.Is(CustomRoleTypes.Coven))
+                            where (false || !pc.GetCustomRole().IsImpostor()) && (false || !pc.GetCustomRole().IsNeutral()) && (false || !pc.Is(CustomRoleTypes.Coven))
                             select new Message(string.Format(GetString("SuperStarDead"), target.GetRealName()), pc.PlayerId, CustomRoles.SuperStar.ColoredTextByRole(GetString("SuperStarNewsTitle")))
                         ).SendMultipleMessages();
                     }

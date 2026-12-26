@@ -351,45 +351,16 @@ public static class Options
 
     public static OptionItem ImpCanKillMadmate;
     public static OptionItem MadmateCanKillImp;
-    public static OptionItem JackalCanKillSidekick;
-    public static OptionItem SidekickCanKillJackal;
-    public static OptionItem SidekickCanKillSidekick;
 
     public static OptionItem EGCanGuessImp;
     public static OptionItem EGCanGuessAdt;
     public static OptionItem EGCanGuessTime;
-    public static OptionItem ScavengerKillCooldown;
-    public static OptionItem ScavengerKillDuration;
     public static OptionItem GGCanGuessCrew;
     public static OptionItem GGCanGuessAdt;
     public static OptionItem GGCanGuessTime;
-    public static OptionItem LuckeyProbability;
-    public static OptionItem LuckyProbability;
-    public static OptionItem VindicatorAdditionalVote;
-    public static OptionItem VindicatorHideVote;
     public static OptionItem DoctorTaskCompletedBatteryCharge;
-    public static OptionItem BeartrapBlockMoveTime;
-    public static OptionItem InnocentCanWinByImp;
     public static OptionItem BaitNotification;
     public static OptionItem DoctorVisibleToEveryone;
-    public static OptionItem LegacyNemesis;
-    public static OptionItem BodyguardProtectRadius;
-    public static OptionItem BodyguardKillsKiller;
-    public static OptionItem WitnessCD;
-    public static OptionItem WitnessTime;
-    public static OptionItem WitnessUsePet;
-    public static OptionItem DQNumOfKillsNeeded;
-    public static OptionItem ParanoidNumOfUseButton;
-    public static OptionItem ParanoidVentCooldown;
-    public static OptionItem ImpKnowSuperStarDead;
-    public static OptionItem NeutralKnowSuperStarDead;
-    public static OptionItem CovenKnowSuperStarDead;
-    public static OptionItem DemolitionistVentTime;
-    public static OptionItem DemolitionistKillerDiesOnMeetingCall;
-    public static OptionItem ExpressSpeed;
-    public static OptionItem ExpressSpeedDur;
-    public static OptionItem EveryOneKnowSuperStar;
-    public static OptionItem NemesisCanKillNum;
     public static OptionItem ReportBaitAtAllCost;
 
     public static OptionItem GuesserDoesntDieOnMisguess;
@@ -417,53 +388,13 @@ public static class Options
     public static OptionItem OverrideVisionInVents;
     public static Dictionary<Team, OptionItem> InVentVision = [];
 
-    public static OptionItem GodfatherCancelVote;
 
-    public static OptionItem GuardSpellTimes;
     public static OptionItem CapitalistSkillCooldown;
-    public static OptionItem CapitalistKillCooldown;
-    public static OptionItem GrenadierSkillCooldown;
-    public static OptionItem GrenadierSkillDuration;
-    public static OptionItem GrenadierCauseVision;
-    public static OptionItem GrenadierCanAffectNeutral;
-    public static OptionItem GrenadierSkillMaxOfUsage;
-    public static OptionItem LighterVisionNormal;
-    public static OptionItem LighterVisionOnLightsOut;
-    public static OptionItem LighterSkillCooldown;
-    public static OptionItem LighterSkillDuration;
-    public static OptionItem LighterSkillMaxOfUsage;
-    public static OptionItem SecurityGuardSkillCooldown;
-    public static OptionItem SecurityGuardSkillDuration;
-    public static OptionItem SecurityGuardSkillMaxOfUsage;
-    public static OptionItem ShapeSoulCatcherShapeshiftDuration;
-    public static OptionItem SoulCatcherShapeshiftCooldown;
-    public static OptionItem CrewpostorCanKillAllies;
-    public static OptionItem CrewpostorKnowsAllies;
-    public static OptionItem AlliesKnowCrewpostor;
-    public static OptionItem CrewpostorKillAfterTask;
-    public static OptionItem CrewpostorLungeKill;
-    public static OptionItem ObliviousBaitImmune;
-    public static OptionItem UnluckyTaskSuicideChance;
-    public static OptionItem UnluckyKillSuicideChance;
-    public static OptionItem UnluckyVentSuicideChance;
-    public static OptionItem UnluckyReportSuicideChance;
-    public static OptionItem UnluckySabotageSuicideChance;
-    public static OptionItem AsthmaticMinRedTime;
-    public static OptionItem AsthmaticMaxRedTime;
-    public static OptionItem AsthmaticMinGreenTime;
-    public static OptionItem AsthmaticMaxGreenTime;
-    public static OptionItem DiscoChangeInterval;
 
-    public static OptionItem TruantWaitingTime;
 
     // RASCAL //
-    public static OptionItem RascalAppearAsMadmate;
 
     // Mare Add-on
-    public static OptionItem MareKillCD;
-    public static OptionItem MareKillCDNormally;
-    public static OptionItem MareHasIncreasedSpeed;
-    public static OptionItem MareSpeedDuringLightsOut;
 
     //public static OptionItem AutoPlayAgain;
     public static OptionItem AutoPlayAgainCountdown;
@@ -471,27 +402,13 @@ public static class Options
     
     public static OptionItem EnterKeyToStartGame;
 
-    public static OptionItem SaboteurCD;
-    public static OptionItem SaboteurCDAfterMeetings;
-    public static OptionItem PhantomCanVent;
 
-    public static OptionItem PhantomSnatchesWin;
 
-    public static OptionItem DiseasedCDOpt;
-    public static OptionItem DiseasedCDReset;
 
-    public static OptionItem AntidoteCDOpt;
-    public static OptionItem AntidoteCDReset;
 
     public static OptionItem BaitDelayMin;
     public static OptionItem BaitDelayMax;
     public static OptionItem BaitDelayNotify;
-    public static OptionItem TorchVision;
-    public static OptionItem TorchAffectedByLights;
-    public static OptionItem PacifistCooldown;
-    public static OptionItem PacifistMaxOfUsage;
-    public static OptionItem killAttacker;
-    public static OptionItem MimicCanSeeDeadRoles;
     public static OptionItem ResetDoorsEveryTurns;
     public static OptionItem DoorsResetMode;
     public static OptionItem ChangeDecontaminationTime;
@@ -503,8 +420,6 @@ public static class Options
     public static OptionItem ExtraKillCooldownOnAirship;
     public static OptionItem ExtraKillCooldownOnFungle;
 
-    public static OptionItem NemesisShapeshiftCD;
-    public static OptionItem NemesisShapeshiftDur;
 
     public static OptionItem DisableTaskWinIfAllCrewsAreDead;
     public static OptionItem DisableTaskWinIfAllCrewsAreConverted;
@@ -588,8 +503,6 @@ public static class Options
     public static OptionItem DisableLiftWeights;
     public static OptionItem DisableCollectShells;
 
-    public static OptionItem BusyLongTasks;
-    public static OptionItem BusyShortTasks;
 
     // Disable Devices
     public static OptionItem DisableDevices;
@@ -771,7 +684,6 @@ public static class Options
     public static OptionItem KPDCamouflageMode;
 
     // Guess Restrictions //
-    public static OptionItem PhantomCanGuess;
 
     public static OptionItem PostLobbyCodeToEHRWebsite;
     public static OptionItem LobbyUpdateInterval;
@@ -857,27 +769,7 @@ public static class Options
     public static OptionItem EgoistCanBeGuessed;
     public static OptionItem EntrancedCanBeGuessed;
 
-    public static OptionItem BewilderVision;
-    public static OptionItem SunglassesVision;
-    public static OptionItem MadmateSpawnMode;
-    public static OptionItem MadmateCountMode;
-    public static OptionItem SheriffCanBeMadmate;
-    public static OptionItem MayorCanBeMadmate;
-    public static OptionItem NGuesserCanBeMadmate;
-    public static OptionItem SnitchCanBeMadmate;
-    public static OptionItem JudgeCanBeMadmate;
-    public static OptionItem MarshallCanBeMadmate;
-    public static OptionItem InvestigatorCanBeMadmate;
-    public static OptionItem PresidentCanBeMadmate;
 
-    public static OptionItem MadSnitchTasks;
-    public static OptionItem FlashSpeed;
-    public static OptionItem GiantSpeed;
-    public static OptionItem ImpEgoistVisibalToAllies;
-    public static OptionItem VotesPerKill;
-    public static OptionItem DualVotes;
-    public static OptionItem ImpCanBeLoyal;
-    public static OptionItem CrewCanBeLoyal;
     public static OptionItem MinWaitAutoStart;
     public static OptionItem MaxWaitAutoStart;
     public static OptionItem PlayerAutoStart;
@@ -3684,16 +3576,8 @@ public static class Options
     // ReSharper disable NotAccessedField.Global
 
     // Ability Use Gain With Each Task Completed
-    public static OptionItem GrenadierAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem LighterAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem SecurityGuardAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem PacifistAbilityUseGainWithEachTaskCompleted;
 
     // Ability Use Gain every 5 seconds
-    public static OptionItem GrenadierAbilityChargesWhenFinishedTasks;
-    public static OptionItem LighterAbilityChargesWhenFinishedTasks;
-    public static OptionItem SecurityGuardAbilityChargesWhenFinishedTasks;
-    public static OptionItem PacifistAbilityChargesWhenFinishedTasks;
 
     // ReSharper restore NotAccessedField.Global
 }

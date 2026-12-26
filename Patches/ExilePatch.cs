@@ -30,7 +30,7 @@ internal static class ExileControllerWrapUpPatch
 
             if (Main.EnumeratePlayerControls().Any(x => x.Is(CustomRoles.Innocent) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == exiled.PlayerId))
             {
-                if (!Options.InnocentCanWinByImp.GetBool() && role.IsImpostor())
+                if (!false && role.IsImpostor())
                     Logger.Info("The exiled player is an impostor, but the Innocent cannot win due to the settings", "Exeiled Winner Check");
                 else
                 {

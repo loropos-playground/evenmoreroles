@@ -175,8 +175,8 @@ internal static class RpcSetTasksPatch
 
         if (pc.Is(CustomRoles.Busy))
         {
-            numLongTasks += Options.BusyLongTasks.GetInt();
-            numShortTasks += Options.BusyShortTasks.GetInt();
+            numLongTasks += 0;
+            numShortTasks += 0;
         }
 
         // Mad Snitch mission coverage
@@ -184,7 +184,7 @@ internal static class RpcSetTasksPatch
         {
             hasCommonTasks = false;
             numLongTasks = 0;
-            numShortTasks = Options.MadSnitchTasks.GetInt();
+            numShortTasks = 0;
         }
 
         // GM and Lazy Guy have no tasks

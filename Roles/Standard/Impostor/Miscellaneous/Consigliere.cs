@@ -53,6 +53,7 @@ public class Consigliere : RoleBase
         RevealTarget = [];
 
         IsRitualist = Main.PlayerStates[playerId].MainRole == CustomRoles.Ritualist;
+        playerId.SetAbilityUseLimit(RevealMaxCount.GetInt());
 
         if (IsRitualist)
         {

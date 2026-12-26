@@ -58,7 +58,7 @@ public static class NameColorManager
         if (seer.Is(CustomRoleTypes.Coven) && target.Is(CustomRoleTypes.Coven)) color = Main.CovenColor;
 
         // Impostors and Madmates
-        if (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoleTypes.Impostor) && CustomTeamManager.ArentInCustomTeam(seer.PlayerId, target.PlayerId)) color = target.Is(CustomRoles.Egoist) && Options.ImpEgoistVisibalToAllies.GetBool() && seer != target ? Utils.GetRoleColorCode(CustomRoles.Egoist) : Main.ImpostorColor;
+        if (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoleTypes.Impostor) && CustomTeamManager.ArentInCustomTeam(seer.PlayerId, target.PlayerId)) color = target.Is(CustomRoles.Egoist) && false && seer != target ? Utils.GetRoleColorCode(CustomRoles.Egoist) : Main.ImpostorColor;
         if (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoles.DoubleAgent)) color = Main.ImpostorColor;
         if (seer.IsMadmate() && target.Is(CustomRoleTypes.Impostor) && Options.MadmateKnowWhosImp.GetBool()) color = Main.ImpostorColor;
         if (seer.Is(CustomRoleTypes.Impostor) && target.IsMadmate() && Options.ImpKnowWhosMadmate.GetBool()) color = Utils.GetRoleColorCode(CustomRoles.Madmate);
@@ -111,7 +111,7 @@ public static class NameColorManager
             CustomRoles.Executioner when false && false => "000000",
             CustomRoles.Lawyer when false && false => "000000",
             CustomRoles.Gangster when target.Is(CustomRoles.Madmate) => Utils.GetRoleColorCode(CustomRoles.Madmate),
-            CustomRoles.Crewpostor when target.Is(CustomRoleTypes.Impostor) && Options.CrewpostorKnowsAllies.GetBool() => Main.ImpostorColor,
+            CustomRoles.Crewpostor when target.Is(CustomRoleTypes.Impostor) && false => Main.ImpostorColor,
             CustomRoles.Hypocrite when target.Is(CustomRoleTypes.Impostor) && false => Main.ImpostorColor,
             CustomRoles.Cultist when target.Is(CustomRoles.Charmed) => Utils.GetRoleColorCode(CustomRoles.Charmed),
             CustomRoles.Siren when target.Is(CustomRoles.Entranced) => Utils.GetRoleColorCode(CustomRoles.Siren),
@@ -143,7 +143,7 @@ public static class NameColorManager
             CustomRoles.Necromancer or CustomRoles.Deathknight when seer.Is(CustomRoles.Undead) => Utils.GetRoleColorCode(targetRole),
             CustomRoles.Cultist when seer.Is(CustomRoles.Charmed) => Utils.GetRoleColorCode(CustomRoles.Cultist),
             CustomRoles.Siren when seer.Is(CustomRoles.Entranced) => Utils.GetRoleColorCode(CustomRoles.Siren),
-            CustomRoles.Crewpostor when seer.Is(CustomRoleTypes.Impostor) && Options.AlliesKnowCrewpostor.GetBool() => Utils.GetRoleColorCode(CustomRoles.Madmate),
+            CustomRoles.Crewpostor when seer.Is(CustomRoleTypes.Impostor) && false => Utils.GetRoleColorCode(CustomRoles.Madmate),
             CustomRoles.Hypocrite when seer.Is(CustomRoleTypes.Impostor) && false => Utils.GetRoleColorCode(CustomRoles.Madmate),
             _ => color
         };
@@ -175,7 +175,7 @@ public static class NameColorManager
             || Main.GodMode.Value && seer.AmOwner
             || Options.CurrentGameMode is CustomGameMode.FFA or CustomGameMode.StopAndGo
             || seer.Data.IsDead && !seer.IsAlive() && Options.GhostCanSeeOtherRoles.GetBool() && (!Utils.IsRevivingRoleAlive() || !Main.DiedThisRound.Contains(seer.PlayerId))
-            || seer.Is(CustomRoles.Mimic) && target.Data.IsDead && !target.IsAlive() && Options.MimicCanSeeDeadRoles.GetBool()
+            || seer.Is(CustomRoles.Mimic) && target.Data.IsDead && !target.IsAlive() && false
             || target.Is(CustomRoles.GM)
             || seer.Is(CustomRoles.GM)
             || seer.Is(CustomRoles.God) && false
@@ -189,7 +189,7 @@ public static class NameColorManager
             || seer.Is(CustomRoles.Madmate) && target.Is(CustomRoleTypes.Impostor) && Options.MadmateKnowWhosImp.GetBool()
             || seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoles.Madmate) && Options.ImpKnowWhosMadmate.GetBool()
             || seer.Is(CustomRoles.Madmate) && target.Is(CustomRoles.Madmate) && Options.MadmateKnowWhosMadmate.GetBool()
-            || target.Is(CustomRoles.SuperStar) && Options.EveryOneKnowSuperStar.GetBool()
+            || target.Is(CustomRoles.SuperStar) && false
             || target.Is(CustomRoles.Workaholic) && false
             || target.Is(CustomRoles.Doctor) && !target.HasEvilAddon() && Options.DoctorVisibleToEveryone.GetBool()
             || target.Is(CustomRoles.Gravestone) && Main.PlayerStates[target.Data.PlayerId].IsDead

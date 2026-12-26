@@ -18,6 +18,7 @@ namespace EHR.Modules;
 
 public static class LobbySharingAPI
 {
+    private const bool DisableLobbySharing = true;
     private const float BufferTime = 5;
     public static long LastRequestTimeStamp;
     public static string LastRoomCode = string.Empty;
@@ -25,6 +26,9 @@ public static class LobbySharingAPI
 
     private static void NotifyLobbyCreated()
     {
+        // Even More Roles : on n'envoie plus le code du lobby au site d'EHR.
+        if (DisableLobbySharing) return;
+
         int gameId = AmongUsClient.Instance.GameId;
         if (gameId == 32) return;
 
@@ -94,6 +98,9 @@ public static class LobbySharingAPI
 
     public static void NotifyLobbyStatusChanged(LobbyStatus status)
     {
+        // Even More Roles : on n'envoie plus le code du lobby au site d'EHR.
+        if (DisableLobbySharing) return;
+
         if (!Options.PostLobbyCodeToEHRWebsite.GetBool() || !AmongUsClient.Instance.AmHost) return;
 
         if (status == LobbyStatus.Closed)

@@ -250,7 +250,7 @@ internal static class CheckMurderPatch
 
             if (killer.Is(CustomRoles.Unlucky))
             {
-                if (IRandom.Instance.Next(0, 100) < Options.UnluckyKillSuicideChance.GetInt())
+                if (IRandom.Instance.Next(0, 100) < 0)
                 {
                     killer.Suicide();
                     return false;
@@ -306,9 +306,9 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (killer.Is(CustomRoles.Jackal) && target.Is(CustomRoles.Sidekick) && !Options.JackalCanKillSidekick.GetBool() ||
-            killer.Is(CustomRoles.Sidekick) && target.Is(CustomRoles.Jackal) && !Options.SidekickCanKillJackal.GetBool() ||
-            killer.Is(CustomRoles.Sidekick) && target.Is(CustomRoles.Sidekick) && !Options.SidekickCanKillSidekick.GetBool())
+        if (killer.Is(CustomRoles.Jackal) && target.Is(CustomRoles.Sidekick) && !false ||
+            killer.Is(CustomRoles.Sidekick) && target.Is(CustomRoles.Jackal) && !false ||
+            killer.Is(CustomRoles.Sidekick) && target.Is(CustomRoles.Sidekick) && !false)
         {
             Notify("JackalSidekick");
             return false;
@@ -413,7 +413,7 @@ internal static class CheckMurderPatch
 
         if (target.Is(CustomRoles.Lucky))
         {
-            if (IRandom.Instance.Next(0, 100) < Options.LuckyProbability.GetInt())
+            if (IRandom.Instance.Next(0, 100) < 0)
             {
                 killer.SetKillCooldown(15f);
                 return false;
@@ -432,7 +432,7 @@ internal static class CheckMurderPatch
             return false;
         }
 
-        if (Options.MadmateSpawnMode.GetInt() == 1 && Main.MadmateNum < CustomRoles.Madmate.GetCount() && target.CanBeMadmate())
+        if (0 == 1 && Main.MadmateNum < CustomRoles.Madmate.GetCount() && target.CanBeMadmate())
         {
             Main.MadmateNum++;
             target.RpcSetCustomRole(CustomRoles.Madmate);
@@ -557,7 +557,7 @@ internal static class MurderPlayerPatch
                 {}
 
             if (killer.Is(CustomRoles.Stealer) && killer.PlayerId != target.PlayerId)
-                killer.Notify(string.Format(GetString("StealerGetVote"), ((Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == killer.PlayerId) + 1) * Options.VotesPerKill.GetFloat()).ToString("0.0#####")));
+                killer.Notify(string.Format(GetString("StealerGetVote"), ((Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == killer.PlayerId) + 1) * 0f).ToString("0.0#####")));
 
             if (killer.Is(CustomRoles.Pickpocket) && killer.PlayerId != target.PlayerId)
                 {}
@@ -579,7 +579,7 @@ internal static class MurderPlayerPatch
                 if (killer.AmOwner && Main.PlayerStates.TryGetValue(killer.PlayerId, out var ks) && ks.GetKillCount() <= 1)
                     Achievements.Type.OhNo.CompleteAfterGameEnd();
             
-                if (target != killer && !killer.Is(CustomRoles.KillingMachine) && !killer.Is(CustomRoles.Focused) && (killer.PlayerId != target.PlayerId || target.GetRealKiller()?.GetCustomRole() is CustomRoles.Swooper or CustomRoles.Wraith || !killer.Is(CustomRoles.Oblivious) || !Options.ObliviousBaitImmune.GetBool()))
+                if (target != killer && !killer.Is(CustomRoles.KillingMachine) && !killer.Is(CustomRoles.Focused) && (killer.PlayerId != target.PlayerId || target.GetRealKiller()?.GetCustomRole() is CustomRoles.Swooper or CustomRoles.Wraith || !killer.Is(CustomRoles.Oblivious) || !false))
                 {
                     killer.RPCPlayCustomSound("Congrats");
                     target.RPCPlayCustomSound("Congrats");
@@ -930,7 +930,7 @@ internal static class ReportDeadBodyPatch
 
                 if (__instance.Is(CustomRoles.Unlucky) && (!tpc || !tpc.Is(CustomRoles.Bait)))
                 {
-                    if (IRandom.Instance.Next(0, 100) < Options.UnluckyReportSuicideChance.GetInt())
+                    if (IRandom.Instance.Next(0, 100) < 0)
                     {
                         __instance.Suicide();
                         return false;
@@ -1661,7 +1661,7 @@ internal static class FixedUpdatePatch
                 case CustomRoles.Marshall when true && target.GetTaskState().IsTaskFinished:
                     Mark.Append(CustomRoles.Marshall.ColoredTextByRole("★"));
                     break;
-                case CustomRoles.SuperStar when Options.EveryOneKnowSuperStar.GetBool():
+                case CustomRoles.SuperStar when false:
                     Mark.Append(CustomRoles.SuperStar.ColoredTextByRole("★"));
                     break;
             }
@@ -1930,7 +1930,7 @@ internal static class EnterVentPatch
 
         if (pc.Is(CustomRoles.Unlucky))
         {
-            if (IRandom.Instance.Next(0, 100) < Options.UnluckyVentSuicideChance.GetInt())
+            if (IRandom.Instance.Next(0, 100) < 0)
                 pc.Suicide();
         }
 

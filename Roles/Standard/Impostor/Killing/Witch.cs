@@ -68,6 +68,7 @@ public class Witch : RoleBase
 
         IsHM = Main.PlayerStates[playerId].MainRole == CustomRoles.HexMaster;
         if (!IsHM) playerId.SetAbilityUseLimit(MaxSpellsPerRound.GetInt());
+        NowSwitchTrigger = (SwitchTrigger)ModeSwitchAction.GetValue();
     }
 
     public override void Remove(byte playerId)

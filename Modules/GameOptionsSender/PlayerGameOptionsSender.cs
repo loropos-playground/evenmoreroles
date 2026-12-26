@@ -162,7 +162,7 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (false && (sender.player.IsImpostor() || sender.player.GetCustomRole().IsNeutral() && Options.GrenadierCanAffectNeutral.GetBool()) || false && !sender.player.GetCustomRole().IsImpostorTeam() && !sender.player.Is(CustomRoles.Madmate)))
+            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (false && (sender.player.IsImpostor() || sender.player.GetCustomRole().IsNeutral() && false) || false && !sender.player.GetCustomRole().IsImpostorTeam() && !sender.player.Is(CustomRoles.Madmate)))
                 sender.SetDirty();
         }
     }
@@ -509,17 +509,17 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                             }
                             case CustomRoles.Flash when !frozen:
                             {
-                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -Options.FlashSpeed.GetFloat() : Options.FlashSpeed.GetFloat();
+                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -0f : 0f;
                                 break;
                             }
                             case CustomRoles.Giant when !frozen:
                             {
-                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -Options.GiantSpeed.GetFloat() : Options.GiantSpeed.GetFloat();
+                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -0f : 0f;
                                 break;
                             }
-                            case CustomRoles.Mare when !frozen && Options.MareHasIncreasedSpeed.GetBool():
+                            case CustomRoles.Mare when !frozen && false:
                             {
-                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -Options.MareSpeedDuringLightsOut.GetFloat() : Options.MareSpeedDuringLightsOut.GetFloat();
+                                Main.AllPlayerSpeed[player.PlayerId] = inverted ? -0f : 0f;
                                 break;
                             }
                             case CustomRoles.Sleep when player.IsAlive() && Utils.IsActive(SystemTypes.Electrical):
@@ -533,14 +533,14 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                                 if (!Utils.IsActive(SystemTypes.Electrical))
                                 {
                                     opt.SetVision(true);
-                                    opt.SetFloat(FloatOptionNames.CrewLightMod, Options.TorchVision.GetFloat());
-                                    opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.TorchVision.GetFloat());
+                                    opt.SetFloat(FloatOptionNames.CrewLightMod, 0f);
+                                    opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
                                 }
-                                else if (!Options.TorchAffectedByLights.GetBool())
+                                else if (!false)
                                 {
                                     opt.SetVision(true);
-                                    opt.SetFloat(FloatOptionNames.CrewLightMod, Options.TorchVision.GetFloat() * 5);
-                                    opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.TorchVision.GetFloat() * 5);
+                                    opt.SetFloat(FloatOptionNames.CrewLightMod, 0f * 5);
+                                    opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f * 5);
                                 }
 
                                 break;
@@ -548,15 +548,15 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
                             case CustomRoles.Bewilder when !Utils.IsActive(SystemTypes.Electrical):
                             {
                                 opt.SetVision(false);
-                                opt.SetFloat(FloatOptionNames.CrewLightMod, Options.BewilderVision.GetFloat());
-                                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.BewilderVision.GetFloat());
+                                opt.SetFloat(FloatOptionNames.CrewLightMod, 0f);
+                                opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
                                 break;
                             }
                             case CustomRoles.Sunglasses when !Utils.IsActive(SystemTypes.Electrical):
                             {
                                 opt.SetVision(false);
-                                opt.SetFloat(FloatOptionNames.CrewLightMod, Options.SunglassesVision.GetFloat());
-                                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.SunglassesVision.GetFloat());
+                                opt.SetFloat(FloatOptionNames.CrewLightMod, 0f);
+                                opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
                                 break;
                             }
                             case CustomRoles.Reach:
@@ -678,18 +678,18 @@ public sealed class PlayerGameOptionsSender(PlayerControl player) : GameOptionsS
             if (!player.Is(CustomRoles.Focused) && Main.CachedAllPlayerControls().Exists(x => x.Is(CustomRoles.Bewilder) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == player.PlayerId && !x.Is(CustomRoles.Hangman)))
             {
                 opt.SetVision(false);
-                opt.SetFloat(FloatOptionNames.CrewLightMod, Options.BewilderVision.GetFloat());
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.BewilderVision.GetFloat());
+                opt.SetFloat(FloatOptionNames.CrewLightMod, 0f);
+                opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
             }
 
             if (false &&
                 (role.IsImpostor() ||
-                 role.IsNeutral() && Options.GrenadierCanAffectNeutral.GetBool()) ||
+                 role.IsNeutral() && false) ||
                 false && !role.IsImpostorTeam() && !player.Is(CustomRoles.Madmate))
             {
                 opt.SetVision(false);
-                opt.SetFloat(FloatOptionNames.CrewLightMod, Options.GrenadierCauseVision.GetFloat());
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, Options.GrenadierCauseVision.GetFloat());
+                opt.SetFloat(FloatOptionNames.CrewLightMod, 0f);
+                opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
             }
 
             switch (role)

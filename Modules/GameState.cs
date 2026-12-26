@@ -246,7 +246,7 @@ public class PlayerState(byte playerId)
                 SubRoles.Remove(CustomRoles.Stressed);
                 break;
             case CustomRoles.Madmate:
-                countTypes = Options.MadmateCountMode.GetInt() switch
+                countTypes = 0 switch
                 {
                     0 => CountTypes.OutOfGame,
                     1 => CountTypes.Impostor,
@@ -419,7 +419,7 @@ public class TaskState
 
                 if (addons.Contains(CustomRoles.Deadlined)) {}
                 if (addons.Contains(CustomRoles.Stressed)) {}
-                if (addons.Contains(CustomRoles.Unlucky) && alive && IRandom.Instance.Next(0, 100) < Options.UnluckyTaskSuicideChance.GetInt()) player.Suicide();
+                if (addons.Contains(CustomRoles.Unlucky) && alive && IRandom.Instance.Next(0, 100) < 0) player.Suicide();
 
                 if (GhostRolesManager.AssignedGhostRoles.TryGetValue(player.PlayerId, out (CustomRoles Role, IGhostRole Instance) ghostRole))
                 {
