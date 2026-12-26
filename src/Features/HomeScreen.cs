@@ -60,6 +60,7 @@ internal static class HomeScreen
 
     private static int _role;
     private static bool _playOpen;
+    private static bool _skipOnlineMenu;
     private static float _fade = 1f;
 
     /// <summary>
@@ -130,6 +131,7 @@ internal static class HomeScreen
         _newItems = null;
         _menu = menu;
         _playOpen = false;
+        _skipOnlineMenu = false;
         _fade = 1f;
 
         var leftPanel = GameObject.Find("LeftPanel");
@@ -164,10 +166,10 @@ internal static class HomeScreen
         _closeItem = Button("back", _main.transform, 840f, MinorText, menu.ResetScreen);
 
         _play = Group("Play");
-        _createItem = Button("create", _play.transform, 392f, HomeScreenArt.Roles[_role].Accent, () => Click(menu.createGameButton));
-        Button("join", _play.transform, 528f, MainText, Join);
+        _createItem = Button("create", _play.transform, 392f, HomeScreenArt.Roles[_role].Accent, () => OpenDirectly(() => Click(menu.createGameButton)));
+        Button("join", _play.transform, 528f, MainText, () => OpenDirectly(Join));
         Button("local", _play.transform, 632f, MainText, () => Click(menu.playLocalButton));
-        Button("modes", _play.transform, 736f, MainText, () => Click(menu.playButton));
+        Button("modes", _play.transform, 736f, MainText, OpenModes);
         _backItem = Button("back", _play.transform, 840f, MinorText, ClosePlay);
 
         _minor = Group("Minor");
@@ -217,7 +219,8 @@ internal static class HomeScreen
         if (!visible) return;
 
         var fullScreen = menu.createGameScreen.gameObject.activeInHierarchy || menu.fullScreenSprite.gameObject.activeInHierarchy;
-        var panel = PanelIsOpen(menu);
+        var returning = SkipOnlineMenu(menu, fullScreen);
+        var panel = !returning && PanelIsOpen(menu);
 
         foreach (var hidden in Vanilla) hidden.Set(true);
         _rightPanel!.Set(!panel && !fullScreen);
@@ -250,15 +253,48 @@ internal static class HomeScreen
         if (button.enabled) button.OnClick.Invoke();
     }
 
+    /// <summary>
+    /// Ouvre un écran que le jeu range dans son menu « En ligne ». Son bouton Retour mène à ce menu, que notre
+    /// liste remplace : on le saute alors (voir <see cref="SkipOnlineMenu"/>).
+    /// </summary>
+    private static void OpenDirectly(Action open)
+    {
+        _menu!.ResetScreen();
+        _skipOnlineMenu = true;
+        open();
+    }
+
+    /// <summary>Le menu « En ligne » reste accessible par ici : c'est le seul chemin vers « Trouver une partie ».</summary>
+    private static void OpenModes()
+    {
+        _skipOnlineMenu = false;
+        Click(_menu!.playButton);
+    }
+
+    /// <summary>Vrai pendant le retour vers notre liste. Le menu du jeu est fermé une fois son animation finie.</summary>
+    private static bool SkipOnlineMenu(MainMenuManager menu, bool fullScreen)
+    {
+        if (!_skipOnlineMenu || fullScreen || !menu.onlineButtons.activeSelf) return false;
+        if (menu.animating) return true;
+        if (menu.enterCodeButtons.activeSelf) return false;
+
+        menu.ResetScreen();
+        _skipOnlineMenu = false;
+        _playOpen = true;
+        return true;
+    }
+
     private static void OpenPlay()
     {
         _menu!.ResetScreen();
+        _skipOnlineMenu = false;
         _playOpen = true;
     }
 
     private static void ClosePlay()
     {
         _menu!.ResetScreen();
+        _skipOnlineMenu = false;
         _playOpen = false;
     }
 
