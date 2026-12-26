@@ -1,164 +1,278 @@
--- Ladder Among Us : schéma Supabase
--- À coller dans Supabase > SQL Editor, puis "Run".
+-- Even More Roles : base du classement (système de points, divisions et saisons).
+-- À coller dans Supabase > SQL Editor, puis « Run ». Le script peut être relancé : il garde les parties enregistrées.
+--
+-- ATTENTION : la première exécution efface l'ancien classement (tables players, games et game_players, Elo sur 1000).
 
-create table if not exists players (
-    friend_code      text primary key,
-    last_name        text not null,
-    rating           numeric not null default 1000,
-    rating_crewmate  numeric not null default 1000,
-    rating_impostor  numeric not null default 1000,
-    rating_neutral   numeric not null default 1000,
-    rating_coven     numeric not null default 1000,
-    games_played     int not null default 0,
-    wins             int not null default 0,
-    kills            int not null default 0,
-    updated_at       timestamptz not null default now()
+drop function if exists submit_game(jsonb);
+drop view if exists leaderboard;
+drop table if exists game_players, games, players cascade;
+
+-- ---------------------------------------------------------------- tables (privées)
+
+-- Le code ami sert à reconnaître un joueur. Il n'est jamais lisible depuis le site, qui ne voit que l'identifiant.
+create table if not exists ladder_players (
+    id          uuid primary key default gen_random_uuid(),
+    friend_code text not null unique,
+    last_name   text not null
 );
 
-create table if not exists games (
-    game_id      uuid primary key,
-    mod_version  text not null,
-    map_id       int not null,
-    started_at   timestamptz not null,
-    ended_at     timestamptz not null,
-    end_reason   text not null,
-    meetings     int not null default 0,
-    raw          jsonb not null,
-    created_at   timestamptz not null default now()
+create table if not exists ladder_games (
+    game_id     uuid primary key,
+    season      int not null,
+    mod_version text not null,
+    map_id      int not null,
+    started_at  timestamptz not null,
+    ended_at    timestamptz not null,
+    end_reason  text not null,
+    meetings    int not null,
+    raw         jsonb not null,
+    created_at  timestamptz not null default now()
 );
 
-create table if not exists game_players (
-    game_id       uuid references games(game_id) on delete cascade,
-    friend_code   text references players(friend_code),
+-- Une ligne par joueur et par saison : l'Elo repart à 300 et la série à zéro à chaque saison.
+create table if not exists ladder_seasons (
+    season    int not null,
+    player_id uuid not null references ladder_players(id) on delete cascade,
+    elo       int not null default 300,
+    games     int not null default 0,
+    wins      int not null default 0,
+    streak    int not null default 0,   -- 3 = trois victoires de suite, -2 = deux défaites de suite
+    primary key (season, player_id)
+);
+
+-- Un « invité » (joueur sans code ami) a une ligne sans player_id ni points.
+create table if not exists ladder_results (
+    game_id       uuid not null references ladder_games(game_id) on delete cascade,
+    slot          int not null,         -- numéro du joueur dans la partie
+    player_id     uuid references ladder_players(id) on delete cascade,
+    season        int not null,
     name          text not null,
+    color         text,
     role          text not null,
+    team          text not null check (team in ('crewmate', 'impostor', 'neutral')),
     add_ons       text[] not null default '{}',
-    team          text not null check (team in ('crewmate', 'impostor', 'neutral', 'coven')),
     won           boolean not null,
-    survived      boolean not null,
+    death         text check (death in ('kill', 'vote', 'judge', 'left', 'other')),   -- null = vivant
+    killed_by     int,                  -- slot du tueur
+    death_round   int,
+    lived         int not null,         -- secondes
+    first_death   boolean not null default false,
     kills         int not null default 0,
     tasks_done    int not null default 0,
     tasks_total   int not null default 0,
-    ejected       boolean not null default false,
-    disconnected  boolean not null default false,
-    death_reason  text,
-    killed_by     text,
-    rating_before numeric not null,
-    rating_after  numeric not null,
-    primary key (game_id, friend_code)
+    task_time     int,
+    votes         int not null default 0,
+    good_votes    int not null default 0,
+    skips         int not null default 0,
+    verdicts      int not null default 0,
+    verdicts_ok   int not null default 0,
+    sheriff_kills int not null default 0,
+    sheriff_ok    int not null default 0,
+    reports       int not null default 0,
+    buzzes        int not null default 0,
+    points        int,
+    detail        jsonb,                -- [["win", 20], ["tasks_all", 10], …]
+    streak_factor numeric,
+    placement     boolean,
+    elo_before    int,
+    elo_after     int,
+    primary key (game_id, slot),
+    unique (game_id, player_id)
 );
+create index if not exists ladder_results_player on ladder_results (player_id, season);
 
--- Classement public, lisible par la page web du ladder.
-create or replace view leaderboard as
-select friend_code, last_name, round(rating) as rating,
-       round(rating_crewmate) as rating_crewmate,
-       round(rating_impostor) as rating_impostor,
-       round(rating_neutral) as rating_neutral,
-       round(rating_coven) as rating_coven,
-       games_played, wins,
-       case when games_played > 0 then round(100.0 * wins / games_played, 1) else 0 end as win_rate,
-       kills
-from players
-where games_played > 0
-order by rating desc;
+-- ---------------------------------------------------------------- saisons
 
--- Sécurité : personne n'écrit directement dans les tables, tout passe par submit_game.
-alter table players enable row level security;
-alter table games enable row level security;
-alter table game_players enable row level security;
-drop policy if exists "lecture publique players" on players;
-create policy "lecture publique players" on players for select using (true);
-drop policy if exists "lecture publique games" on games;
-create policy "lecture publique games" on games for select using (true);
-drop policy if exists "lecture publique game_players" on game_players;
-create policy "lecture publique game_players" on game_players for select using (true);
+-- La saison 1 commence le 26/12/2026 à minuit (heure de Paris). Chaque saison dure 3 mois.
+create or replace function season_start(n int) returns timestamptz
+language sql stable set search_path = public as $$
+    select (timestamp '2026-12-26' + make_interval(months => 3 * (n - 1))) at time zone 'Europe/Paris'
+$$;
 
--- Reçoit une partie envoyée par le mod et met à jour les Elo.
--- Elo par équipe : chaque joueur est comparé à la moyenne de ses adversaires.
-create or replace function submit_game(payload jsonb)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
+create or replace function season_of(t timestamptz) returns int
+language sql stable set search_path = public as $$
+    select coalesce(max(n), 1) from generate_series(1, 400) n where season_start(n) <= t
+$$;
+
+-- ---------------------------------------------------------------- barème
+
+-- Détail des points d'un joueur, avant les multiplicateurs. `r` contient les faits de la partie.
+create or replace function points_detail(r ladder_results, jester_vote boolean, ejections int) returns jsonb
+language sql immutable set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(k, p) order by i), '[]') from (values
+        (1, case when r.won then 'win' else 'loss' end,
+            case when r.team = 'neutral' then case when r.won then 40 else -10 end
+                 else case when r.won then 20 else -20 end end),
+        -- Quitter la partie : défaite complète, sans aucune action comptée.
+        (2, 'votes',       case when r.team = 'crewmate' and r.death is distinct from 'left' then least(6, 2 * r.good_votes) end),
+        (3, 'jester',      case when r.team = 'crewmate' and r.death is distinct from 'left' and jester_vote then -5 end),
+        (4, 'ejections',   case when r.team = 'impostor' and r.death is distinct from 'left' then 3 * ejections end),
+        (5, 'kills',       case when r.team = 'impostor' and r.death is distinct from 'left' then least(8, 2 * r.kills) end),
+        (6, 'judge_ok',    case when r.death is distinct from 'left' then 3 * r.verdicts_ok end),
+        (7, 'judge_bad',   case when r.death is distinct from 'left' then -3 * (r.verdicts - r.verdicts_ok) end),
+        (8, 'sheriff_ok',  case when r.death is distinct from 'left' then 4 * r.sheriff_ok end),
+        (9, 'sheriff_bad', case when r.death is distinct from 'left' then -4 * (r.sheriff_kills - r.sheriff_ok) end),
+        (10, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+                                 and r.tasks_done >= r.tasks_total then 10 end),
+        (11, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+                                 and r.tasks_done < r.tasks_total and 2 * r.tasks_done >= r.tasks_total then 5 end),
+        (12, 'alive',      case when r.death is null then 3 end)
+    ) v(i, k, p) where p <> 0
+$$;
+
+-- Victoires : ×1, ×1,1, puis ×1,2. Défaites : ×1, puis +0,1 par défaite, jusqu'à ×1,5.
+create or replace function streak_factor(streak int) returns numeric
+language sql immutable set search_path = public as $$
+    select 1 + 0.1 * case when streak > 0 then least(2, streak - 1) else least(5, -streak - 1) end
+$$;
+
+-- ---------------------------------------------------------------- réception d'une partie
+
+-- Le mod envoie les faits bruts, les points sont calculés ici.
+-- Réponses : « ok », « already_received » (renvoi après une coupure) ou « unranked » (moins de 10 joueurs).
+create or replace function submit_game(payload jsonb) returns text
+language plpgsql security definer set search_path = public as $$
 declare
-    k constant numeric := 32;
-    p jsonb;
-    v_team text;
-    v_rating numeric;
-    v_opp numeric;
-    v_expected numeric;
-    v_score numeric;
-    v_new numeric;
+    v_game   uuid := (payload->>'game_id')::uuid;
+    v_start  timestamptz := (payload->>'started_at')::timestamptz;
+    v_end    timestamptz := (payload->>'ended_at')::timestamptz;
+    v_season int;
+    r        ladder_results;
+    v_state  ladder_seasons;
+    v_sum    int;
+    v_streak int;
 begin
-    -- Partie déjà reçue : on ignore (renvoi après coupure réseau).
-    if exists (select 1 from games where game_id = (payload->>'game_id')::uuid) then
-        return;
-    end if;
+    -- Une partie à la fois : les Elo dépendent de l'ordre.
+    perform pg_advisory_xact_lock(hashtext('submit_game'));
 
-    -- Partie trop courte ou trop peu de joueurs : non classée.
-    if jsonb_array_length(payload->'players') < 4 then
-        return;
+    if v_game is null or v_start is null or v_end is null or v_end < v_start or v_end > now() + interval '1 day' then
+        raise exception 'partie invalide';
     end if;
+    if exists (select 1 from ladder_games where game_id = v_game) then return 'already_received'; end if;
+    if jsonb_array_length(payload->'players') < 10 then return 'unranked'; end if;
 
-    insert into games (game_id, mod_version, map_id, started_at, ended_at, end_reason, meetings, raw)
-    values ((payload->>'game_id')::uuid, payload->>'mod_version', (payload->>'map_id')::int,
-            (payload->>'started_at')::timestamptz, (payload->>'ended_at')::timestamptz,
+    v_season := season_of(v_end);
+    insert into ladder_games (game_id, season, mod_version, map_id, started_at, ended_at, end_reason, meetings, raw)
+    values (v_game, v_season, payload->>'mod_version', (payload->>'map_id')::int, v_start, v_end,
             payload->>'end_reason', coalesce((payload->>'meetings')::int, 0), payload);
 
-    -- Crée les joueurs inconnus.
-    insert into players (friend_code, last_name)
-    select x->>'friend_code', x->>'name'
-    from jsonb_array_elements(payload->'players') x
+    insert into ladder_players (friend_code, last_name)
+    select x->>'friend_code', x->>'name' from jsonb_array_elements(payload->'players') x
     where coalesce(x->>'friend_code', '') <> ''
     on conflict (friend_code) do update set last_name = excluded.last_name;
 
-    -- Note de départ de chaque joueur, figée avant les mises à jour.
-    drop table if exists tmp_ratings;
-    create temp table tmp_ratings on commit drop as
-    select x->>'friend_code' as friend_code, x->>'team' as team, pl.rating
-    from jsonb_array_elements(payload->'players') x
-    join players pl on pl.friend_code = x->>'friend_code';
+    -- Les faits, joueur par joueur.
+    insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
+        death_round, lived, first_death, kills, tasks_done, tasks_total, task_time, votes, good_votes, skips,
+        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes)
+    select v_game, p.slot, pl.id, v_season, p.name, p.color, p.role, p.team, coalesce(p.add_ons, '{}'),
+        p.won and p.death is distinct from 'left', p.death, p.killed_by, p.death_round,
+        coalesce(p.lived, extract(epoch from v_end - v_start)::int), coalesce(p.first_death, false),
+        k.kills, coalesce(p.tasks_done, 0), coalesce(p.tasks_total, 0), p.task_time,
+        vo.votes, vo.good, vo.skips, ve.total, ve.ok,
+        case when lower(p.role) = 'sheriff' then k.kills else 0 end,
+        case when lower(p.role) = 'sheriff' then k.guilty else 0 end,
+        coalesce(p.reports, 0), coalesce(p.buzzes, 0)
+    from jsonb_to_recordset(payload->'players') p(slot int, friend_code text, name text, color text, role text, team text,
+        add_ons text[], won boolean, death text, killed_by int, death_round int, lived int, first_death boolean,
+        tasks_done int, tasks_total int, task_time int, reports int, buzzes int)
+    left join ladder_players pl on pl.friend_code = p.friend_code
+    cross join lateral (
+        select count(*)::int as kills, (count(*) filter (where victim_team <> 'crewmate'))::int as guilty
+        from jsonb_to_recordset(payload->'kills') x(killer int, victim int, victim_team text)
+        where killer = p.slot and victim <> killer) k
+    cross join lateral (
+        -- Un seul vote par meeting. Voter le Jester n'est jamais un bon vote.
+        select (count(*) filter (where target is not null))::int as votes,
+               (count(*) filter (where target is null))::int as skips,
+               (count(*) filter (where target_team in ('impostor', 'neutral') and lower(target_role) <> 'jester'))::int as good
+        from (select distinct on (meeting) * from jsonb_to_recordset(payload->'votes')
+              x(meeting int, voter int, target int, target_team text, target_role text) where voter = p.slot) x) vo
+    cross join lateral (
+        select count(*)::int as total, (count(*) filter (where target_team <> 'crewmate'))::int as ok
+        from jsonb_to_recordset(payload->'verdicts') x(judge int, target int, target_team text) where judge = p.slot) ve;
 
-    for p in select * from jsonb_array_elements(payload->'players')
-    loop
-        continue when coalesce(p->>'friend_code', '') = '';
+    -- Les points. Les invités n'en ont pas.
+    for r in select * from ladder_results where game_id = v_game and player_id is not null order by slot loop
+        insert into ladder_seasons (season, player_id) values (v_season, r.player_id) on conflict do nothing;
+        select * into v_state from ladder_seasons where season = v_season and player_id = r.player_id;
 
-        v_team := p->>'team';
-        select rating into v_rating from tmp_ratings where friend_code = p->>'friend_code';
-        select coalesce(avg(rating), 1000) into v_opp from tmp_ratings
-            where team <> v_team or (v_team = 'neutral' and friend_code <> p->>'friend_code');
+        r.detail := points_detail(r,
+            exists (select 1 from jsonb_to_recordset(payload->'votes') x(voter int, target_role text)
+                    where voter = r.slot and lower(target_role) = 'jester'),
+            (select count(distinct e.meeting)::int
+             from jsonb_to_recordset(payload->'ejections') e(meeting int, target int, target_team text)
+             join jsonb_to_recordset(payload->'votes') v(meeting int, voter int, target int)
+               on v.meeting = e.meeting and v.target = e.target
+             where v.voter = r.slot and e.target_team = 'crewmate'));
 
-        v_expected := 1 / (1 + power(10, (v_opp - v_rating) / 400));
-        v_score := case when (p->>'won')::boolean then 1 else 0 end;
-        v_new := v_rating + k * (v_score - v_expected);
+        select sum((d->>1)::int) into v_sum from jsonb_array_elements(r.detail) d;
+        v_sum := case when r.won then greatest(1, v_sum) else least(-1, v_sum) end;
+        v_streak := case when r.won then greatest(v_state.streak, 0) + 1 else least(v_state.streak, 0) - 1 end;
 
-        update players set
-            rating = v_new,
-            rating_crewmate = rating_crewmate + case when v_team = 'crewmate' then k * (v_score - v_expected) else 0 end,
-            rating_impostor = rating_impostor + case when v_team = 'impostor' then k * (v_score - v_expected) else 0 end,
-            rating_neutral  = rating_neutral  + case when v_team = 'neutral'  then k * (v_score - v_expected) else 0 end,
-            rating_coven    = rating_coven    + case when v_team = 'coven'    then k * (v_score - v_expected) else 0 end,
-            games_played = games_played + 1,
-            wins = wins + v_score::int,
-            kills = kills + coalesce((p->>'kills')::int, 0),
-            updated_at = now()
-        where friend_code = p->>'friend_code';
+        r.placement := v_state.games < 5;
+        r.streak_factor := streak_factor(v_streak);
+        r.points := round(v_sum * r.streak_factor * case when r.placement then 2.5 else 1 end);
+        r.elo_before := v_state.elo;
+        r.elo_after := greatest(0, v_state.elo + r.points);
 
-        insert into game_players (game_id, friend_code, name, role, add_ons, team, won, survived, kills,
-                                  tasks_done, tasks_total, ejected, disconnected, death_reason, killed_by,
-                                  rating_before, rating_after)
-        values ((payload->>'game_id')::uuid, p->>'friend_code', p->>'name', p->>'role',
-                coalesce(array(select jsonb_array_elements_text(p->'add_ons')), '{}'), v_team,
-                (p->>'won')::boolean, (p->>'survived')::boolean, coalesce((p->>'kills')::int, 0),
-                coalesce((p->>'tasks_done')::int, 0), coalesce((p->>'tasks_total')::int, 0),
-                coalesce(p->>'death_reason', '') = 'Vote', coalesce((p->>'disconnected')::boolean, false),
-                p->>'death_reason', p->>'killed_by', v_rating, v_new);
+        update ladder_results set detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
+            points = r.points, elo_before = r.elo_before, elo_after = r.elo_after
+        where game_id = v_game and slot = r.slot;
+        update ladder_seasons set elo = r.elo_after, games = games + 1, wins = wins + r.won::int, streak = v_streak
+        where season = v_season and player_id = r.player_id;
     end loop;
+
+    return 'ok';
 end;
 $$;
 
+-- ---------------------------------------------------------------- lecture par le site
+
+drop view if exists season_info, leaderboard, season_history, match_results;
+
+create view season_info as
+select s.n as season, season_start(s.n) as starts_at, season_start(s.n + 1) as ends_at
+from (select season_of(now()) as n) s;
+
+-- Tous les joueurs, avec leur saison en cours. L'Elo reste caché (null) pendant le placement.
+create view leaderboard as
+select p.id, p.last_name, coalesce(s.games, 0) as games, coalesce(s.wins, 0) as wins, coalesce(s.streak, 0) as streak,
+       case when s.games >= 5 then s.elo end as elo
+from ladder_players p
+left join ladder_seasons s on s.player_id = p.id and s.season = season_of(now());
+
+-- Elo final de chaque saison terminée, pour les joueurs qui ont fini leur placement.
+create view season_history as
+select player_id, season, elo, games, wins from ladder_seasons
+where season < season_of(now()) and games >= 5;
+
+-- Une ligne par joueur et par partie. Les points sont cachés tant que le placement de la saison n'est pas fini.
+create view match_results as
+select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch from g.ended_at - g.started_at)::int as length,
+       r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
+       r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
+       r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
+       r.placement,
+       case when s.games >= 5 then r.points end as points,
+       case when s.games >= 5 then r.detail end as detail,
+       case when s.games >= 5 then r.streak_factor end as streak_factor,
+       case when s.games >= 5 then r.elo_before end as elo_before,
+       case when s.games >= 5 then r.elo_after end as elo_after
+from ladder_results r
+join ladder_games g using (game_id)
+join ladder_seasons s on s.season = r.season and s.player_id = r.player_id
+left join ladder_results k on k.game_id = r.game_id and k.slot = r.killed_by;
+
+-- ---------------------------------------------------------------- sécurité
+
+-- Le site et le mod utilisent la clé publique (rôle anon) : elle lit les vues et envoie une partie, rien d'autre.
+alter table ladder_players enable row level security;
+alter table ladder_games   enable row level security;
+alter table ladder_seasons enable row level security;
+alter table ladder_results enable row level security;
+revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results from anon, authenticated;
+revoke all on season_info, leaderboard, season_history, match_results from anon, authenticated;
+grant select on season_info, leaderboard, season_history, match_results to anon, authenticated;
+revoke all on function submit_game(jsonb), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
 grant execute on function submit_game(jsonb) to anon;
-grant select on leaderboard to anon;
--- Lecture seule pour le site (fiche joueur, historique). Les écritures restent interdites.
-grant select on players, games, game_players to anon;

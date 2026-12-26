@@ -8,8 +8,8 @@ Basé sur [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) (EHR
 
 ## Ce qu'on ajoute à EHR
 
-- **Ladder** : chez l'hôte, chaque partie en mode Standard d'au moins 4 joueurs est enregistrée (rôle, add-ons, camp, victoire, kills, tâches, cause de mort) puis envoyée à Supabase. Code : [`Modules/Ladder/`](Modules/Ladder).
-- **Site** : classement (global et par camp), fiches des joueurs et des rôles, favoris sans compte, dans [`site/`](site). Ajouter `?exemple` à l'adresse affiche des joueurs et des parties fictifs.
+- **Ladder** : chez l'hôte, chaque partie d'au moins 10 joueurs est envoyée à Supabase. L'envoi depuis cette ancienne base ([`Modules/Ladder/`](Modules/Ladder)) n'est plus compatible : il est refait dans le nouveau mod.
+- **Site** : classement par saison, système de points, fiches des joueurs et des rôles, favoris sans compte, dans [`site/`](site). Ajouter `?exemple` à l'adresse affiche des joueurs et des parties fictifs.
 - À venir : affichage allégé pour les joueurs sans mod, interface dédiée pour les joueurs avec mod, rôles ajustés au draft, nouveaux rôles (DeathTask, Doller…).
 
 ## Installer le mod (hôte)
@@ -38,7 +38,9 @@ Le fichier produit est `bin/IL2CPP/net6.0/EHR.dll`. Pour copier directement dans
 
 Sans configuration, les parties restent dans `BepInEx/config/ladder/pending/` et seront envoyées dès que Supabase est configuré. Une partie renvoyée deux fois n'est comptée qu'une fois.
 
-**Elo** : chaque joueur part à 1000. Après une partie, il gagne ou perd jusqu'à 32 points selon le résultat et le niveau moyen de ses adversaires. Il y a un Elo global et un Elo par camp (Crewmate, Impostor, Neutral, Coven).
+**Points** : le mod envoie les faits de la partie et la base calcule les points (`points_detail` dans `supabase/schema.sql`). Un seul Elo par joueur, caché pendant 5 matchs de placement (départ à 300, points ×2,5), neuf divisions, et une remise au départ à chaque saison de 3 mois. Une partie est classée à partir de 10 joueurs. Les règles complètes sont sur la page « Système de points » du site : si tu changes le barème dans `schema.sql`, change-la aussi dans `site/app.js` et `site/demo.js`.
+
+Le script efface l'ancien classement (Elo sur 1000) à sa première exécution. Les codes ami restent privés : le site ne lit que des vues avec un identifiant anonyme.
 
 ## Mettre le site en ligne
 
