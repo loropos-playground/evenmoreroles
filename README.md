@@ -24,6 +24,13 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
+## Classement
+
+`src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
+`BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
+calcule les points. Le barème est dans `supabase/schema.sql`, sur la branche `main`. Tout nouveau rôle Neutral doit
+renvoyer le camp « neutral » dans `GameTracker.RefreshRoles`.
+
 ## Compiler
 
 SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMoreRoles.dll` dans

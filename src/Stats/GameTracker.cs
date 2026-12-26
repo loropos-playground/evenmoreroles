@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EvenMoreRoles.Settings;
+using HarmonyLib;
+using InnerNet;
+
+namespace EvenMoreRoles.Stats;
+
+/// <summary>
+/// Note chez l'hôte ce qui se passe pendant la partie : votes, kills, éjections, verdicts, tâches.
+/// L'hôte reçoit ces informations pour tout le lobby, donc les joueurs sans mod comptent aussi.
+/// </summary>
+[HarmonyPatch]
+internal static class GameTracker
+{
+    private const byte SkipVote = 253;
+
+    // Dans l'ordre des couleurs du jeu. Le site utilise les mêmes noms.
+    private static readonly string[] Colors =
+    {
+        "Rouge", "Bleu", "Vert", "Rose", "Orange", "Jaune", "Noir", "Blanc", "Violet", "Marron", "Cyan", "Citron vert",
+        "Bordeaux", "Rose pâle", "Banane", "Gris", "Beige", "Corail"
+    };
+
+    private static readonly List<(byte Judge, byte Target)> Overrules = new();
+    private static GameRecord? _game;
+    private static bool _judgeEjection;
+
+    // ---------------------------------------------------------------- début et fin
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
+    private static void ForgetLastGame() => _game = null;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
+    private static void OnIntroEnded() => Safely(() =>
+    {
+        if (_game != null || !LadderConfig.Enabled || !GameState.AmHost || !GameState.InGame) return;
+        if (TutorialManager.InstanceExists || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
+
+        var game = new GameRecord { MapId = GameOptionsManager.Instance.CurrentGameOptions.MapId };
+        foreach (var data in GameData.Instance.AllPlayers)
+        {
+            if (data == null || data.Disconnected) continue;
+            var color = data.DefaultOutfit.ColorId;
+            game.Players[data.PlayerId] = new PlayerRecord
+            {
+                Slot = data.PlayerId,
+                FriendCode = data.FriendCode ?? "",
+                Name = data.PlayerName ?? "",
+                Color = color >= 0 && color < Colors.Length ? Colors[color] : ""
+            };
+        }
+
+        Overrules.Clear();
+        _judgeEjection = false;
+        _game = game;
+        RefreshRoles();
+    });
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
+    private static void OnGameEnd(GameOverReason endReason) => Safely(() =>
+    {
+        if (_game == null) return;
+        var game = _game;
+        RefreshRoles();
+        _game = null;
+
+        foreach (var player in game.Players.Values)
+        {
+            var data = GameData.Instance.GetPlayerById(player.Slot);
+            if (data == null || data.Disconnected)
+            {
+                player.Death = "left";
+                continue;
+            }
+
+            player.Won = data.Role != null && data.Role.DidWin(endReason);
+            // Les tâches d'un imposteur sont fausses : elles ne comptent pas.
+            if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = CountTasks(data);
+        }
+
+        game.TestMode |= GameSettings.TestMode.Enabled;
+        LadderUploader.Save(game, endReason.ToString());
+    });
+
+    // ---------------------------------------------------------------- réunions
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
+    private static void OnMeetingCalled(PlayerControl __instance, NetworkedPlayerInfo target) => Safely(() =>
+    {
+        if (_game == null) return;
+        _game.Meetings++;
+        Overrules.Clear();
+        RefreshRoles();
+        if (!_game.Players.TryGetValue(__instance.PlayerId, out var caller)) return;
+        if (target == null) caller.Buzzes++;
+        else caller.Reports++;
+    });
+
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote), typeof(PlayerId), typeof(PlayerId))]
+    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId)
+    {
+        var voter = srcPlayerId.Value;
+        var suspect = suspectPlayerId.Value;
+        Safely(() =>
+        {
+            if (_game == null || _game.Votes.Any(v => v.Meeting == _game.Meetings && v.Voter == voter)) return;
+            if (_game.Players.TryGetValue(suspect, out var target))
+                _game.Votes.Add((_game.Meetings, voter, suspect, target.Team, target.Role));
+            else if (suspect == SkipVote)
+                _game.Votes.Add((_game.Meetings, voter, null, null, null));
+        });
+    }
+
+    // Le vote est rendu au joueur, par exemple si sa cible quitte la partie.
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.ClearVote))]
+    private static void OnVoteCleared(PlayerId voterIdToClear)
+    {
+        var voter = voterIdToClear.Value;
+        Safely(() => _game?.Votes.RemoveAll(v => v.Meeting == _game.Meetings && v.Voter == voter));
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.AddOrUpdateJudgeOverrule))]
+    private static void OnVerdict(PlayerId judgePlayerId, PlayerId targetPlayerId)
+    {
+        var judge = judgePlayerId.Value;
+        var target = targetPlayerId.Value;
+        Safely(() =>
+        {
+            Overrules.RemoveAll(o => o.Judge == judge);
+            Overrules.Add((judge, target));
+        });
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ExileController), nameof(ExileController.BeginForGameplay))]
+    private static void OnEjection(NetworkedPlayerInfo player, bool wasOverruled) => Safely(() =>
+    {
+        _judgeEjection = wasOverruled;
+        if (_game == null || player == null || !_game.Players.TryGetValue(player.PlayerId, out var ejected)) return;
+
+        if (!wasOverruled)
+        {
+            _game.Ejections.Add((_game.Meetings, ejected.Slot, ejected.Team));
+            return;
+        }
+
+        // Verdict juste : la cible est éjectée. Verdict faux : c'est le Judge.
+        var index = Overrules.FindIndex(o => o.Target == ejected.Slot || o.Judge == ejected.Slot);
+        if (index < 0)
+        {
+            Plugin.Logger.LogWarning("Classement : verdict sans Judge connu, il ne sera pas compté.");
+            return;
+        }
+
+        var (judge, target) = Overrules[index];
+        if (_game.Players.TryGetValue(target, out var judged)) _game.Verdicts.Add((judge, target, judged.Team));
+    });
+
+    // ---------------------------------------------------------------- morts et tâches
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
+    private static void OnMurder(PlayerControl __instance, PlayerControl target, MurderResultFlags resultFlags) => Safely(() =>
+    {
+        if (_game == null || target == null || target.Data == null || target.Data.IsDead) return;
+        if ((resultFlags & MurderResultFlags.Succeeded) == 0) return;
+        RefreshRoles(); // Avant que le jeu ne remplace le rôle de la victime par « fantôme ».
+        if (!_game.Players.TryGetValue(target.PlayerId, out var victim)) return;
+        victim.KilledBy = __instance.PlayerId;
+        _game.Kills.Add((__instance.PlayerId, target.PlayerId, victim.Team));
+    });
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
+    private static void OnDeath(PlayerControl __instance, DeathReason reason) => Safely(() =>
+    {
+        if (_game == null || reason == DeathReason.Disconnect) return;
+        if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Death != null) return;
+
+        var ejected = reason == DeathReason.Exile;
+        player.Death = !ejected ? "kill" : _judgeEjection ? "judge" : "vote";
+        // Une éjection appartient au tour qui vient de finir.
+        player.DeathRound = ejected ? Math.Max(1, _game.Meetings) : _game.Meetings + 1;
+        player.Lived = _game.Seconds;
+        player.FirstDeath = _game.Players.Values.All(p => p == player || p.Death == null);
+    });
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CompleteTask))]
+    private static void OnTask(PlayerControl __instance) => Safely(() =>
+    {
+        if (_game == null || __instance.Data == null) return;
+        if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Team != "crewmate") return;
+        var (done, total) = CountTasks(__instance.Data);
+        if (total > 0 && done >= total) player.TaskTime ??= _game.Seconds;
+    });
+
+    // ---------------------------------------------------------------- outils
+
+    /// <summary>Garde le dernier rôle connu de chaque joueur vivant.</summary>
+    private static void RefreshRoles()
+    {
+        if (_game == null) return;
+        foreach (var player in _game.Players.Values)
+        {
+            var data = GameData.Instance.GetPlayerById(player.Slot);
+            if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
+            player.Role = data.Role.Role.ToString();
+            // Les rôles Neutral n'existent pas encore dans le mod : ils devront renvoyer « neutral » ici.
+            player.Team = data.Role.IsImpostor ? "impostor" : "crewmate";
+        }
+    }
+
+    private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)
+    {
+        int done = 0, total = 0;
+        if (data.Tasks == null) return (done, total);
+        foreach (var task in data.Tasks)
+        {
+            total++;
+            if (task.Complete) done++;
+        }
+
+        return (done, total);
+    }
+
+    /// <summary>Une erreur dans les stats ne doit jamais gêner la partie.</summary>
+    private static void Safely(Action action)
+    {
+        try { action(); }
+        catch (Exception e) { Plugin.Logger.LogError($"Classement : {e}"); }
+    }
+}

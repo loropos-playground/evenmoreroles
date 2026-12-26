@@ -20,6 +20,7 @@ public sealed class Plugin : BasePlugin
     {
         Logger = Log;
         Settings.GameSettings.Bind(Config);
+        Stats.LadderConfig.Bind(Config);
 
         // Une classe à la fois : si l'une échoue, le reste du mod fonctionne et le journal dit laquelle.
         var harmony = new Harmony(Id);
