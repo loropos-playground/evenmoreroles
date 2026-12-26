@@ -1087,6 +1087,9 @@ public static class Options
             .Where(x => x != null)
             .GroupBy(x => x.Type)
             .ToDictionary(x => x.Key, x => x.Select(y => Enum.Parse<CustomRoles>(y.GetType().Name, true)).ToList());
+
+        // Even More Roles : certaines catégories n'ont plus aucun add-on, on garde une entrée vide pour chacune.
+        foreach (AddonTypes type in Enum.GetValues<AddonTypes>()) GroupedAddons.TryAdd(type, []);
     }
 
     //private static string PathUserData;
