@@ -20,7 +20,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
 | Réacteurs Polus (15 à 120 s, par 0,5 s) | `PolusReactor.cs` | Tout le lobby |
 | Bouclier anti T1 et sa durée (1 à 300 s, par 1 s), pseudo cyan pendant ce temps | `FirstDeathShield.cs` | Tout le lobby |
-| Communes en non communes | `MixCommonTasks.cs` | Tout le lobby |
+| Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 

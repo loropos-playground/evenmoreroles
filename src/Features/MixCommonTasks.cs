@@ -7,8 +7,9 @@ using HarmonyLib;
 namespace EvenMoreRoles.Features;
 
 /// <summary>
-/// Les tâches communes rejoignent les autres : les fils chez les longues, le reste chez les courtes.
-/// Chaque joueur tire ses tâches au hasard et garde le même nombre total de tâches.
+/// Les tâches communes, fils compris, rejoignent les courtes et comptent dans leur nombre :
+/// 8 tâches courtes donnent 8 tâches, communes incluses. Le nombre de tâches communes est ignoré.
+/// Chaque joueur tire ses tâches au hasard.
 /// L'hôte distribue les tâches : cela marche aussi pour les joueurs sans mod.
 /// </summary>
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Begin))]
@@ -28,10 +29,10 @@ internal static class MixCommonTasks
         var longPool = __instance.LongTasks.ToList();
         var shortPool = __instance.ShortTasks.ToList();
         foreach (var task in __instance.CommonTasks)
-            (task.TaskType == TaskTypes.FixWiring ? longPool : shortPool).Add(task);
+            shortPool.Add(task);
 
         var longCount = options.GetInt(Int32OptionNames.NumLongTasks);
-        var shortCount = options.GetInt(Int32OptionNames.NumShortTasks) + options.GetInt(Int32OptionNames.NumCommonTasks);
+        var shortCount = options.GetInt(Int32OptionNames.NumShortTasks);
         if (longCount + shortCount == 0) shortCount = 1;
 
         foreach (var data in GameData.Instance.AllPlayers)
