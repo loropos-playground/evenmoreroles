@@ -11,6 +11,18 @@ peuvent l'installer pour avoir plus d'informations à l'écran, ou jouer avec le
 | `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
 | `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
 
+Réglages ajoutés sous ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
+
+| Réglage | Fichier dans `src/Features/` | Qui en profite |
+| --- | --- | --- |
+| Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
+| Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
+| Réacteurs Polus (15 à 120 s, par 0,5 s) | `PolusReactor.cs` | Tout le lobby |
+| Bouclier anti T1 et sa durée (1 à 300 s, par 1 s) | `FirstDeathShield.cs` | Tout le lobby |
+| Communes en non communes | `MixCommonTasks.cs` | Tout le lobby |
+| Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
+| Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
+
 ## Compiler
 
 SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMoreRoles.dll` dans

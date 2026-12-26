@@ -2,7 +2,7 @@
 
 ## BetterVanilla
 
-Les réglages fins et le dézoom sont adaptés de
+Les réglages fins, le dézoom, le menu de réglages et les réglages de partie sont adaptés de
 [BetterVanilla](https://github.com/EnoPM/EnoPM.BetterVanilla), sous licence MIT :
 
 ```text
