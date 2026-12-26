@@ -1,3 +1,4 @@
+using System;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
@@ -11,7 +12,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "fr.evenmoreroles.mod";
     public const string Name = "Even More Roles";
-    public const string Version = "0.2.1";
+    public const string Version = "0.2.2";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
 
@@ -19,7 +20,23 @@ public sealed class Plugin : BasePlugin
     {
         Logger = Log;
         Settings.GameSettings.Bind(Config);
-        new Harmony(Id).PatchAll();
-        Logger.LogInfo($"{Name} {Version} chargé");
+
+        // Une classe à la fois : si l'une échoue, le reste du mod fonctionne et le journal dit laquelle.
+        var harmony = new Harmony(Id);
+        var failures = 0;
+        foreach (var type in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+        {
+            try
+            {
+                harmony.CreateClassProcessor(type).Patch();
+            }
+            catch (Exception e)
+            {
+                failures++;
+                Logger.LogError($"{type.Name} n'a pas pu être activé : {e}");
+            }
+        }
+
+        Logger.LogInfo($"{Name} {Version} chargé, {failures} élément(s) en échec");
     }
 }

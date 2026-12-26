@@ -16,6 +16,7 @@ internal static class SettingsMenu
     private const string NamePrefix = "EMR_";
     private const int MenuMask = 20;
     private const int PaneMask = 61;
+    private const float PaneRow = 0.85f;
 
     private static readonly Dictionary<string, BaseGameSetting> MenuData = new();
 
@@ -26,9 +27,10 @@ internal static class SettingsMenu
     {
         if (!IsNormalMode) return;
 
+        // On part du dernier réglage affiché, quelle que soit la liste du jeu.
         var y = 0.713f;
-        foreach (var category in GameManager.Instance.GameSettingsList.AllCategories)
-            y -= 0.63f + 0.45f * category.AllGameSettings.Count;
+        foreach (var child in __instance.Children) y = Mathf.Min(y, child.transform.localPosition.y - 0.45f);
+        var top = y;
 
         var header = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
         header.SetHeader(StringNames.GameSettings, MenuMask);
@@ -43,7 +45,7 @@ internal static class SettingsMenu
             if (setting.IsToggle)
             {
                 var toggle = Object.Instantiate(__instance.checkboxOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                Prepare(toggle, setting, __instance);
+                SetUpOption(toggle, setting, __instance);
                 toggle.TitleText.SetText(setting.Title);
                 toggle.CheckMark.enabled = setting.Enabled;
                 option = toggle;
@@ -51,7 +53,7 @@ internal static class SettingsMenu
             else
             {
                 var number = Object.Instantiate(__instance.numberOptionOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                Prepare(number, setting, __instance);
+                SetUpOption(number, setting, __instance);
                 number.TitleText.SetText(setting.Title);
                 number.Value = setting.Value;
                 number.AdjustButtonsActiveState();
@@ -64,10 +66,11 @@ internal static class SettingsMenu
             y -= 0.45f;
         }
 
-        __instance.scrollBar.SetYBoundsMax(-y - 1.65f);
+        __instance.scrollBar.SetYBoundsMax(__instance.scrollBar.ContentYBounds.max + top - y);
+        Plugin.Logger.LogInfo($"Menu du lobby : {GameSettings.All.Length} réglages ajoutés");
     }
 
-    private static void Prepare(OptionBehaviour option, Setting setting, GameOptionsMenu menu)
+    private static void SetUpOption(OptionBehaviour option, Setting setting, GameOptionsMenu menu)
     {
         option.name = NamePrefix + setting.Key;
         option.SetClickMask(menu.ButtonClickMask);
@@ -143,8 +146,7 @@ internal static class SettingsMenu
         if (!IsNormalMode) return;
 
         var y = 1.44f;
-        foreach (var category in GameManager.Instance.GameSettingsList.AllCategories)
-            y -= 0.85f + 0.59f * Mathf.Max(1, (category.AllGameSettings.Count + 1) / 2);
+        foreach (var item in __instance.settingsInfo) y = Mathf.Min(y, item.transform.localPosition.y - PaneRow);
 
         var header = Object.Instantiate(__instance.categoryHeaderOrigin, __instance.settingsContainer);
         header.SetHeader(StringNames.GameSettings, PaneMask);
@@ -152,20 +154,20 @@ internal static class SettingsMenu
         header.transform.localScale = Vector3.one;
         header.transform.localPosition = new Vector3(-9.77f, y, -2f);
         __instance.settingsInfo.Add(header.gameObject);
-        y -= 0.85f;
+        y -= 1.05f;
 
         for (var i = 0; i < GameSettings.All.Length; i++)
         {
             var setting = GameSettings.All[i];
             var panel = Object.Instantiate(__instance.infoPanelOrigin, __instance.settingsContainer);
             panel.transform.localScale = Vector3.one;
-            panel.transform.localPosition = new Vector3(i % 2 == 0 ? -8.95f : -3f, y - 0.59f * (i / 2), -2f);
+            panel.transform.localPosition = new Vector3(i % 2 == 0 ? -8.95f : -3f, y - PaneRow * (i / 2), -2f);
             if (setting.IsToggle) panel.SetInfoCheckbox(StringNames.GameSettings, PaneMask, setting.Enabled);
             else panel.SetInfo(StringNames.GameSettings, setting.ValueText, PaneMask);
             panel.titleText.SetText(setting.Title);
             __instance.settingsInfo.Add(panel.gameObject);
         }
 
-        __instance.scrollBar.CalculateAndSetYBounds(__instance.settingsInfo.Count + 10, 2f, 6f, 0.59f);
+        __instance.scrollBar.CalculateAndSetYBounds(__instance.settingsInfo.Count + 10, 2f, 6f, PaneRow);
     }
 }
