@@ -9,7 +9,7 @@ Basé sur [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) (EHR
 ## Ce qu'on ajoute à EHR
 
 - **Ladder** : chez l'hôte, chaque partie en mode Standard d'au moins 4 joueurs est enregistrée (rôle, add-ons, camp, victoire, kills, tâches, cause de mort) puis envoyée à Supabase. Code : [`Modules/Ladder/`](Modules/Ladder).
-- **Site** : classement (global et par camp) et liste des rôles, dans [`site/`](site).
+- **Site** : classement (global et par camp), fiches des joueurs et des rôles, favoris sans compte, dans [`site/`](site). Ajouter `?exemple` à l'adresse affiche des joueurs et des parties fictifs.
 - À venir : affichage allégé pour les joueurs sans mod, interface dédiée pour les joueurs avec mod, rôles ajustés au draft, nouveaux rôles (DeathTask, Doller…).
 
 ## Installer le mod (hôte)
