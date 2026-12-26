@@ -2518,6 +2518,7 @@ internal static class ExtendedPlayerControl
 
             if (float.IsNaN(limit) || limit is < 0f or > 100f || Main.AbilityUseLimit.TryGetValue(playerId, out float beforeLimit) && Math.Abs(beforeLimit - limit) < 0.01f) return;
 
+            bool wholeUseChanged = Main.AbilityUseLimit.TryGetValue(playerId, out float previousLimit) && Math.Floor(previousLimit) != Math.Floor(limit);
             Main.AbilityUseLimit[playerId] = limit;
 
             if (AmongUsClient.Instance.AmHost && playerId.IsPlayerModdedClient() && !playerId.IsHost() && rpc)
@@ -2530,6 +2531,7 @@ internal static class ExtendedPlayerControl
 
             PlayerControl pc = GetPlayerById(playerId);
             if (notify && Main.IntroDestroyed) NotifyRoles(SpecifySeer: pc, SpecifyTarget: pc);
+            if (notify && Main.IntroDestroyed && wholeUseChanged) pc.ShowAbilityUsesReminder();
             if (log) Logger.Info($" {pc.GetNameWithRole()} => {Math.Round(limit, 2)}", "SetAbilityUseLimit");
         }
 

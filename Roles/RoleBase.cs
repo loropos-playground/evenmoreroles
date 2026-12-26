@@ -87,26 +87,7 @@ public abstract class RoleBase : IComparable<RoleBase>
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
-        int x = IRandom.Instance.Next(1, 16);
-        string suffix;
-
-        if (x >= 14)
-        {
-            x -= 13;
-            TaskState ts = pc.GetTaskState();
-
-            suffix = pc.GetCustomRoleTypes() switch
-            {
-                CustomRoleTypes.Impostor => $"Imp{x}",
-                CustomRoleTypes.Neutral => $"Neutral{x}",
-                CustomRoleTypes.Crewmate => x == 1 ? "Crew" : ts.HasTasks && ts.IsTaskFinished ? "CrewTaskDone" : "CrewWithTasksLeft",
-                _ => x.ToString()
-            };
-        }
-        else
-            suffix = x.ToString();
-
-        pc.Notify(Translator.GetString($"NoPetActionMsg{suffix}"));
+        pc.ShowRoleReminder(5f);
     }
 
     public virtual bool OnSabotage(PlayerControl pc)

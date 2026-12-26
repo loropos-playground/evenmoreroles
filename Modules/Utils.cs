@@ -77,6 +77,9 @@ public static class Utils
 
     public static long TimeStamp => EpochStartSeconds + (long)Stopwatch.Elapsed.TotalSeconds;
 
+    public const string CompactRoleTextSize = "1.4";
+    private static bool HideTaskCount;
+
     private static readonly StringBuilder SelfSuffix = new();
     private static readonly StringBuilder SelfMark = new(20);
     private static readonly StringBuilder TargetSuffix = new();
@@ -93,8 +96,6 @@ public static class Utils
     public static readonly Dictionary<string, Sprite> CachedSprites = [];
 
     private static long LastNotifyRolesErrorTS = TimeStamp;
-
-    private static readonly Dictionary<byte, (string Text, int Duration, bool Long)> LongRoleDescriptions = [];
 
     public static bool DoRPC
     {
@@ -985,6 +986,16 @@ public static class Utils
         return ProgressText.ToString();
     }
 
+    /// <summary>
+    ///     The progress text without the task count, i.e. remaining ability uses and role specific counters.
+    /// </summary>
+    public static string GetAbilityStatusText(byte playerId)
+    {
+        HideTaskCount = true;
+        try { return GetProgressText(playerId); }
+        finally { HideTaskCount = false; }
+    }
+
     public static string GetAbilityUseLimitDisplay(byte playerId, bool usingAbility = false)
     {
         try
@@ -1008,6 +1019,8 @@ public static class Utils
 
     public static string GetTaskCount(byte playerId, bool comms, bool stopAndGo = false)
     {
+        if (HideTaskCount) return string.Empty;
+
         try
         {
             if (playerId == 0 && Main.GM.Value || ChatCommands.Spectators.Contains(playerId) || !Main.PlayerStates.TryGetValue(playerId, out PlayerState state)) return string.Empty;
@@ -2503,68 +2516,6 @@ public static class Utils
         }
     }
 
-    public static void SetupLongRoleDescriptions()
-    {
-        try
-        {
-            LongRoleDescriptions.Clear();
-
-            if (!Options.ShowLongInfo.GetBool()) return;
-
-            int charsInOneLine = LangHasSensitiveOutlineText(GetUserTrueLang()) ? 35 : 50;
-
-            foreach (PlayerControl seer in Main.CachedAllPlayerControls())
-            {
-                try
-                {
-                    string longInfo = seer.GetRoleInfo(true).Split("\n\n")[0];
-                    if (longInfo.Contains("):\n")) longInfo = longInfo.Split("):\n")[1];
-
-                    var tooLong = false;
-                    bool showLongInfo = Options.ShowLongInfo.GetBool();
-
-                    if (showLongInfo)
-                    {
-                        if (longInfo.Length > 296)
-                        {
-                            longInfo = longInfo[..296];
-                            longInfo += "...";
-                            tooLong = true;
-                        }
-
-                        int start = 0;
-
-                        while (start + charsInOneLine < longInfo.Length)
-                        {
-                            if (tooLong && start > 296) break;
-
-                            int searchEnd = Math.Min(start + charsInOneLine, longInfo.Length - 1);
-                            int index = longInfo.LastIndexOf(' ', searchEnd, charsInOneLine);
-
-                            if (index == -1)
-                            {
-                                start += charsInOneLine;
-                                continue;
-                            }
-
-                            longInfo = $"{longInfo[..index]}\n{longInfo[(index + 1)..]}";
-                            start = index + 1;
-                        }
-                    }
-
-                    longInfo = $"<#ffffff>{longInfo}</color>";
-
-                    int lines = longInfo.Count(x => x == '\n');
-                    int readTime = 10 + lines * 5;
-
-                    LongRoleDescriptions[seer.PlayerId] = (longInfo, readTime, tooLong);
-                }
-                catch (Exception e) { ThrowException(e); }
-            }
-        }
-        catch (Exception e) { ThrowException(e); }
-    }
-
     public static bool ChatDuringGame()
     {
         return Options.CurrentGameMode switch
@@ -2746,7 +2697,8 @@ public static class Utils
                     if (Main.AbilityCD.TryGetValue(seer.PlayerId, out (long StartTimeStamp, int TotalCooldown) time))
                     {
                         long remainingCD = time.TotalCooldown - (now - time.StartTimeStamp) + 1;
-                        SelfSuffix.Append("\n" + string.Format(GetString("CDPT"), remainingCD > 30 ? "> 30" : remainingCD));
+                        if (SelfSuffix.ToString().RemoveHtmlTags().Length > 0) SelfSuffix.Append('\n');
+                        SelfSuffix.Append($"<size=1.6>{string.Format(GetString("CDPT"), remainingCD > 30 ? "> 30" : remainingCD)}</size>");
                     }
 
                     if (seer.Is(CustomRoles.Asthmatic)) {}
@@ -2830,15 +2782,6 @@ public static class Utils
                     {
                         if (IntroCutsceneDestroyPatch.IntroDestroyTS + 15 > now) {}
                     }
-                    else if (Options.ChangeNameToRoleInfo.GetBool() && !seer.IsModdedClient() && Options.CurrentGameMode == CustomGameMode.Standard)
-                    {
-                        bool showLongInfo = LongRoleDescriptions.TryGetValue(seer.PlayerId, out (string Text, int Duration, bool Long) description) && IntroCutsceneDestroyPatch.IntroDestroyTS + description.Duration > now;
-                        string mHelp = !showLongInfo && !Options.ShowLongInfo.GetBool() || description.Long ? "\n" + GetString("MyRoleCommandHelp") : string.Empty;
-                        string color = seerTeam.GetTextColor();
-                        string teamStr = seerTeam == Team.Impostor && seer.IsMadmate() ? "Madmate" : seerTeam.ToString();
-                        string info = (showLongInfo ? description.Text : seer.GetRoleInfo()) + mHelp;
-                        seerRealName = $"<color={color}>{GetString($"YouAre{teamStr}")}</color>\n<size=90%>{info}</size>";
-                    }
                 }
 
                 if (IntroCutsceneDestroyPatch.IntroDestroyTS + 20 > TimeStamp && Main.HasPlayedGM.TryGetValue(Options.CurrentGameMode, out HashSet<string> playedFCs) && !playedFCs.Contains(seer.FriendCode))
@@ -2848,7 +2791,9 @@ public static class Utils
             bool noRoleText = GameStates.IsLobby || ChatDuringGame() || Options.CurrentGameMode is CustomGameMode.CaptureTheFlag or CustomGameMode.NaturalDisasters or CustomGameMode.RoomRush or CustomGameMode.KingOfTheZones or CustomGameMode.Quiz or CustomGameMode.TheMindGame or CustomGameMode.BedWars or CustomGameMode.Deathrace or CustomGameMode.Mingle or CustomGameMode.Snowdown or CustomGameMode.DoomTag;
 
             // Combine the seer's job title and SelfTaskText with the seer's player name and SelfMark
-            string selfRoleName = noRoleText ? string.Empty : $"<size={fontSize}>{seer.GetDisplayRoleName()}{selfTaskText}</size>";
+            // While alive and outside of meetings, only the role name is shown to keep the text above the player light
+            bool compactName = !forMeeting && seer.IsAlive() && Options.CurrentGameMode == CustomGameMode.Standard;
+            string selfRoleName = noRoleText ? string.Empty : $"<size={(compactName ? CompactRoleTextSize : fontSize)}>{seer.GetDisplayRoleName()}{(compactName ? string.Empty : selfTaskText)}</size>";
             string selfDeathReason = seer.KnowDeathReason(seer) && !noRoleText ? $"\n<size=1.5>『{CustomRoles.Doctor.ColoredTextByRole(GetVitalText(seer.PlayerId))}』</size>" : string.Empty;
             selfName = $"{ColorString(noRoleText ? Color.white : seer.GetRoleColor(), seerRealName)}{selfDeathReason}{SelfMark}";
 
@@ -2879,7 +2824,7 @@ public static class Utils
                     selfName = string.Empty;
 
                 if (Options.CurrentGameMode != CustomGameMode.BedWars && NameNotifyManager.GetNameNotify(seer, out string name) && name.Length > 0)
-                    selfName = name;
+                    selfName = Options.CurrentGameMode == CustomGameMode.Standard ? $"{name}\r\n{selfName}" : name;
 
                 switch (Options.CurrentGameMode)
                 {
@@ -3001,7 +2946,7 @@ public static class Utils
 
                             string targetRoleText =
                                 KnowsTargetRole(seer, target)
-                                    ? $"<size={fontSize}>{GetDisplayRoleName(seer.PlayerId, target.PlayerId, seeTargetBetrayalAddons: shouldSeeTargetAddons)}{GetProgressText(target)}</size>\r\n"
+                                    ? $"<size={(seer.IsAlive() && !forMeeting ? CompactRoleTextSize : fontSize)}>{GetDisplayRoleName(seer.PlayerId, target.PlayerId, seeTargetBetrayalAddons: shouldSeeTargetAddons)}{(seer.IsAlive() && !forMeeting ? string.Empty : GetProgressText(target))}</size>\r\n"
                                     : string.Empty;
 
                             if (IsRevivingRoleAlive() && Main.DiedThisRound.Contains(seer.PlayerId))
@@ -3732,6 +3677,7 @@ public static class Utils
         }
 
         LateTask.New(() => Main.ProcessShapeshifts = true, 1f, log: false);
+        LateTask.New(NameNotifyManager.ShowRoleReminderToEveryone, 1f, "Role Reminder");
 
         if (false)
         {

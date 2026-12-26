@@ -52,8 +52,6 @@ static class CoShowIntroPatch
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsModHost) return true;
 
-        Utils.SetupLongRoleDescriptions();
-
         LateTask.New(() =>
         {
             try
@@ -1368,7 +1366,7 @@ internal static class IntroCutsceneDestroyPatch
                 LateTask.New(GrantPetForEveryone, 3f, "Grant Pet For Everyone");
             }
 
-            LateTask.New(() => aapc.NotifyPlayers(GetString("GLHF"), 3f), 4f, "GLHF");
+            LateTask.New(NameNotifyManager.ShowRoleReminderToEveryone, 1f, "Role Reminder");
 
             if (Options.RandomSpawn.GetBool() && Main.CurrentMap != MapNames.Airship && !Main.LIMap && AmongUsClient.Instance.AmHost && Options.CurrentGameMode is not CustomGameMode.CaptureTheFlag and not CustomGameMode.KingOfTheZones and not CustomGameMode.BedWars and not CustomGameMode.Deathrace)
             {

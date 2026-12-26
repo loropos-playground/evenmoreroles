@@ -140,9 +140,10 @@ public class Hacker : RoleBase
             var sb = new StringBuilder();
 
             foreach (KeyValuePair<string, int> location in list)
-                sb.Append($"\n<color=#00ffa5>{location.Key}:</color> {location.Value}");
+                sb.Append($"\n<color=#00ffa5>{location.Key}</color> {location.Value}");
 
             pc.Notify(sb.ToString(), VanillaClientSeesInfoFor.GetFloat() + (pet ? 0f : 1.5f));
+            pc.ShowAbilityUsesReminder();
         }
         else
             pc.Notify(GetString("OutOfAbilityUsesDoMoreTasks"));
@@ -229,10 +230,11 @@ public class Hacker : RoleBase
         if (UseLimit == null || !UseLimit.TryGetValue(playerId, out float limit)) return;
 
         resultText.Append(GetTaskCount(playerId, comms))
-            .Append(" <color=#777777>-</color> ")
+            .Append(' ')
             .Append(ColorPrefix(limit < 1 ? Color.red : Color.white))
+            .Append('(')
             .Append(Math.Round(limit, 1))
-            .Append("</color>");
+            .Append(")</color>");
     }
 
     public override bool CanUseVent(PlayerControl pc, int ventId)

@@ -1588,7 +1588,10 @@ internal static class FixedUpdatePatch
 
             bool stopandgo = Options.CurrentGameMode == CustomGameMode.StopAndGo;
 
-            if (!hideRoleText && Main.VisibleTasksCount)
+            // While alive, only the role name is shown to keep the text above the players light
+            bool compactName = Options.CurrentGameMode == CustomGameMode.Standard && PlayerControl.LocalPlayer.IsAlive() && !GameStates.IsMeeting;
+
+            if (!hideRoleText && Main.VisibleTasksCount && !compactName)
             {
                 if (stopandgo) roleText = roleText.Insert(0, progressText);
                 else roleText += progressText;
@@ -1621,6 +1624,8 @@ internal static class FixedUpdatePatch
             if (!self && false)
                 realName = string.Empty;
 
+            string notifyText = string.Empty;
+
             if (target.AmOwner && inTask)
             {
                 if (target.Is(CustomRoles.Arsonist) && target.IsDouseDone())
@@ -1636,7 +1641,10 @@ internal static class FixedUpdatePatch
                 }
 
                 if (Options.CurrentGameMode != CustomGameMode.BedWars && NameNotifyManager.GetNameNotify(target, out string name) && name.Length > 0)
-                    realName = name;
+                {
+                    if (Options.CurrentGameMode == CustomGameMode.Standard) notifyText = $"{name}\n";
+                    else realName = name;
+                }
             }
 
             // Name Color Manager
@@ -1772,7 +1780,9 @@ internal static class FixedUpdatePatch
 
             if (!hideRoleText)
             {
-                if (!Options.LargerRoleTextSize.GetBool())
+                if (compactName)
+                    roleText = $"<size={CompactRoleTextSize}>{roleText}</size>\n";
+                else if (!Options.LargerRoleTextSize.GetBool())
                     roleText = $"<size=1.7>{roleText}</size>\n";
                 else
                     roleText += "\n";
@@ -1785,7 +1795,7 @@ internal static class FixedUpdatePatch
             bool noRoleText = GameStates.IsLobby || ChatDuringGame() || Options.CurrentGameMode is CustomGameMode.CaptureTheFlag or CustomGameMode.NaturalDisasters or CustomGameMode.RoomRush or CustomGameMode.KingOfTheZones or CustomGameMode.Quiz or CustomGameMode.TheMindGame or CustomGameMode.BedWars or CustomGameMode.Deathrace or CustomGameMode.Mingle or CustomGameMode.Snowdown or CustomGameMode.DoomTag;
             string deathReason = !seer.IsAlive() && seer.KnowDeathReason(target) && !noRoleText ? $"{newLineBeforeSuffix}<size=1.5>『{CustomRoles.Doctor.ColoredTextByRole(GetVitalText(target.PlayerId))}』</size>" : string.Empty;
             
-            target.cosmetics.nameText.text = $"{roleText}{realName}{deathReason}{Mark}{newLineBeforeSuffix}{suffix}";
+            target.cosmetics.nameText.text = $"{roleText}{notifyText}{realName}{deathReason}{Mark}{newLineBeforeSuffix}{suffix}";
 
             // Camouflage
             if (Camouflage.IsCamouflage) target.cosmetics.nameText.text = $"<size=0>{target.cosmetics.nameText.text}</size>";

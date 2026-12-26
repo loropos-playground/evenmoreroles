@@ -198,18 +198,12 @@ public class BountyHunter : RoleBase
         if (!AmongUsClient.Instance.AmHost) return;
 
         base.GetProgressText(playerId, comms, resultText);
-
-        if (Timer is { Remaining.TotalSeconds: <= 15 })
-        {
-            resultText.Append(" <#777777>-</color> ")
-                .Append(string.Format(GetString("BountyHunterSwapTimer"), (int)Timer.Remaining.TotalSeconds));
-        }
     }
 
     public override string GetSuffix(PlayerControl seer, PlayerControl target, bool hud = false, bool meeting = false)
     {
         if (seer.IsModdedClient() && !hud) return string.Empty;
-        return GetTargetText(seer, target, hud) + GetTargetArrow(seer, target);
+        return GetTargetText(seer, target, hud) + GetTargetArrow(seer, target) + GetSwapTimerText(seer, target, meeting);
     }
 
     private static string GetTargetText(PlayerControl bounty, PlayerControl tar, bool hud)
@@ -218,6 +212,12 @@ public class BountyHunter : RoleBase
 
         byte targetId = bh.GetTarget(bounty);
         return targetId != 0xff ? $"<color=#00ffa5>{(hud ? GetString("BountyCurrentTarget") : GetString("Target"))}:</color> <b>{Main.AllPlayerNames[targetId].RemoveHtmlTags().Replace("\r\n", string.Empty)}</b>" : string.Empty;
+    }
+
+    private static string GetSwapTimerText(PlayerControl bounty, PlayerControl tar, bool meeting)
+    {
+        if (meeting || bounty.PlayerId != tar.PlayerId || Main.PlayerStates[bounty.PlayerId].Role is not BountyHunter { Timer: { Remaining.TotalSeconds: <= 15 } timer }) return string.Empty;
+        return $" {string.Format(GetString("BountyHunterSwapTimer"), (int)timer.Remaining.TotalSeconds)}";
     }
 
     private static string GetTargetArrow(PlayerControl seer, PlayerControl target = null)
