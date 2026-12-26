@@ -1,28 +1,28 @@
 // Parties d'exemple, affichées seulement avec ?exemple dans l'adresse.
-// Elles ont la même forme que les lignes de game_players, plus le champ `x` pour les stats que le mod ne mesure pas encore.
-window.demoData = roles => {
+// Elles ont la même forme que les vues de supabase/schema.sql, et le même barème.
+window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
   let seed = 20261226;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), shuffle = a => a.map(v => [rnd(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
-  const names = ["Robin", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo"];
-  const colors = ["Cyan", "Rose", "Vert", "Violet", "Orange", "Jaune", "Blanc", "Bleu", "Rouge", "Marron"];
+  const names = ["Robin", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo", "Iris", "Pablo", "Zelda", "Milo"];
+  const colors = ["Cyan", "Rose", "Vert", "Violet", "Orange", "Jaune", "Blanc", "Bleu", "Rouge", "Marron", "Corail", "Noir", "Gris", "Citron vert"];
   const by = t => roles.filter(r => r.team === t).map(r => r.name);
-  const P = names.map((n, i) => ({ friend_code: "ex-" + n.toLowerCase(), last_name: n, rating: 1000, rating_crewmate: 1000, rating_impostor: 1000, rating_neutral: 1000, games_played: 0, wins: 0, kills: 0, skill: 0.72 - i * 0.045, plays: 0.97 - i * 0.05, color: colors[i] }));
-  const rows = [], total = 64, day = 864e5, end = new Date(); end.setHours(23, 20, 0, 0); if (end > new Date()) end.setTime(end - day);
+  const P = names.map((n, i) => ({ id: "ex-" + n.toLowerCase(), last_name: n, elo: START, games: 0, wins: 0, streak: 0, skill: 0.72 - i * 0.035, plays: i > 11 ? 0.05 : 0.97 - i * 0.02, color: colors[i] }));
+  const rows = [], total = 40, day = 864e5, end = new Date(); end.setHours(23, 20, 0, 0); if (end > new Date()) end.setTime(end - day);
   for (let g = 0; g < total; g++) {
     const start = new Date(end - Math.floor((total - 1 - g) / 4) * day - (3 - (g % 4)) * 1500e3 - int(0, 300) * 1000);
-    let team = shuffle(P.filter(p => rnd() < p.plays)); while (team.length < 7) team = shuffle(P).slice(0, 8);
+    let team = shuffle(P.filter(p => rnd() < p.plays)); while (team.length < 10) team.push(shuffle(P.slice(0, 12).filter(p => !team.includes(p)))[0]);
     const map = pick([2, 2, 2, 2, 4, 5, 0]), hasN = rnd() < 0.55;
     const deck = { impostor: shuffle(by("impostor")), neutral: shuffle(by("neutral")), crewmate: shuffle(by("crewmate").filter(r => r !== "Crewmate")) };
     const pl = team.map((p, i) => {
       const t = i < 2 ? "impostor" : i === 2 && hasN ? "neutral" : "crewmate";
       const noTask = t !== "crewmate";
       const role = t === "crewmate" && rnd() < 0.15 ? "Crewmate" : deck[t].pop();
-      return { p, t, role, alive: true, kills: 0, add: rnd() < 0.2 ? [pick(by("addon"))] : [], x: { color: rnd() < 0.7 ? p.color : pick(colors), votes: 0, good: 0, skips: 0, meetings: 0, reports: 0, buzz: 0, sabo: noTask ? null : Math.round(rnd() * 40), judged: 0, judgeOk: 0 }, noTask: noTask || role === "Sheriff" };
+      return { p, t, role, alive: true, kills: 0, add: rnd() < 0.2 ? [pick(by("addon"))] : [], x: { color: rnd() < 0.7 ? p.color : pick(colors), votes: 0, good: 0, skips: 0, meetings: 0, reports: 0, buzz: 0, judged: 0, judgeOk: 0, jester: false, out: 0 }, noTask: noTask || role === "Sheriff" };
     });
     let win = null, round = 0, first = true, time = 0;
     const live = f => pl.filter(q => q.alive && (!f || f(q)));
-    const kill = (k, v) => { v.alive = false; v.why = "Kill"; v.by = k.p.friend_code; k.kills++; v.x.round = round; v.x.lived = time + int(30, 130); if (first) { v.x.first = true; first = false; } };
+    const kill = (k, v) => { v.alive = false; v.why = "Kill"; v.by = k.p.id; if (k.role === "Sheriff") { k.x.shots = (k.x.shots || 0) + 1; k.x.hits = (k.x.hits || 0) + (v.t !== "crewmate"); } k.kills++; v.x.round = round; v.x.lived = time + int(30, 130); if (first) { v.x.first = true; first = false; } };
     while (!win) {
       round++;
       for (const k of shuffle(live(q => q.t === "impostor"))) { const v = shuffle(live(q => q.t !== "impostor"))[0]; if (v && rnd() < 0.35 + k.p.skill * 0.5) kill(k, v); }
@@ -32,23 +32,36 @@ window.demoData = roles => {
       if (!imp()) { win = "crewmate"; break; }
       if (imp() * 2 >= live().length) { win = "impostor"; break; }
       const al = live(); pick(al).x[rnd() < 0.72 ? "reports" : "buzz"]++;
-      for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; } }
+      for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; else if (q.t === "crewmate" && rnd() < 0.1 && al.some(o => o.role === "Jester")) q.x.jester = true; } }
       const ju = al.find(q => q.role === "Judge"); let out = null;
       if (ju && round > 1 && !ju.x.judged && rnd() < 0.6) { ju.x.judged = 1; const bad = al.find(q => q.t !== "crewmate"); if (rnd() < 0.65) { ju.x.judgeOk = 1; out = bad; } else out = ju; }
       else if (rnd() < 0.62) out = rnd() < 0.56 ? shuffle(al.filter(q => q.t !== "crewmate"))[0] : pick(al);
-      if (out) { out.alive = false; out.why = "Vote"; out.x.round = round; out.x.lived = time; if (out.role === "Jester") { win = "neutral"; break; } }
+      if (out) { out.alive = false; out.why = "Vote"; if (out.t === "crewmate" && !(ju && ju.x.judged)) al.filter(q => q.t === "impostor" && rnd() < 0.6).forEach(q => q.x.out++); out.x.round = round; out.x.lived = time; if (out.role === "Jester") { win = "neutral"; break; } }
       if (!imp()) win = "crewmate"; else if (imp() * 2 >= live().length) win = "impostor"; else if (round >= 5) win = rnd() < 0.7 ? "crewmate" : "impostor";
     }
-    const old = new Map(pl.map(q => [q, q.p.rating]));
     for (const q of pl) {
-      const op = pl.filter(o => o.t !== q.t || (q.t === "neutral" && o !== q)).map(o => old.get(o)), avg = op.reduce((a, b) => a + b, 0) / op.length;
-      const won = q.t === win, d = 32 * ((won ? 1 : 0) - 1 / (1 + 10 ** ((avg - old.get(q)) / 400)));
+      const won = q.t === win, x = q.x, crew = q.t === "crewmate", imp = q.t === "impostor";
       const tot = q.noTask ? 0 : 10, done = q.noTask ? 0 : q.alive && rnd() < 0.6 ? 10 : int(2, 9);
-      q.p.rating += d; q.p["rating_" + q.t] += d; q.p.games_played++; q.p.wins += won ? 1 : 0; q.p.kills += q.kills;
-      if (done === 10) q.x.taskTime = int(250, 620);
-      q.x.lived = q.alive ? time : Math.min(q.x.lived, time); q.x.length = time;
-      rows.push({ game_id: "ex" + g, friend_code: q.p.friend_code, name: q.p.last_name, role: q.role, add_ons: q.add, team: q.t, won, survived: q.alive, kills: q.kills, tasks_done: done, tasks_total: tot, ejected: q.why === "Vote", death_reason: q.why || null, killed_by: q.by || null, rating_before: old.get(q), rating_after: old.get(q) + d, map_id: map, ended_at: new Date(+start + time * 1000).toISOString(), x: q.x });
+      const detail = [
+        [won ? "win" : "loss", q.t === "neutral" ? won ? 40 : -10 : won ? 20 : -20],
+        ["votes", crew ? Math.min(6, 2 * x.good) : 0], ["jester", crew && x.jester ? -5 : 0], ["ejections", imp ? 3 * x.out : 0], ["kills", imp ? Math.min(8, 2 * q.kills) : 0],
+        ["judge_ok", 3 * x.judgeOk], ["judge_bad", -3 * (x.judged - x.judgeOk)], ["sheriff_ok", 4 * (x.hits || 0)], ["sheriff_bad", -4 * ((x.shots || 0) - (x.hits || 0))],
+        ["tasks_all", tot && done === tot ? 10 : 0], ["tasks_half", tot && done < tot && 2 * done >= tot ? 5 : 0], ["alive", q.alive ? 3 : 0]
+      ].filter(d => d[1]);
+      const p = q.p, total = detail.reduce((t, d) => t + d[1], 0), before = p.elo, placement = p.games < PLACEMENT;
+      p.streak = won ? Math.max(p.streak, 0) + 1 : Math.min(p.streak, 0) - 1;
+      const streak = 1 + Math.min(won ? 2 : 5, Math.abs(p.streak) - 1) / 10;
+      const points = Math.sign(won - 0.5) * Math.round(Math.max(1, won ? total : -total) * streak * (placement ? PLACEMENT_FACTOR : 1));
+      p.elo = Math.max(0, before + points); p.games++; p.wins += won;
+      rows.push({ game_id: "ex" + g, player_id: p.id, season: 1, map_id: map, ended_at: new Date(+start + time * 1000).toISOString(), length: time, color: x.color, role: q.role, team: q.t, add_ons: q.add, won,
+        death: q.alive ? null : q.why === "Vote" ? "vote" : "kill", killed_by: q.by || null, death_round: x.round || null, lived: q.alive ? time : Math.min(x.lived, time), first_death: !!x.first, kills: q.kills, tasks_done: done, tasks_total: tot, task_time: tot && done === tot ? int(250, 620) : null,
+        votes: x.votes, good_votes: crew ? x.good : 0, skips: x.skips, verdicts: x.judged, verdicts_ok: x.judgeOk, sheriff_kills: x.shots || 0, sheriff_ok: x.hits || 0, reports: x.reports, buzzes: x.buzz, placement, points, detail, streak_factor: streak, elo_before: before, elo_after: p.elo });
     }
   }
-  return { players: P.map(({ skill, plays, color, ...p }) => ({ ...p, ...Object.fromEntries(Object.keys(p).filter(k => k.startsWith("rating")).map(k => [k, Math.round(p[k])])) })), rows };
+  const placed = new Set(P.filter(p => p.games >= PLACEMENT).map(p => p.id));
+  const season = { season: 1, starts_at: "2026-12-25T23:00:00Z", ends_at: "2027-03-25T23:00:00Z" };
+  return {
+    season, history: [], players: P.map(({ skill, plays, color, ...p }) => ({ ...p, elo: placed.has(p.id) ? p.elo : null })),
+    rows: rows.map(r => placed.has(r.player_id) ? r : { ...r, points: null, detail: null, streak_factor: null, elo_before: null, elo_after: null })
+  };
 };
