@@ -103,7 +103,7 @@ language sql immutable set search_path = public as $$
         (1, case when r.won then 'win' else 'loss' end,
             case when r.team = 'neutral' then case when r.won then 40 else -10 end
                  else case when r.won then 20 else -20 end end),
-        -- Quitter la partie : défaite complète, sans aucune action comptée.
+        -- Quitter la partie en étant vivant : défaite complète, sans aucune action comptée.
         (2, 'votes',       case when r.team = 'crewmate' and r.death is distinct from 'left' then least(6, 2 * r.good_votes) end),
         (3, 'jester',      case when r.team = 'crewmate' and r.death is distinct from 'left' and jester_vote then -5 end),
         (4, 'ejections',   case when r.team = 'impostor' and r.death is distinct from 'left' then 3 * ejections end),

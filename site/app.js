@@ -288,7 +288,7 @@ function pointsView() {
 
   <h2>Les saisons</h2><p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  <h2>Les règles à connaître</h2><ul class="rules"><li>Une partie est classée à partir de ${MIN_PLAYERS} joueurs.</li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie compte comme une défaite, sans aucun bonus, même une fois mort.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  <h2>Les règles à connaître</h2><ul class="rules"><li>Une partie est classée à partir de ${MIN_PLAYERS} joueurs.</li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
   </article></div></div>`];
 }
 
