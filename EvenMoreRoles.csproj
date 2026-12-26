@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <AssemblyName>EvenMoreRoles</AssemblyName>
         <RootNamespace>EvenMoreRoles</RootNamespace>
-        <Version>0.4.2</Version>
+        <Version>0.5.0</Version>
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
         <CheckEolTargetFramework>false</CheckEolTargetFramework>
     </PropertyGroup>

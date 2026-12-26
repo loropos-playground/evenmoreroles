@@ -10,6 +10,7 @@ peuvent l'installer pour avoir plus d'informations à l'écran, ou jouer avec le
 | `src/Features/FineSettings.cs` | Vision et vitesse par 0,1, cooldown de kill par 0,5 s, durées de réunion par 1 s, jusqu'à 8 tâches courtes (Maj : dix fois plus vite) | Tout le lobby, si l'hôte a le mod |
 | `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
 | `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
+| `src/Features/CancelStart.cs` | « Démarrer » devient « Annuler » pendant le compte à rebours | Hôte |
 | `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |
 
 Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
@@ -22,6 +23,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Bouclier anti T1 et sa durée (1 à 300 s, par 1 s), pseudo cyan pendant ce temps | `FirstDeathShield.cs` | Tout le lobby |
 | Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
+| Scanner à plusieurs | `SharedScan.cs` | Tout le lobby |
 | Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
 ## Classement
