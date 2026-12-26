@@ -10,6 +10,7 @@ peuvent l'installer pour avoir plus d'informations à l'écran, ou jouer avec le
 | `src/Features/FineSettings.cs` | Vision et vitesse par 0,1, cooldown de kill par 0,5 s, durées de réunion par 1 s (Maj : dix fois plus vite) | Tout le lobby, si l'hôte a le mod |
 | `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
 | `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
+| `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |
 
 Réglages ajoutés sous ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
 
@@ -27,6 +28,9 @@ Réglages ajoutés sous ceux du jeu, dans la catégorie « Even More Roles » (`
 
 SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMoreRoles.dll` dans
 `BepInEx/plugins/` du jeu. Ne pas le mettre à côté d'un autre mod comme `EHR.dll`.
+
+Les images de l'écran d'accueil (`assets/home/`) sont dessinées par `tools/ecran-accueil/`. Les titres utilisent la police
+Amatic SC, sous licence SIL Open Font License.
 
 `site/` et `supabase/` contiennent le site et la base du classement. L'ancienne version, basée sur
 Endless Host Roles, reste sur les branches `main`, `slim` et `claude/project-thread-mw9ork`.
