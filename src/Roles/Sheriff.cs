@@ -17,8 +17,9 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal sealed class Sheriff : CustomRole
 {
-    // Les joueurs les plus lents finissent l'écran de début après l'hôte.
-    private const float IntroMargin = 4f;
+    // Les joueurs les plus lents finissent l'écran de début ou l'éjection après l'hôte. Un jeu qui ne voit plus aucun Imposteur
+    // à la fin d'une éjection attend l'écran de fin et reste noir : le masquage ne doit jamais arriver avant.
+    private const float ScreenMargin = 4f;
     private const float EndGameDelay = 0.5f;
 
     private readonly Setting _shots = Setting.Count("sheriff.kills-partie", "Kills par partie", 2f, 1f, 5f);
@@ -100,18 +101,21 @@ internal sealed class Sheriff : CustomRole
     private void StartRound(PlayerControl player)
     {
         _roundStarted = true;
-        var delay = _round == 0 ? IntroMargin : 0f;
-        Later.Run(delay, () => { if (KillPower.IsAlive(player)) Disguise(player); });
         if (NextRoundGivesBullet)
         {
             _given++;
             _bullets++;
         }
 
-        _round++;
-        if (_bullets > 0 && !_armed) Later.Run(delay + 0.5f, () => { if (KillPower.IsAlive(player) && _bullets > 0) Arm(player); });
+        var round = ++_round;
+        Later.Run(ScreenMargin, () => { if (IsStillIn(round, player)) Disguise(player); });
+        if (_bullets > 0 && !_armed) Later.Run(ScreenMargin + 0.5f, () => { if (IsStillIn(round, player) && _bullets > 0) Arm(player); });
         else if (player.AmOwner) RestartOwnTimer(player);
     }
+
+    // Une réunion a pu commencer pendant l'attente : la manche suivante s'en chargera.
+    private bool IsStillIn(int round, PlayerControl player) =>
+        _round == round && KillPower.IsAlive(player) && !StatusLine.IsPaused && MeetingHud.Instance == null;
 
     private void Arm(PlayerControl player)
     {

@@ -17,6 +17,7 @@ namespace EvenMoreRoles.Roles;
 internal sealed class Foreman : CustomRole
 {
     private const float StayTime = 3f;
+    private const float TimeAfterMeeting = 5f;
     private static readonly string[] Arrows = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" };
 
     private readonly Setting _time = Setting.Seconds("deathtask.temps-finir-tache", "Temps pour finir la tâche", 40f, 10f, 120f, 1f);
@@ -128,8 +129,15 @@ internal sealed class Foreman : CustomRole
     {
         if (_victim == null) return;
         var elapsed = Time.time - _lastTick;
-        if (_pause.Enabled) elapsed = Mathf.Min(elapsed, 0.5f); // Rien n'est appelé pendant une réunion : le premier écart est long.
         _lastTick = Time.time;
+
+        // Rien n'est appelé pendant une réunion : le premier écart est long. La victime garde un minimum de temps,
+        // car son écran d'éjection peut finir après celui de l'hôte.
+        if (elapsed > 1f)
+        {
+            _left = Mathf.Max(_pause.Enabled || _order == "" ? _left : _left - elapsed, TimeAfterMeeting);
+            elapsed = 0f;
+        }
 
         if (!KillPower.IsAlive(_victim))
         {
