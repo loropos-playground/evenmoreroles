@@ -1,0 +1,71 @@
+using System;
+using HarmonyLib;
+
+namespace EvenMoreRoles.Chat;
+
+/// <summary>
+/// Commandes du chat, pour tous les joueurs. L'hôte les lit et répond en privé.
+/// Avec « /cmd » devant, les serveurs officiels n'envoient le message qu'à l'hôte. Sans cela, tout le monde voit la question.
+/// </summary>
+[HarmonyPatch]
+internal static class ChatCommands
+{
+    private const string PrivatePrefix = "/cmd";
+
+    /// <summary>Commandes reçues par l'hôte. Elles ne s'affichent pas chez lui.</summary>
+    [HarmonyPrefix, HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
+    private static bool OnMessage(PlayerControl sourcePlayer, string chatText)
+    {
+        // Les réponses du mod passent aussi par ici : elles ne commencent jamais par « / ».
+        if (!GameState.AmHost || sourcePlayer == null || sourcePlayer.AmOwner) return true;
+        return !TryAnswer(sourcePlayer, chatText);
+    }
+
+    /// <summary>Commandes écrites par le joueur local.</summary>
+    [HarmonyPrefix, HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat))]
+    private static bool OnSend(ChatController __instance)
+    {
+        var field = __instance.freeChatField;
+        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _)) return true;
+
+        if (GameState.AmHost)
+        {
+            TryAnswer(PlayerControl.LocalPlayer, field.Text);
+            field.Clear();
+            return false;
+        }
+
+        // Avec le mod, la question reste privée sans avoir à écrire « /cmd ».
+        var text = field.Text.Trim();
+        if (!StartsWithWord(text, PrivatePrefix)) field.textArea.SetText($"{PrivatePrefix} {text[1..]}", "");
+        return true;
+    }
+
+    private static bool TryAnswer(PlayerControl player, string text)
+    {
+        if (!TryParse(text, out var search)) return false;
+        var (title, answer) = search == "" ? ("Rôles actifs", RoleGuide.Composition()) : RoleGuide.Describe(search);
+        PrivateMessage.Send(player, title, answer);
+        return true;
+    }
+
+    /// <summary>Reconnaît « /role », « /roles » et « /r », seuls ou suivis d'un nom de rôle.</summary>
+    internal static bool TryParse(string? text, out string search)
+    {
+        search = "";
+        text = text?.Trim() ?? "";
+        if (StartsWithWord(text, PrivatePrefix)) text = "/" + text[PrivatePrefix.Length..].TrimStart().TrimStart('/');
+
+        foreach (var command in new[] { "/role", "/roles", "/rôle", "/rôles", "/r" })
+        {
+            if (!StartsWithWord(text, command)) continue;
+            search = text[command.Length..].Trim();
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool StartsWithWord(string text, string word) =>
+        text.StartsWith(word, StringComparison.OrdinalIgnoreCase) && (text.Length == word.Length || char.IsWhiteSpace(text[word.Length]));
+}

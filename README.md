@@ -44,6 +44,16 @@ tirés, sauf le Juge (`VanillaRoles.cs`).
 Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`, et y répondre aux votes avec `UsesVote` si son
 pouvoir passe par le vote. `PrivateMessage` écrit dans le chat d'un seul joueur. Le tirage ne gère que les Imposteurs pour l'instant.
 
+## Messages et commandes
+
+`src/Chat/` répond dans le chat, en privé, à tous les joueurs du lobby, avec ou sans le mod.
+
+- `Welcome.cs` : à l'arrivée d'un joueur, trois messages : le lobby est moddé, les rôles actifs, les commandes.
+- `ChatCommands.cs` : `/role` donne les rôles et add-ons actifs, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
+- `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, à une ou deux fautes près.
+
+Sans le mod, tout le monde voit la commande écrite, mais pas la réponse. `/cmd role Conseillère` n'est envoyé qu'à l'hôte.
+
 ## Noms des rôles
 
 Les joueurs voient les noms français : `name` dans `site/roles.json`, qui fait référence. Le code, la base et les adresses du
