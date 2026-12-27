@@ -19,11 +19,8 @@ def role(ident):
 
 @role("impostor")
 def _():
-    gueule = groupe(-6, 26, 1, p("M92 214C130 196 232 196 272 214C284 250 262 292 182 294C104 292 82 250 92 214Z", "#3a0610", w=12)
-              + p("M150 286C156 254 214 254 222 286C206 292 168 292 150 286Z", "#e0506a", w=7)
-              + p("M98 214L116 244L134 208L154 240L172 204L192 240L210 204L230 242L248 208L262 240L270 214C232 196 130 196 98 214Z", "#fff", w=8))
     couteau = groupe(366, 96, 1.35, COUTEAU, 12)
-    corps = perso(388, 500, 1.02, "rouge", gueule + couteau + bras(COULEURS["rouge"], 366, 146, (266, 190)), ombre=False,
+    corps = perso(388, 500, 1.02, "rouge", couteau + bras(COULEURS["rouge"], 366, 146, (266, 190)), ombre=False,
                   visiere=VISIERE + p("M180 98L228 116M290 98L250 116", stroke="#c51111", w=12))
     trou = ovale(392, 432, 206, 44, "#56636f", 10) + ovale(392, 432, 180, 34, "#07090b", 8)
     devant = p("M186 432C186 492 598 492 598 432H572C572 478 212 478 212 432Z", "#6b7883", w=8)
