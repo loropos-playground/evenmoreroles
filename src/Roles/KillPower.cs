@@ -21,6 +21,9 @@ internal static class KillPower
     // Chez chaque joueur qui a le mod : le texte de son propre bouton.
     private static string _myLabel = "";
 
+    /// <summary>Texte d'un kill normal : le bouton garde alors le dessin du jeu.</summary>
+    public const string NormalLabel = "Tuer";
+
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
@@ -244,8 +247,9 @@ internal static class KillPower
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void DrawLabel(HudManager __instance)
     {
-        if (_myLabel == "" || !GameState.InGame || __instance.KillButton == null || __instance.KillButton.buttonLabelText == null) return;
-        if (__instance.KillButton.buttonLabelText.text != _myLabel) __instance.KillButton.OverrideText(_myLabel);
+        if (!GameState.InGame || __instance.KillButton == null || __instance.KillButton.buttonLabelText == null) return;
+        ButtonArt.Draw(__instance.KillButton, _myLabel is "" or NormalLabel ? "" : CustomRoles.OfLocalPlayer?.Id ?? "");
+        if (_myLabel != "" && __instance.KillButton.buttonLabelText.text != _myLabel) __instance.KillButton.OverrideText(_myLabel);
     }
 
     // ---------------------------------------------------------------- vents

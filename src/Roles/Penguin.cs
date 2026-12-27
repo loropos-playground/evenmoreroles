@@ -52,7 +52,7 @@ internal sealed class Penguin : CustomRole
         _grabTime = Time.time;
         KillPower.ReleaseButton(killer, target);
         SendFollowed(target, killer.PlayerId);
-        KillPower.SetLabel(killer, "Tuer");
+        KillPower.SetLabel(killer, KillPower.NormalLabel);
         Plugin.Logger.LogInfo($"Pingouin : {killer.PlayerId} attrape {target.PlayerId}");
     }
 

@@ -128,7 +128,7 @@ internal sealed class Witch : CustomRole
     public override void OnUpdate(PlayerControl player)
     {
         if (_meetingPassed) Finish(kill: true);
-        KillPower.SetLabel(player, !HasMarksLeft ? "Tuer" : _perRound.Enabled ? $"Marquer ({(int)_perRound.Value - _markedThisRound})" : "Marquer");
+        KillPower.SetLabel(player, !HasMarksLeft ? KillPower.NormalLabel : _perRound.Enabled ? $"Marquer ({(int)_perRound.Value - _markedThisRound})" : "Marquer");
     }
 
     // Éjectée ou tuée pendant la réunion, elle sauve toujours les joueurs marqués.

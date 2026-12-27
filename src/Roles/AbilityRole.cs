@@ -68,9 +68,11 @@ internal abstract class AbilityRole : CustomRole
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void DrawLabel(HudManager __instance)
     {
-        if (!GameState.InGame || CustomRoles.OfLocalPlayer is not AbilityRole role || GameState.LocalPlayerIsDead) return;
         var button = __instance.AbilityButton;
-        if (button != null && button.isActiveAndEnabled && button.buttonLabelText.text != role.ButtonLabel) button.OverrideText(role.ButtonLabel);
+        if (!GameState.InGame || button == null || !button.isActiveAndEnabled) return;
+        var role = GameState.LocalPlayerIsDead ? null : CustomRoles.OfLocalPlayer as AbilityRole;
+        ButtonArt.Draw(button, role?.Id ?? "");
+        if (role != null && button.buttonLabelText.text != role.ButtonLabel) button.OverrideText(role.ButtonLabel);
     }
 }
 

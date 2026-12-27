@@ -6,13 +6,14 @@
         <Nullable>enable</Nullable>
         <AssemblyName>EvenMoreRoles</AssemblyName>
         <RootNamespace>EvenMoreRoles</RootNamespace>
-        <Version>0.19.5</Version>
+        <Version>0.19.6</Version>
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
         <CheckEolTargetFramework>false</CheckEolTargetFramework>
     </PropertyGroup>
 
     <ItemGroup>
         <Compile Include="src/**/*.cs" />
+        <EmbeddedResource Include="assets/buttons/*" LogicalName="buttons/%(Filename)%(Extension)" />
         <EmbeddedResource Include="assets/home/*" LogicalName="home/%(Filename)%(Extension)" />
         <EmbeddedResource Include="assets/menu/*" LogicalName="menu/%(Filename)%(Extension)" />
         <EmbeddedResource Include="assets/roles/*" LogicalName="roles/%(Filename)%(Extension)" />
