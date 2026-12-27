@@ -35,9 +35,10 @@ internal static class RoleDisplay
     /// <summary>Le pseudo d'un joueur tel qu'un autre doit le voir.</summary>
     public static string NameSeenBy(PlayerControl player, PlayerControl viewer)
     {
+        if (player.PlayerId != viewer.PlayerId && Camouflager.HidesNames) return Camouflager.HiddenName;
         var name = NameWithRole(player, viewer);
         if (player.PlayerId != viewer.PlayerId && CustomRoles.Of(viewer.PlayerId) is MeetingCommandRole { ShowsNumbers: true }) name = WithNumber(name, player.PlayerId);
-        return Witch.WithMark(name, player.PlayerId, viewer.PlayerId);
+        return NameMarks.Add(name, player.PlayerId, viewer.PlayerId);
     }
 
     /// <summary>Pseudo précédé du numéro à écrire dans une commande.</summary>
@@ -49,11 +50,14 @@ internal static class RoleDisplay
         var role = CustomRoles.Of(player.PlayerId);
         if (player.PlayerId == viewer.PlayerId)
         {
-            if (role is Sheriff) name = $"<color=#FFFFFF>{name}</color>"; // Son jeu le croit Imposteur et l'écrirait en rouge.
-            if (role != null) name = WithRole(name, role.Name, role.Team);
+            if (role is FakeImpostor) name = $"<color=#FFFFFF>{name}</color>"; // Son jeu le croit Imposteur et l'écrirait en rouge.
+            var addOn = AddOns.Suffix(player.PlayerId);
+            if (role != null) name = WithRole(name, role.Name + addOn, role.Team);
+            else if (addOn != "") name = WithRole(name, (Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Crewmate.Name) + addOn, CustomRoles.TeamOf(player.Data));
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
         }
 
+        name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
         if (DoubleAgent.Fools(player.Data, viewer.Data))
             return WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
         return AreAllies(player.Data, viewer.Data) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;

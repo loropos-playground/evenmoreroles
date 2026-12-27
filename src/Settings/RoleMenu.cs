@@ -200,7 +200,7 @@ internal static class RoleMenu
 
     // ---------------------------------------------------------------- lignes
 
-    private static RoleOptionSetting CreateRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, CustomRole role, PassiveButton tab)
+    private static RoleOptionSetting CreateRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, ILobbyRole role, PassiveButton tab)
     {
         var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
 
@@ -347,15 +347,15 @@ internal static class RoleMenu
 
     // ---------------------------------------------------------------- réglages d'un rôle
 
-    /// <summary>Page d'origine du Juge, suivie des réglages que le mod lui ajoutera.</summary>
+    /// <summary>Page d'origine du Juge, suivie des réglages que le mod lui ajoute.</summary>
     private static void ShowVanillaDetails(RolesSettingsMenu menu, RoleBehaviour role, PassiveButton tab)
     {
         menu.ChangeTab(role, tab);
         if (role.Role != RoleTypes.Judge) return;
 
-        menu.roleScreenshot.sprite = RoleImage(PlannedRole.Judge.Id, menu.roleScreenshot.sprite) ?? menu.roleScreenshot.sprite;
+        menu.roleScreenshot.sprite = RoleImage(JudgePower.Id, menu.roleScreenshot.sprite) ?? menu.roleScreenshot.sprite;
         var (first, showLabel) = ReadLayout(menu);
-        AddOptions(menu, PlannedRole.Judge.Options, first + Vector3.down * (OptionHeight * menu.advancedSettingChildren.Count), showLabel, " (à venir)");
+        AddOptions(menu, JudgePower.Options, first + Vector3.down * (OptionHeight * menu.advancedSettingChildren.Count), showLabel);
     }
 
     /// <summary>Ouvre la page d'un rôle du jeu du même camp, puis y met le texte, l'image et les réglages du nôtre.</summary>
@@ -376,7 +376,7 @@ internal static class RoleMenu
 
         menu.roleScreenshot.sprite = RoleImage(id, menu.roleScreenshot.sprite);
 
-        AddOptions(menu, options, first, showLabel, "");
+        AddOptions(menu, options, first, showLabel);
     }
 
     /// <summary>Illustration du rôle, à la taille de l'image d'origine. Le cadre reste vide si elle n'existe pas encore.</summary>
@@ -395,7 +395,7 @@ internal static class RoleMenu
         return (option.transform.localPosition, option.LabelBackground != null && option.LabelBackground.enabled);
     }
 
-    private static void AddOptions(RolesSettingsMenu menu, IReadOnlyList<Setting> options, Vector3 first, bool showLabel, string titleSuffix)
+    private static void AddOptions(RolesSettingsMenu menu, IReadOnlyList<Setting> options, Vector3 first, bool showLabel)
     {
         for (var i = 0; i < options.Count; i++)
         {
@@ -406,7 +406,7 @@ internal static class RoleMenu
 
             var title = options[i].IsToggle ? option.Cast<ToggleOption>().TitleText : option.Cast<NumberOption>().TitleText;
             ShrinkToFit(title);
-            title.SetText(options[i].Title + titleSuffix);
+            title.SetText(options[i].Title);
 
             option.OnValueChanged = (Action<OptionBehaviour>)SettingsMenu.Save;
             menu.advancedSettingChildren.Add(option);

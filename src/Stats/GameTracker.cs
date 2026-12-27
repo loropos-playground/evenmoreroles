@@ -15,6 +15,7 @@ namespace EvenMoreRoles.Stats;
 internal static class GameTracker
 {
     private const byte SkipVote = 253;
+    private const string SoloWin = "NeutralWin";
 
     // Dans l'ordre des couleurs du jeu. Le site utilise les mêmes noms.
     private static readonly string[] Colors =
@@ -59,7 +60,15 @@ internal static class GameTracker
     });
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
-    private static void OnGameEnd(GameOverReason endReason) => Safely(() =>
+    private static void OnGameEnd(GameOverReason endReason)
+    {
+        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), player => TeamWon(player.Team, endReason), data => data.Role.DidWin(endReason));
+    }
+
+    /// <summary>Un Neutre gagne seul : tous les autres ont perdu.</summary>
+    public static void FinishSolo(byte winner) => Finish(SoloWin, _ => false, data => data.PlayerId == winner);
+
+    private static void Finish(string reason, Func<PlayerRecord, bool> hasGoneWon, Func<NetworkedPlayerInfo, bool> hasWon) => Safely(() =>
     {
         if (_game == null) return;
         var game = _game;
@@ -73,17 +82,18 @@ internal static class GameTracker
             {
                 // Partir vivant est une défaite. Un mort peut partir : il garde le résultat de son camp et ses actions.
                 if (player.Death == null) player.Death = "left";
-                else player.Won = TeamWon(player.Team, endReason);
+                else player.Won = hasGoneWon(player);
                 continue;
             }
 
-            player.Won = data.Role != null && data.Role.DidWin(endReason);
+            // Pour le jeu, un Neutre est un Coéquipier : il ne gagne pas pour autant avec eux.
+            player.Won = data.Role != null && (player.Team != "neutral" || reason == SoloWin) && hasWon(data);
             // Les tâches d'un imposteur sont fausses : elles ne comptent pas.
             if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = TaskCount.Of(data);
         }
 
         game.TestMode |= Features.TestMode.IsRunning;
-        LadderUploader.Save(game, endReason.ToString());
+        LadderUploader.Save(game, reason);
     });
 
     // ---------------------------------------------------------------- réunions
@@ -235,7 +245,7 @@ internal static class GameTracker
     {
         "impostor" => GameManager.Instance.DidImpostorsWin(endReason),
         "crewmate" => GameManager.Instance.DidHumansWin(endReason),
-        _ => false // Un Neutre mort ne gagne pas après coup. À revoir quand ces rôles existeront.
+        _ => false // Un Neutre gagne seulement seul, voir FinishSolo.
     };
 
     /// <summary>Une erreur dans les stats ne doit jamais gêner la partie.</summary>

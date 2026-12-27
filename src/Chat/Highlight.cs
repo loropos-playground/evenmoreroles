@@ -44,6 +44,8 @@ internal static class Highlight
             ["Neutre"] = Team.Neutral, ["Neutres"] = Team.Neutral
         };
         foreach (var role in CustomRoles.All) words[role.Name] = role.Team;
+        foreach (var addOn in AddOns.All) words[addOn.Name] = null;
+        words[JudgePower.Name] = Team.Crewmate;
         foreach (var role in PlannedRole.All) words[role.Name] = role.Team;
         return words;
     }

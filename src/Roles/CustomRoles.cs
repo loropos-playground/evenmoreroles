@@ -21,13 +21,16 @@ internal static class CustomRoles
     {
         new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent(),
         new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary(),
-        new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(), new Loner()
+        new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(), new Loner(),
+        new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman(), new Thief()
     };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
     // Pendant le tirage du jeu : place d'un Imposteur (0 pour le premier choisi) et rôle du mod qui l'attend.
     private static readonly Dictionary<int, CustomRole> ImpostorSlots = new();
+    private static readonly HashSet<byte> Impostors = new();
+    private static readonly HashSet<byte> RobbedNeutrals = new(); // Morts en perdant leur rôle : ils ne gagnent avec personne.
     private static readonly HashSet<byte> NotPlainCrewmates = new(); // Imposteurs et rôles gardés du jeu, comme le Juge.
     private static bool _selecting;
     private static int _impostorsSeen;
@@ -41,6 +44,32 @@ internal static class CustomRoles
 
     /// <summary>Le rôle s'il est dans la partie, même si son joueur est mort.</summary>
     public static T? Get<T>() where T : CustomRole => Assigned.Values.OfType<T>().FirstOrDefault();
+
+    /// <summary>Les rôles de ce type présents dans la partie. C'est une copie : la liste peut changer pendant le parcours.</summary>
+    public static List<T> InGame<T>() where T : CustomRole => Assigned.Values.OfType<T>().ToList();
+
+    /// <summary>Les joueurs Neutres encore là, morts compris.</summary>
+    public static List<PlayerControl> Neutrals()
+    {
+        var neutrals = new List<PlayerControl>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.Data != null && !player.Data.Disconnected && (Of(player.PlayerId)?.Team == Team.Neutral || RobbedNeutrals.Contains(player.PlayerId))) neutrals.Add(player);
+        return neutrals;
+    }
+
+    /// <summary>Un joueur prend le rôle d'un autre, qui le perd. Sans rôle du mod, il ne garde que celui du jeu.</summary>
+    public static void Transfer(byte from, byte to)
+    {
+        if (Assigned.Remove(from, out var role)) Assigned[to] = role;
+        else Assigned.Remove(to);
+        if (role?.Team == Team.Neutral)
+        {
+            RobbedNeutrals.Add(from);
+            RoleTasks.Ignore(from);
+        }
+
+        Send();
+    }
 
     /// <summary>Le joueur qui a ce rôle, même mort, s'il n'est pas parti.</summary>
     public static PlayerControl? OwnerOf(CustomRole role)
@@ -85,6 +114,9 @@ internal static class CustomRoles
         Assigned.Clear();
         ImpostorSlots.Clear();
         NotPlainCrewmates.Clear();
+        Impostors.Clear();
+        RobbedNeutrals.Clear();
+        RoleTasks.OnGameStart();
         _impostorsSeen = 0;
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
@@ -113,6 +145,7 @@ internal static class CustomRoles
         if (!_selecting) return;
         if (roleType != RoleTypes.Crewmate) NotPlainCrewmates.Add(__instance.PlayerId);
         if (!RoleManager.IsImpostorRole(roleType)) return;
+        Impostors.Add(__instance.PlayerId);
         if (!ImpostorSlots.Remove(_impostorsSeen++, out var role)) return;
         Assigned[__instance.PlayerId] = role;
         roleType = role.BaseType;
@@ -130,17 +163,18 @@ internal static class CustomRoles
         AssignCrewmates();
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
+        AddOns.Draw(Impostors);
         DoubleAgent.JoinImpostorIntro();
     }
 
-    // Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
+    // Les Neutres prennent la place de Coéquipiers. Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
     private static void AssignCrewmates()
     {
         var free = new List<byte>();
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
 
-        var drawn = Shuffle(All.Where(r => r.Team == Team.Crewmate && r.Enabled.Enabled));
+        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.Enabled.Enabled));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }
@@ -214,6 +248,14 @@ internal static class CustomRoles
     }
 
     // ---------------------------------------------------------------- réunions
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ExileController), nameof(ExileController.BeginForGameplay))]
+    private static void OnEjection(NetworkedPlayerInfo player, bool wasOverruled)
+    {
+        if (!GameState.AmHost || !GameState.InGame || player == null) return;
+        foreach (var role in InGame<CustomRole>())
+            if (OwnerOf(role) is { } owner) role.OnEjection(owner, player, wasOverruled);
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
     private static void OnMeetingStart()

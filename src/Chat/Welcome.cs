@@ -85,7 +85,13 @@ internal static class Welcome
             {
                 KnownRoles[client.Id] = chosen;
                 if (Greeted.Add(client.Id)) Greet(client.Character);
-                else SendComposition(client.Character); // De retour après une partie.
+                else // De retour après une partie.
+                {
+                    var player = client.Character;
+                    if (Roles.GameEnd.SoloResult is { } result) ModMessage.SendPrivate(player, "Fin de partie", result);
+                    Later.Run(Roles.GameEnd.SoloResult == null ? 0f : TimeBetweenMessages, () => SendComposition(player));
+                }
+
                 return;
             }
         }

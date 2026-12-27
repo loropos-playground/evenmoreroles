@@ -37,7 +37,7 @@ internal abstract class Guesser : MeetingCommandRole
     protected static IEnumerable<(string Name, Team Team)> ActiveCrewmates()
     {
         var roles = CustomRoles.All.Where(role => role.Team == Team.Crewmate && role.Enabled.Enabled).Select(role => (role.Name, role.Team));
-        return VanillaRoles.KeptRoles().Any(role => VanillaRoles.CountOf(role) > 0) ? roles.Append((PlannedRole.Judge.Name, Team.Crewmate)) : roles;
+        return VanillaRoles.KeptRoles().Any(role => VanillaRoles.CountOf(role) > 0) ? roles.Append((JudgePower.Name, Team.Crewmate)) : roles;
     }
 
     protected static IEnumerable<(string Name, Team Team)> ActiveNeutrals() =>

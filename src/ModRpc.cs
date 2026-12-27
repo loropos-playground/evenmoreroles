@@ -22,7 +22,8 @@ internal static class ModRpc
         MapPoint,
         Status,
         KillLabel,
-        Follow
+        Follow,
+        AddOns
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -55,6 +56,9 @@ internal static class ModRpc
                     break;
                 case Kind.Roles:
                     Roles.CustomRoles.Read(reader);
+                    break;
+                case Kind.AddOns:
+                    Roles.AddOns.Read(reader);
                     break;
                 case Kind.Note:
                     Roles.MeetingNotes.Add(reader.ReadByte(), reader.ReadString());

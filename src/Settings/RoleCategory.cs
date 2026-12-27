@@ -16,14 +16,14 @@ internal sealed record RoleCategory(string Title, Team? Team, Color Color)
         new("Add-ons", null, new Color32(176, 128, 32, 255)) // Les add-ons n'ont pas de camp.
     };
 
-    /// <summary>Rôles du mod.</summary>
-    public IEnumerable<CustomRole> Roles => CustomRoles.All.Where(role => role.Team == Team);
+    /// <summary>Rôles du mod, ou add-ons.</summary>
+    public IEnumerable<ILobbyRole> Roles => Team == null ? AddOns.All : CustomRoles.All.Where(role => role.Team == Team);
 
     /// <summary>Rôle sans pouvoir du camp, donné aux joueurs restants. Les Neutres et les Add-ons n'en ont pas.</summary>
     public BaseRole? Base => BaseRole.All.FirstOrDefault(role => role.Team == Team);
 
-    /// <summary>Rôles pas encore codés, sauf le Juge, déjà présent grâce au jeu.</summary>
-    public IEnumerable<PlannedRole> Planned => PlannedRole.All.Where(role => role.Team == Team && role != PlannedRole.Judge);
+    /// <summary>Rôles pas encore codés.</summary>
+    public IEnumerable<PlannedRole> Planned => PlannedRole.All.Where(role => role.Team == Team);
 
     /// <summary>Rôles du jeu gardés par le mod.</summary>
     public IEnumerable<RoleBehaviour> Kept => VanillaRoles.KeptRoles().Where(role =>

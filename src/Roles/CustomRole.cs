@@ -16,7 +16,7 @@ internal enum Team
 /// Un rôle ajouté par le mod. Il existe au plus une fois par partie, et ses pouvoirs tournent chez l'hôte.
 /// Le joueur garde le rôle de base du jeu (Imposteur ou Coéquipier) : c'est ce que voient les joueurs sans mod.
 /// </summary>
-internal abstract class CustomRole
+internal abstract class CustomRole : ILobbyRole
 {
     protected CustomRole()
     {
@@ -88,7 +88,7 @@ internal abstract class CustomRole
     /// <summary>Rôle du jeu donné à un Imposteur du mod : c'est ce que voient les joueurs sans mod.</summary>
     public virtual RoleTypes BaseType => RoleTypes.Impostor;
 
-    /// <summary>Faux si ses tâches ne comptent pas. Il en garde une : sans aucune tâche, le jeu d'un joueur sans mod reste bloqué au début.</summary>
+    /// <summary>Faux si ses tâches ne comptent pas. Il en garde au moins une : sans aucune tâche, le jeu d'un joueur sans mod reste bloqué au début.</summary>
     public virtual bool HasTasks => true;
 
     /// <summary>Vrai si son cooldown et sa vision lui sont envoyés dès la fin de l'écran de début.</summary>
@@ -102,6 +102,15 @@ internal abstract class CustomRole
 
     /// <summary>Appelé chez l'hôte à la place d'un kill, si la cible peut être visée. Le pouvoir doit toujours répondre au joueur.</summary>
     public virtual void OnKillClick(PlayerControl killer, PlayerControl target) { }
+
+    /// <summary>Appelé chez l'hôte avant l'envoi des tâches d'un joueur. Renvoie la même liste pour ne rien changer.</summary>
+    public virtual byte[] ChooseTasks(byte[] tasks) => tasks;
+
+    /// <summary>Appelé chez l'hôte au début d'une éjection, même si le joueur est mort.</summary>
+    public virtual void OnEjection(PlayerControl owner, NetworkedPlayerInfo exiled, bool byJudge) { }
+
+    /// <summary>Sa cible, dont lui seul voit le pseudo en violet.</summary>
+    public virtual byte? NamedTarget => null;
 
     /// <summary>Nombre de voix de son vote.</summary>
     public virtual int VoteWeight(PlayerControl voter) => 1;

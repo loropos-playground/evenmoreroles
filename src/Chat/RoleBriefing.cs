@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EvenMoreRoles.Roles;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Chat;
@@ -15,6 +16,8 @@ internal static class RoleBriefing
 
     private const float FirstDelay = 1.5f;
     private const float TimeBetweenPlayers = 0.2f;
+    private const float AlertTime = 8f;
+    private const string AlertSource = "new-role";
 
     private static readonly Dictionary<byte, (string Title, string Text)> Waiting = new();
 
@@ -25,7 +28,23 @@ internal static class RoleBriefing
         Waiting.Clear();
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = RoleGuide.DescribeRoleOf(data);
+            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = Prepare("Ton rôle", data);
+    }
+
+    private static (string Title, string Text) Prepare(string title, NetworkedPlayerInfo data)
+    {
+        var (name, text) = RoleGuide.DescribeRoleOf(data);
+        return ($"{title} : {name}", text + AddOns.Describe(data.PlayerId));
+    }
+
+    /// <summary>Il a changé de rôle pendant un round : il le lit quelques secondes à l'écran, et la fiche à la réunion suivante.</summary>
+    /// <param name="note">Texte ajouté à la fin de la fiche.</param>
+    public static void AnnounceNewRole(PlayerControl player, string note = "")
+    {
+        var (title, text) = Prepare("Ton nouveau rôle", player.Data);
+        Waiting[player.PlayerId] = (title, text + note);
+        StatusLine.SetAlert(player, $"Tu es maintenant {RoleGuide.ExactName(player.Data)}", AlertSource);
+        Later.Run(AlertTime, () => { if (player != null && player.Data != null) StatusLine.SetAlert(player, "", AlertSource); });
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
@@ -39,7 +58,7 @@ internal static class RoleBriefing
             Later.Run(delay, () =>
             {
                 if (player != null && player.Data != null && !player.Data.Disconnected)
-                    ModMessage.SendPrivate(player, $"Ton rôle : {sheet.Title}", sheet.Text);
+                    ModMessage.SendPrivate(player, sheet.Title, sheet.Text);
             });
             delay += TimeBetweenPlayers;
         }

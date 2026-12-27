@@ -1,10 +1,6 @@
 using System.Linq;
-using AmongUs.GameOptions;
 using EvenMoreRoles.Features;
 using EvenMoreRoles.Settings;
-using HarmonyLib;
-using Hazel;
-using InnerNet;
 using UnityEngine;
 
 namespace EvenMoreRoles.Roles;
@@ -13,11 +9,9 @@ namespace EvenMoreRoles.Roles;
 /// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
 /// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
 /// </summary>
-[HarmonyPatch]
-internal sealed class Foreman : CustomRole
+internal sealed class Foreman : MenuRole
 {
     private const float StayTime = 3f;
-    private const float ScreenMargin = 2f; // Les joueurs les plus lents finissent l'éjection après l'hôte.
 
     private readonly Setting _time = Setting.Seconds("deathtask.temps-finir-tache", "Temps pour finir la tâche", 40f, 10f, 120f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("deathtask.cooldown-pouvoir", "Cooldown du pouvoir", 45f, 1f, 120f, 0.5f);
@@ -33,7 +27,6 @@ internal sealed class Foreman : CustomRole
     private NetworkedPlayerInfo.TaskInfo? _task; // Null s'il doit rejoindre une salle.
     private string _order = "";
     private SystemTypes _room;
-    private bool _isNewRound; // Son cooldown doit repartir en entier après une réunion.
 
     public Foreman()
     {
@@ -50,35 +43,20 @@ internal sealed class Foreman : CustomRole
     public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
         "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
 
-    public override Team Team => Team.Impostor;
-    public override RoleTypes BaseType => RoleTypes.Shapeshifter;
     public override float? ShapeshiftCooldown => _cooldown.Value;
+    protected override string ButtonLabel => "Désigner";
 
     public override void OnGameStart()
     {
+        base.OnGameStart();
         _victim = null;
-        _isNewRound = false;
     }
 
     // ---------------------------------------------------------------- choix de la victime
 
-    // L'hôte passe par la première méthode, les autres joueurs par la seconde.
-    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckShapeshift))]
-    private static bool OnHostChoice(PlayerControl __instance, PlayerControl target) => OnChoice(__instance, target);
-
-    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckShapeshift))]
-    private static bool OnChoice(PlayerControl __instance, PlayerControl target)
+    protected override bool Choose(PlayerControl foreman, PlayerControl target)
     {
-        if (!GameState.AmHost || !GameState.InGame || CustomRoles.Of(__instance.PlayerId) is not Foreman role) return true;
-        __instance.RpcRejectShapeshift(); // Il ne prend jamais l'apparence de sa cible.
-        if (role.Choose(__instance, target)) RestartCooldown(__instance);
-        return false;
-    }
-
-    private bool Choose(PlayerControl foreman, PlayerControl target)
-    {
-        if (_victim != null || StatusLine.IsPaused || MeetingHud.Instance != null) return false;
-        if (!KillPower.IsAlive(foreman) || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target)) return false;
+        if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target)) return false;
 
         _victim = target;
         _foreman = foreman.PlayerId;
@@ -90,41 +68,11 @@ internal sealed class Foreman : CustomRole
         return true;
     }
 
-    // Le jeu relance le cooldown d'un pouvoir quand son joueur protège quelqu'un, quel que soit son rôle.
-    // Ici, il se protège lui-même, et lui seul reçoit le message.
-    private static void RestartCooldown(PlayerControl foreman)
-    {
-        if (foreman.AmOwner)
-        {
-            foreman.Data.Role.SetCooldown();
-            return;
-        }
-
-        var writer = AmongUsClient.Instance.StartRpcImmediately(foreman.NetId, (byte)RpcCalls.ProtectPlayer, SendOption.Reliable, foreman.OwnerId);
-        writer.WriteNetObject(foreman);
-        writer.Write(0);
-        AmongUsClient.Instance.FinishRpcImmediately(writer);
-    }
-
-    // L'hôte garde les réglages de la partie pour lui, donc aussi leur cooldown.
-    [HarmonyPostfix, HarmonyPatch(typeof(ShapeshifterRole), nameof(ShapeshifterRole.SetCooldown))]
-    private static void UseOwnCooldown(ShapeshifterRole __instance)
-    {
-        if (GameState.AmHost && __instance.Player != null && __instance.Player.AmOwner && CustomRoles.OfLocalPlayer is Foreman role)
-            __instance.cooldownSecondsRemaining = role._cooldown.Value;
-    }
-
     // ---------------------------------------------------------------- compte à rebours
 
     public override void OnUpdate(PlayerControl player)
     {
-        if (_isNewRound)
-        {
-            _isNewRound = false;
-            RestartCooldown(player);
-            if (!player.AmOwner) Later.Run(ScreenMargin, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) RestartCooldown(player); });
-        }
-
+        base.OnUpdate(player);
         Tick();
         StatusLine.Set(player, _victim == null ? "" : $"{VotePower.ColorName(_victim)} : {Mathf.CeilToInt(_left)} s");
     }
@@ -135,7 +83,7 @@ internal sealed class Foreman : CustomRole
     // Un report ou le bouton d'urgence sauve la victime.
     public override void BeforeMeeting()
     {
-        _isNewRound = true;
+        base.BeforeMeeting();
         if (_victim != null) Stop("réunion");
     }
 
@@ -225,15 +173,5 @@ internal sealed class Foreman : CustomRole
         var room = ShipStatus.Instance.AllRooms.FirstOrDefault(room => room != null && room.RoomId == _room && room.roomArea != null);
         if (room == null || room.roomArea.OverlapPoint(victim.GetTruePosition())) return "•";
         return Arrow.To(victim, room.roomArea.bounds.center);
-    }
-
-    // ---------------------------------------------------------------- avec le mod
-
-    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    private static void DrawLabel(HudManager __instance)
-    {
-        if (!GameState.InGame || CustomRoles.OfLocalPlayer is not Foreman || GameState.LocalPlayerIsDead) return;
-        var button = __instance.AbilityButton;
-        if (button != null && button.isActiveAndEnabled && button.buttonLabelText.text != "Désigner") button.OverrideText("Désigner");
     }
 }

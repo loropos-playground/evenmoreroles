@@ -15,9 +15,6 @@ internal sealed class Witch : CustomRole
     // Le second clic d'un joueur sans mod arrive après un aller-retour jusqu'à l'hôte.
     private const float DoubleClickTime = 0.7f;
 
-    // Commence comme le rôle à côté d'un pseudo : RoleDisplay.WithoutRole la retire donc aussi.
-    private const string Mark = " <size=70%><color=#B040FF>†</color></size>";
-
     private readonly Setting _perRound = Setting.OrInfinite("witch.marques-round", "Marques par round", 2f, 5f, 1f, "");
     private readonly Setting _cooldown = Setting.Seconds("witch.cooldown-marque", "Cooldown de la marque", 22.5f, 1f, 120f, 0.5f);
     private readonly Setting _public = Setting.Toggle("witch.joueurs-marques-visibles-tous-reunion", "Joueurs marqués visibles par tous en réunion", true);
@@ -97,20 +94,9 @@ internal sealed class Witch : CustomRole
         if (!witch.AmOwner) ModMessage.SendName(witch, target, RoleDisplay.NameSeenBy(target, witch));
     }
 
-    /// <summary>Le pseudo avec la croix, si celui qui regarde doit la voir. Seul l'hôte le sait.</summary>
-    public static string WithMark(string name, byte playerId, byte viewerId) => IsShown(playerId, viewerId) ? name + Mark : name;
-
-    /// <summary>Même chose sur l'écran du joueur local. Chez les autres joueurs, l'hôte a déjà mis la croix dans le texte.</summary>
-    public static string KeepMark(string name, byte playerId, string shownText)
-    {
-        var isShown = GameState.AmHost
-            ? PlayerControl.LocalPlayer != null && IsShown(playerId, PlayerControl.LocalPlayer.PlayerId)
-            : shownText.Contains(Mark);
-        return isShown ? name + Mark : name;
-    }
-
-    private static bool IsShown(byte playerId, byte viewerId) => GameState.InGame && CustomRoles.Get<Witch>() is { } role && role._marked.Contains(playerId)
-        && (CustomRoles.Of(viewerId) == role || role._meetingPassed && role._public.Enabled);
+    /// <summary>Vrai si celui qui regarde doit voir une croix après le pseudo de ce joueur.</summary>
+    public bool ShowsMark(byte playerId, byte viewerId) =>
+        _marked.Contains(playerId) && (CustomRoles.Of(viewerId) == this || _meetingPassed && _public.Enabled);
 
     // ---------------------------------------------------------------- réunion
 

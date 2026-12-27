@@ -62,14 +62,17 @@ internal static class RoleGuide
         var baseRole = BaseRole.All.FirstOrDefault(r => r.Name == name);
         if (baseRole != null) return (title, Highlight.PaintNames(baseRole.Description));
 
-        var role = CustomRoles.All.FirstOrDefault(r => r.Name == name);
+        var role = CustomRoles.All.Concat<ILobbyRole>(AddOns.All).FirstOrDefault(r => r.Name == name);
         if (role != null) return (title, DescribeCoded(role));
 
-        var planned = PlannedRole.All.First(r => r.Name == name);
-        if (planned != PlannedRole.Judge) return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
+        if (name == JudgePower.Name)
+        {
+            var active = VanillaRoles.KeptRoles().Any(kept => VanillaRoles.CountOf(kept) > 0);
+            return (title, Highlight.PaintNames(JudgePower.Description) + (active ? DescribeOptions(JudgePower.Options) : Disabled));
+        }
 
-        var active = VanillaRoles.KeptRoles().Any(kept => VanillaRoles.CountOf(kept) > 0);
-        return (title, Highlight.PaintNames(planned.Description) + (active ? "" : Disabled));
+        var planned = PlannedRole.All.First(r => r.Name == name);
+        return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
     }
 
     /// <summary>Titre et texte de la fiche du rôle d'un joueur vivant.</summary>
@@ -78,24 +81,25 @@ internal static class RoleGuide
 
     /// <summary>Nom du rôle d'un joueur vivant. Celui du Juge vient du jeu, dans la langue de l'hôte : on utilise le nôtre.</summary>
     public static string ExactName(NetworkedPlayerInfo data) =>
-        VanillaRoles.IsKept(data.Role.Role) ? PlannedRole.Judge.Name : CustomRoles.RoleName(data);
+        VanillaRoles.IsKept(data.Role.Role) ? JudgePower.Name : CustomRoles.RoleName(data);
 
-    private static string DescribeCoded(CustomRole role)
+    private static string DescribeCoded(ILobbyRole role) =>
+        Highlight.PaintNames(role.Description) + (IsActive(role) ? DescribeOptions(role.Options) : Disabled);
+
+    private static string DescribeOptions(IEnumerable<Setting> options)
     {
-        var text = new StringBuilder(Highlight.PaintNames(role.Description));
-        if (!IsActive(role)) return text.Append(Disabled).ToString();
-
-        foreach (var setting in role.Options)
+        var text = new StringBuilder();
+        foreach (var setting in options)
             text.Append('\n').Append(setting.Title).Append(" : ")
                 .Append(Highlight.Bold(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText));
         return text.ToString();
     }
 
-    private static bool IsActive(CustomRole role) => role.Enabled.Enabled;
+    private static bool IsActive(ILobbyRole role) => role.Enabled.Enabled;
 
     private static string WithCount(string name, int count) => count > 1 ? $"{name} x{count}" : name;
 
-    private static IEnumerable<string> Names() => CustomRoles.All.Select(role => role.Name).Concat(PlannedRole.All.Select(role => role.Name))
+    private static IEnumerable<string> Names() => CustomRoles.All.Select(role => role.Name).Concat(AddOns.All.Select(addOn => addOn.Name)).Append(JudgePower.Name).Concat(PlannedRole.All.Select(role => role.Name))
         .Concat(BaseRole.All.Select(role => role.Name));
 
     // ---------------------------------------------------------------- recherche

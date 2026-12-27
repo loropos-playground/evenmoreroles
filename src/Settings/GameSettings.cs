@@ -27,7 +27,8 @@ internal static class GameSettings
     };
 
     /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>
-    public static readonly Setting[] All = General.Concat(CustomRoles.All.SelectMany(role => role.Settings)).ToArray();
+    public static readonly Setting[] All = General.Concat(CustomRoles.All.SelectMany(role => role.Settings))
+        .Concat(AddOns.All.SelectMany(addOn => addOn.Settings)).Concat(JudgePower.Options).ToArray();
 
     /// <summary>Tous les réglages du menu, avec ceux des rôles pas encore codés : ils sont seulement enregistrés chez l'hôte.</summary>
     public static readonly Setting[] Saved = All.Concat(PlannedRole.All.SelectMany(role => role.Options)).ToArray();

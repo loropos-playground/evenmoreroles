@@ -44,8 +44,15 @@ internal static class DeadRoleInfo
             if (name == null) continue;
 
             // L'hôte envoie des rôles à côté des pseudos (RoleDisplay). Avec le mod, notre étiquette les remplace.
-            var plainName = RoleDisplay.WithoutRole(name.text);
-            SetText(name, Witch.KeepMark(IsFooledBy(player.Data) ? DoubleAgent.PaintRed(plainName) : plainName, player.PlayerId, name.text));
+            if (!dead && !player.AmOwner && Camouflager.HidesNames) SetText(name, Camouflager.HiddenName);
+            else
+            {
+                // Après un camouflage, l'hôte ne reçoit pas son propre message pour retrouver les pseudos.
+                if (GameState.AmHost && name.text == Camouflager.HiddenName) name.SetText(player.Data.PlayerName);
+                var plainName = PaintTarget(RoleDisplay.WithoutRole(name.text), player.PlayerId);
+                SetText(name, NameMarks.Keep(IsFooledBy(player.Data) ? DoubleAgent.PaintRed(plainName) : plainName, player.PlayerId, name.text));
+            }
+
             UpdateLabel(player, name, inGame ? RoleToShow(player.Data, dead) : null, dead);
         }
     }
@@ -61,7 +68,7 @@ internal static class DeadRoleInfo
             var data = GameData.Instance.GetPlayerById(id);
             if (data == null) continue;
 
-            var name = RoleDisplay.WithoutRole(area.NameText.text);
+            var name = PaintTarget(RoleDisplay.WithoutRole(area.NameText.text), id);
             if (IsFooledBy(data)) name = DoubleAgent.PaintRed(name);
             if (RoleToShow(data, dead) is { } role)
             {
@@ -75,7 +82,7 @@ internal static class DeadRoleInfo
             }
 
             if (!dead && !data.IsDead && CustomRoles.OfLocalPlayer is MeetingCommandRole && id != PlayerControl.LocalPlayer.PlayerId) name = RoleDisplay.WithNumber(name, id);
-            SetText(area.NameText, Witch.KeepMark(name, id, area.NameText.text));
+            SetText(area.NameText, NameMarks.Keep(name, id, area.NameText.text));
         }
     }
 
@@ -86,9 +93,13 @@ internal static class DeadRoleInfo
         if (me == null || me.Data == null) return null;
         if (!dead && IsFooledBy(data)) return new KnownRole(DoubleAgent.FakeRole(data.PlayerId, me.PlayerId), Team.Impostor);
 
-        var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null : RoleDisplay.AreAllies(data, me.Data));
+        var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null || AddOns.Suffix(data.PlayerId) != "" : RoleDisplay.AreAllies(data, me.Data));
         return known && RolesWhenAlive.TryGetValue(data.PlayerId, out var role) ? role : null;
     }
+
+    // Chez les autres joueurs, l'hôte a déjà mis la couleur dans le texte.
+    private static string PaintTarget(string name, byte id) =>
+        GameState.AmHost && PlayerControl.LocalPlayer != null ? NameMarks.Paint(NameMarks.Unpaint(name), id, PlayerControl.LocalPlayer.PlayerId) : name;
 
     private static bool IsFooledBy(NetworkedPlayerInfo data)
     {
@@ -110,8 +121,8 @@ internal static class DeadRoleInfo
     private static void RememberRole(NetworkedPlayerInfo data)
     {
         if (data.IsDead || data.Role == null) return;
-        // Quelques secondes après le début, le jeu du Shérif voit les Imposteurs en Coéquipiers : on garde ce qu'il a vu avant.
-        if (!GameState.AmHost && CustomRoles.OfLocalPlayer is Sheriff && RolesWhenAlive.TryGetValue(data.PlayerId, out var first) && first.Team == Team.Impostor) return;
+        // Quelques secondes après le début, le jeu du Shérif ou du Voleur voit les Imposteurs en Coéquipiers : on garde ce qu'il a vu avant.
+        if (!GameState.AmHost && CustomRoles.OfLocalPlayer is FakeImpostor && RolesWhenAlive.TryGetValue(data.PlayerId, out var first) && first.Team == Team.Impostor) return;
         RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
     }
 
@@ -133,9 +144,10 @@ internal static class DeadRoleInfo
 
     private static string Describe(KnownRole role, NetworkedPlayerInfo data, bool showTasks)
     {
-        if (!showTasks || role.Team != Team.Crewmate) return role.Name;
+        var name = role.Name + (showTasks || PlayerControl.LocalPlayer.PlayerId == data.PlayerId ? AddOns.Suffix(data.PlayerId) : "");
+        if (!showTasks || role.Team != Team.Crewmate) return name;
         var (done, total) = TaskCount.Of(data);
-        return $"{role.Name} {done}/{total}";
+        return $"{name} {done}/{total}";
     }
 
     private static void SetText(TextMeshPro text, string value)

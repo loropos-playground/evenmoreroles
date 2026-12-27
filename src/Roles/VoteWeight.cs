@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
+using EvenMoreRoles.Chat;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Votes qui comptent plusieurs fois : l'hôte refait le compte juste avant d'annoncer le résultat.
+/// Votes qui comptent plusieurs fois, et égalités tranchées par l'Arbitre : l'hôte refait le compte juste avant d'annoncer le résultat.
 /// Chaque voix en plus est aussi montrée à la table, sinon le résultat ne correspondrait pas aux votes affichés.
 /// </summary>
 [HarmonyPatch]
@@ -30,16 +32,26 @@ internal static class VoteWeight
             for (var weight = role.VoteWeight(voter); weight > 1; weight--, extra++) all.Add(vote);
         }
 
-        if (extra == 0) return true;
+        var (winner, tied) = Count(all);
+        var isTie = tied.Count > 1;
+        var decider = isTie ? AddOns.FindAlive<Tiebreaker>() : null;
+        if (decider is { } found)
+        {
+            var choice = all.First(vote => vote.VoterId == found.Player.PlayerId).VotedForId;
+            if (VotePower.FindAlive(choice) != null && (!found.AddOn.MustBeTied || tied.Contains(choice))) (winner, isTie) = (choice, false);
+            else decider = null;
+        }
 
-        var (winner, isTie) = Count(all);
-        Plugin.Logger.LogInfo($"Votes : {extra} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}");
+        if (extra == 0 && decider == null) return true;
+
+        Plugin.Logger.LogInfo($"Votes : {extra} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}{(decider == null ? "" : ", tranché par l'Arbitre")}");
         __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(all.ToArray()), isTie ? null : GameData.Instance.GetPlayerById(winner), isTie, false, 0);
+        if (decider is { AddOn.IsAnnounced: true }) Later.Run(0.5f, () => ModMessage.SendPublic("Vote", $"{Highlight.Bold("Égalité tranchée")} par l'{Highlight.Paint(decider.Value.AddOn.Name, null)}."));
         return false;
     }
 
     // « Passer » compte comme une cible. Il ne correspond à aucun joueur, donc personne n'est éjecté.
-    private static (byte Winner, bool Tie) Count(List<MeetingHud.VoterState> votes)
+    private static (byte Winner, List<byte> Tied) Count(List<MeetingHud.VoterState> votes)
     {
         var counts = new Dictionary<byte, int>();
         foreach (var vote in votes)
@@ -47,16 +59,17 @@ internal static class VoteWeight
 
         byte winner = PlayerVoteArea.SkippedVote;
         var best = 0;
-        var tie = false;
+        var tied = new List<byte>();
         foreach (var (target, count) in counts)
         {
             if (count < best) continue;
-            tie = count == best;
+            if (count > best) tied.Clear();
+            tied.Add(target);
             best = count;
             winner = target;
         }
 
-        return (winner, tie);
+        return (winner, tied);
     }
 
     private static bool IsVote(byte target) =>

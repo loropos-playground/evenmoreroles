@@ -1,4 +1,3 @@
-using System.Linq;
 using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
@@ -33,41 +32,6 @@ internal sealed class PlannedRole
     /// <summary>Repris des fiches de <c>site/roles.json</c>, la V1 d'abord.</summary>
     public static readonly PlannedRole[] All =
     {
-        new("judge", "Juge", Roles.Team.Crewmate, 1, "Après avoir fait une partie de ses tâches, il peut juger un joueur pendant une réunion, quel que soit le résultat du vote. Si l'accusé est Imposteur ou Neutre, il est éjecté. Sinon, c'est le Juge qui est éjecté.",
-            Count("jugements-partie", "Jugements par partie", 1f, 1f, 5f),
-            Toggle("neutre-compte-comme-coupable", "Un Neutre compte comme coupable", true),
-            Toggle("role-accuse-revele-tous", "Rôle de l'accusé révélé à tous", false)),
-        new("bounty-hunter", "Chasseur de primes", Roles.Team.Impostor, 1, "Il reçoit une cible à abattre, qui change régulièrement. S'il tue sa cible, il peut retuer presque aussitôt. S'il tue quelqu'un d'autre, il doit attendre plus longtemps que d'habitude.",
-            Seconds("temps-nouvelle-cible", "Temps avant une nouvelle cible", 25f, 10f, 120f, 1f),
-            Seconds("kill-cooldown-tue-cible", "Kill cooldown après avoir tué sa cible", 5f, 1f, 60f, 0.5f),
-            Seconds("kill-cooldown-tue-autre-joueur", "Kill cooldown après avoir tué un autre joueur", 32.5f, 1f, 120f, 0.5f),
-            Toggle("fleche-vers-cible", "Flèche vers sa cible", true)),
-        new("camouflager", "Camoufleur", Roles.Team.Impostor, 1, "Pendant quelques secondes, il rend tous les joueurs gris, et plus personne ne sait qui est qui. Son pouvoir compte comme un sabotage.",
-            Seconds("duree-camouflage", "Durée du camouflage", 10f, 1f, 60f, 1f),
-            Seconds("cooldown-camouflage", "Cooldown du camouflage", 30f, 1f, 120f, 0.5f),
-            Toggle("pseudos-caches-pendant-camouflage", "Pseudos cachés pendant le camouflage", true)),
-        new("thief", "Voleur", Roles.Team.Neutral, 1, "Il tue un joueur pour lui voler son rôle. Si sa cible est Imposteur ou Neutre, elle meurt et il prend sa place. Si c'est un Coéquipier, le Voleur meurt et sa cible survit.",
-            Seconds("cooldown-vol", "Cooldown du vol", 22.5f, 1f, 60f, 0.5f),
-            Toggle("peut-voler-neutre", "Peut voler un Neutre", true),
-            Toggle("peut-voler-premier-round", "Peut voler dès le premier round", false)),
-        new("jester", "Bouffon", Roles.Team.Neutral, 1, "Son seul but est de se faire éjecter. Il doit paraître suspect sans que cela se voie trop. S'il est éjecté à la suite d'un vote, il gagne seul.",
-            Toggle("peut-signaler-corps", "Peut signaler un corps", true),
-            Toggle("peut-utiliser-bouton-urgence", "Peut utiliser le bouton d'urgence", true)),
-        new("arsonist", "Pyromane", Roles.Team.Neutral, 1, "Il doit huiler tous les joueurs vivants en restant collé à eux quelques secondes. Quand le dernier est huilé, il gagne seul.",
-            Seconds("duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f),
-            Seconds("cooldown-huilage", "Cooldown de l'huilage", 10f, 0f, 60f, 0.5f)),
-        new("taskito", "Taskito", Roles.Team.Neutral, 1, "Il a plus de tâches que les autres. S'il les finit toutes en restant en vie, il gagne seul.",
-            Count("taches-plus-celles-coequipiers", "Tâches en plus de celles des Coéquipiers", 3f, 1f, 10f),
-            Count("dont-taches-longues", "Dont tâches longues", 1f, 0f, 3f)),
-        new("hitman", "Hitman", Roles.Team.Neutral, 1, "Il reçoit une cible. Si elle est éjectée en réunion pendant qu'il est en vie, il gagne seul.",
-            Count("crewmate-at", "Devient Coéquipier à ce nombre de joueurs (0 = jamais)", 4f, 0f, 10f),
-            Count("taches-recues-quand-devient-coequipier", "Tâches reçues quand il devient Coéquipier", 0f, 0f, 5f)),
-        new("tiebreaker", "Arbitre", null, 1, "Quand un vote se termine sur une égalité, c'est sa voix qui tranche. Le joueur pour lequel il a voté est éjecté.",
-            Toggle("egalite-tranchee-annoncee-tous", "Égalité tranchée annoncée à tous", true),
-            Toggle("doit-vote-joueur-egalite", "Doit avoir voté pour un joueur à égalité", true)),
-        new("bait", "Appât", null, 1, "Celui qui le tue se piège tout seul. Peu après le kill, le tueur signale automatiquement le corps, qu'il le veuille ou non.",
-            Seconds("delai-signalement-automatique", "Délai avant le signalement automatique", 3f, 0f, 15f, 1f),
-            Toggle("tueur-prevenu-kill", "Tueur prévenu dès le kill", false)),
         new("altruist", "Altruiste", Roles.Team.Crewmate, 2, "Il peut offrir sa vie pour faire revenir un joueur mort, s'il trouve son corps.",
             Seconds("duree-resurrection", "Durée de la résurrection", 5f, 1f, 30f, 1f),
             Toggle("tueur-prevenu-resurrection", "Tueur prévenu de la résurrection", true),
@@ -124,9 +88,6 @@ internal sealed class PlannedRole
             Seconds("cooldown-quand-reste-4-joueurs", "Cooldown quand il reste 4 joueurs", 30f, 0f, 90f, 0.5f),
             Count("erreurs-permises", "Erreurs permises", 0f, 0f, 3f))
     };
-
-    /// <summary>Ce que le mod ajoutera au Juge du jeu, dont le menu garde la ligne d'origine.</summary>
-    public static readonly PlannedRole Judge = All.First(role => role.Id == "judge");
 
     private static Setting Toggle(string key, string title, bool on) => Setting.Toggle(key, title, on);
     private static Setting Count(string key, string title, float value, float min, float max) => Setting.Count(key, title, value, min, max);
