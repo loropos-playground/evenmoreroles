@@ -13,8 +13,22 @@ const DIVISIONS = [["Fer", 0, "#8d8580"], ["Bronze", 100, "#c08457"], ["Argent",
 const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", guess_ok: v => v.guesses_ok > 1 ? `${v.guesses_ok} rôles devinés` : "Rôle deviné", guess_bad: () => "Mauvaise réponse (Devin)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
 const UI = {
   stats: "M16 4a12 12 0 1 0 12 12H16zM21 3a11 11 0 0 1 8 8h-8z", ladder: "M4 28V17h7v11M12.5 28V6h7v22M21 28V12h7v16", roles: "M4 5h10v10H4zM18 5h10v10H18zM4 19h10v9H4zM18 19h10v9H18z",
-  user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z"
+  user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z", open: "M12 6h14v14M26 6L7 25"
 };
+// Icônes des chiffres d’une fiche : [dessin, couleur].
+const RED = "var(--impostor)", BLUE = "var(--crewmate)", GREEN = "var(--up)", GOLD = "var(--addon)", GREY = "var(--t2)";
+const CLOCK = "M16 4a12 12 0 1 0 .01 0zM16 9v7l5 3", TROPHY = "M10 5h12v8a6 6 0 0 1-12 0zM10 7H5c0 5 2 7 5 7M22 7h5c0 5-2 7-5 7M16 19v7M11 27h10", SQUARE = "M5 5h22v22H5z";
+const I = {
+  games: ["M10 6l15 10-15 10z", GREY], wins: ["M16 4a12 12 0 1 0 .01 0zM11 16l4 4 7-8", GREEN], alive: ["M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15z", GREEN],
+  kills: ["M16 6a10 10 0 1 0 .01 0zM16 2v8M16 22v8M2 16h8M22 16h8", RED], killed: ["M16 4C9 4 5 8.5 5 14c0 4 2 6 4 7v6h14v-6c2-1 4-3 4-7 0-5.5-4-10-11-10zM12 15h.01M20 15h.01M14 27v-4M18 27v-4", RED],
+  vote: ["M6 14h20v13H6zM10 14V5h12v9M13 9l2 2 4-4", BLUE], streak: ["M16 4c1 6 8 8 8 15a8 8 0 0 1-16 0c0-3 2-5 3-7 1 2 2 3 3 3 1-4 0-8 2-11z", GOLD], best: [TROPHY, GOLD], medal: ["M16 13a7.5 7.5 0 1 0 .01 0zM12 14L7 4M20 14l5-10", GOLD],
+  special: [UI.star, GOLD], ejected: ["M13 5H6v22h7M12 16h15M21 10l6 6-6 6", RED], addon: ["M16 4a12 12 0 1 0 .01 0zM16 10v12M10 16h12", GOLD],
+  first: ["M8 28V5M8 6h17l-4 5 4 5H8", RED], round1: [SQUARE + "M14 13l3-2v10", RED], round2: [SQUARE + "M13 13c0-3 6-3 6 0 0 2-6 5-6 8h6", RED], clock: [CLOCK, GREY], part: ["M9 4h14M9 28h14M11 4c0 7 10 17 10 24M21 4c0 7-10 17-10 24", GREEN],
+  skip: ["M5 7l11 9-11 9zM17 7l11 9-11 9z", GREY], report: ["M5 13v6h5l12 6V7l-12 6zM27 13v6", BLUE], button: ["M16 4a8 8 0 0 0-8 8v7l-3 4h22l-3-4v-7a8 8 0 0 0-8-8zM13 28h6", RED],
+  tasks: ["M7 6h18v22H7zM12 3h8v5h-8zM12 18l3 3 5-6", BLUE], timer: ["M16 8a10 10 0 1 0 .01 0zM16 13v5M13 3h6", BLUE], record: [TROPHY, GOLD],
+  map: ["M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19", BLUE], elo: [UI.points, BLUE], rank: [UI.ladder, GREY]
+};
+const roleIcon = id => { const r = roleOf(id); return [r.icon, col(r.team)]; };
 const TABS = [["resume", "Résumé"], ["stats", "Stats détaillées"], ["roles", "Rôles et cartes"], ["parties", "Dernières parties"], ["ranked", "Elo et saisons"]];
 
 const $ = id => document.getElementById(id);
@@ -93,9 +107,13 @@ function toggleFav(t, id, n) {
   favs = isFav(t, id) ? favs.filter(f => !(f.t === t && f.id === id)) : [...favs, { t, id, n }];
   try { localStorage.setItem(FK, JSON.stringify(favs)); } catch { /* navigation privée : gardé jusqu'au rechargement */ }
   side();
-  document.querySelectorAll("button[data-fav]").forEach(b => { if (b.dataset.fav === t && b.dataset.id === id) b.outerHTML = star(t, id, n); });
+  document.querySelectorAll("button[data-fav]").forEach(b => { if (b.dataset.fav === t && b.dataset.id === id) b.outerHTML = (b.classList.contains("ib") ? miniStar : star)(t, id, n); });
 }
 const star = (t, id, n) => { const on = isFav(t, id); return `<button type="button" class="btn" aria-pressed="${on}" data-fav="${t}" data-id="${esc(id)}" data-n="${esc(n)}">${svg(UI.star, "currentColor", 16, 2.4)}${on ? "En favori" : "Ajouter aux favoris"}</button>`; };
+
+const miniStar = (t, id, n) => { const on = isFav(t, id), l = on ? "Retirer des favoris" : "Ajouter aux favoris"; return `<button type="button" class="ib" title="${l}" aria-label="${l} : ${esc(n)}" aria-pressed="${on}" data-fav="${t}" data-id="${esc(id)}" data-n="${esc(n)}">${svg(UI.star, "currentColor", 16, 2.4)}</button>`; };
+// Boutons au bout d’une ligne, visibles au survol. Une étoile active reste visible.
+const quick = (t, id, n) => `<div class="quick">${miniStar(t, id, n)}<a class="ib" href="#/${t === "r" ? "role" : "joueur"}/${esc(id)}" title="Ouvrir la fiche" aria-label="Ouvrir la fiche : ${esc(n)}">${svg(UI.open, "currentColor", 16, 2.6)}</a></div>`;
 
 /* ---------- navigation ---------- */
 const route = () => { const [a = "", b = "", c = ""] = location.hash.replace(/^#\/?/, "").split("/").map(v => { try { return decodeURIComponent(v); } catch { return v; } }); return { a, b, c }; };
@@ -142,7 +160,7 @@ const crumb = (t, h, n) => `<nav class="crumb" aria-label="Fil d’Ariane"><a hr
 /* ---------- classement ---------- */
 function ladderView() {
   return ["Classement", `<header class="head"><h1>Classement</h1><span class="dim">Saison ${season.season}, jusqu’au ${longDay(new Date(season.ends_at) - 1)}</span>${search("Chercher un joueur", S.pq)}</header>
-  <div class="cols"><div class="list"><table class="t" id="placed"><thead><tr><th class="n" scope="col">#</th><th scope="col">Joueur</th><th scope="col">Division</th><th class="n" scope="col">Elo</th><th class="n lg" scope="col">Parties</th><th class="n lg" scope="col">Victoires</th><th class="n lg xl" scope="col">Série</th></tr></thead><tbody id="rows"></tbody></table><p class="msg" id="empty" hidden></p>
+  <div class="cols"><div class="list"><table class="t" id="placed"><thead><tr><th class="n" scope="col">#</th><th scope="col">Joueur</th><th scope="col">Division</th><th class="n" scope="col">Elo</th><th class="n lg" scope="col">Parties</th><th class="n lg" scope="col">Victoires</th><th class="n lg xl" scope="col">Série</th><th class="lg" scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="rows"></tbody></table><p class="msg" id="empty" hidden></p>
   <section id="placing" hidden><h2 class="gh">En placement</h2><ul id="placingRows"></ul></section>
   <section class="how"><h2>Comment ça marche</h2><dl><div><dt>${PLACEMENT} parties</dt><dd>de placement avant de voir son Elo</dd></div><div><dt>${DIVISIONS.length} divisions</dt><dd>de Fer à Challenger</dd></div><div><dt>${MIN_PLAYERS} joueurs</dt><dd>minimum pour qu’une partie soit classée</dd></div></dl><p class="acts"><a class="btn" href="#/points">Voir le système de points</a></p><p class="note">Even More Roles est un mod de fans, non affilié à Innersloth LLC.</p></section></div>
   <aside class="det lg" id="det" aria-label="Détail du joueur"></aside></div>`];
@@ -157,19 +175,19 @@ function fillLadder() {
   const list = ranked(), wait = placing(), q = S.pq.trim().toLowerCase(), hit = p => p.last_name.toLowerCase().includes(q);
   const vis = list.filter(hit), visWait = wait.filter(hit), s = [...list, ...wait].find(p => p.id === S.sel) || list[0] || wait[0];
   const name = p => `<div class="who">${av(p.last_name)}<button type="button" class="hit" data-player="${p.id}">${esc(p.last_name)}</button></div>`;
-  $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n lg">${p.games}</td><td class="n lg">${pct(p.wins, p.games)}</td><td class="n lg xl">${streakText(p.streak)}</td></tr>`).join("");
+  $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n lg">${p.games}</td><td class="n lg">${pct(p.wins, p.games)}</td><td class="n lg xl">${streakText(p.streak)}</td><td class="lg">${quick("p", p.id, p.last_name)}</td></tr>`).join("");
   $("placed").hidden = !vis.length;
   $("empty").hidden = vis.length > 0 || visWait.length > 0 && !!q;
   $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : "Aucune partie classée cette saison pour l’instant.";
   $("placing").hidden = !visWait.length;
-  $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small></li>`).join("");
+  $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
   $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${s.games}/${PLACEMENT})</p>${steps(s.games)}<p class="dim">Son Elo reste caché jusqu’à la ${PLACEMENT}e partie.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
   ${s.elo == null ? "" : `<section class="sec"><h2>Prochaine division</h2>${progress(s.elo)}</section>`}
   <section class="sec"><h2>Cette saison</h2><dl><div class="kv"><dt>Victoires</dt><dd>${s.wins}</dd></div><div class="kv"><dt>Défaites</dt><dd>${s.games - s.wins}</dd></div><div class="kv"><dt>Série en cours</dt><dd>${streakText(s.streak)}</dd></div></dl></section>` : "";
 }
 
 /* ---------- fiche joueur ---------- */
-const cells = (...groups) => `<div class="cells">${groups.map(g => `<dl>${g.map(([a, b]) => `<div><dt>${b}</dt><dd>${a ?? NONE}</dd></div>`).join("")}</dl>`).join("")}</div>`;
+const cells = (...groups) => `<div class="cells">${groups.map(g => `<dl>${g.map(([a, b, i]) => `<div><dt>${b}</dt><dd>${i ? svg(i[0], i[1], 20, 2.4) : ""}<span>${a ?? NONE}</span></dd></div>`).join("")}</dl>`).join("")}</div>`;
 const li = (a, b, c = "") => `<li class="li"><span>${a}</span><span>${b}${c === "" ? "" : `<span class="dim">${c}</span>`}</span></li>`;
 const pan = (t, x) => `<section class="pan"><h2>${t}</h2>${x}</section>`;
 const day = d => new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
@@ -192,16 +210,17 @@ function tabResume(p, g) {
   let best = 0, run = 0;
   [...g].reverse().forEach(v => { run = v.won ? run + 1 : 0; best = Math.max(best, run); });
   const crew = g.filter(v => v.team === "crewmate"), votes = sum(crew, v => v.votes), impG = g.filter(v => v.team === "impostor");
-  const foe = count(g.filter(v => nameOf(v.killed_by)), v => v.killed_by)[0];
-  const prey = count(rows.filter(v => v.killed_by && v.killed_by === p.id), v => v.player_id)[0];
+  // Un Shérif ou un Devin qui se trompe meurt de sa main : ce n’est pas un rival.
+  const foe = count(g.filter(v => v.killed_by !== p.id && nameOf(v.killed_by)), v => v.killed_by)[0];
+  const prey = count(rows.filter(v => v.killed_by && v.killed_by === p.id && v.player_id !== p.id), v => v.player_id)[0];
   const imp = new Map(impG.map(v => [v.game_id, v.won])), duo = {};
   rows.forEach(v => { if (v.team === "impostor" && v.player_id !== p.id && imp.has(v.game_id)) { const d = duo[v.player_id] ??= [0, 0]; d[1]++; if (imp.get(v.game_id)) d[0]++; } });
   const mate = Object.entries(duo).filter(d => d[1][0]).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1])[0];
-  const who = c => `<b style="font-weight:500">${esc(nameOf(c) ?? "?")}</b>`;
+  const who = c => `<a class="lk" href="#/joueur/${esc(c)}">${esc(nameOf(c) ?? "?")}</a>`;
   const wins = g.filter(v => v.won).length;
   return (p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(p.games)}<p class="note">${p.games ? `Encore ${plural(PLACEMENT - p.games, "partie")} avant de découvrir son Elo.` : "Aucune partie classée cette saison."}</p></div>` : `<div class="pan prog"><h2>${division(p.elo)}</h2>${progress(p.elo)}</div>`)
-    + cells([[g.length, "parties, toutes saisons"], [pct(wins, g.length), "victoires"], [pct(g.filter(v => !v.death).length, g.length), "parties finies vivant"], [impG.length ? dec(sum(impG, v => v.kills) / impG.length) : null, "kills par partie en Imposteur"]],
-    [[pct(sum(crew, v => v.good_votes), votes), "bons votes (Coéquipier)"], [streakText(p.streak), "série en cours"], [plural(best, "victoire"), "meilleure série"], [g.length ? plural(Math.max(...g.map(v => v.kills)), "kill") : null, "record en une partie"]])
+    + cells([[g.length, "parties, toutes saisons", I.games], [pct(wins, g.length), "victoires", I.wins], [pct(g.filter(v => !v.death).length, g.length), "parties finies vivant", I.alive], [impG.length ? dec(sum(impG, v => v.kills) / impG.length) : null, "kills par partie en Imposteur", I.kills]],
+    [[pct(sum(crew, v => v.good_votes), votes), "bons votes (Coéquipier)", I.vote], [streakText(p.streak), "série en cours", I.streak], [plural(best, "victoire"), "meilleure série", I.best], [g.length ? plural(Math.max(...g.map(v => v.kills)), "kill") : null, "record en une partie", I.medal]])
     + `<div class="pans">${pan("Victoires par camp", `<ul>${CAMPS.map(k => { const t = g.filter(v => v.team === k), w = t.filter(v => v.won).length; return `<li class="lb"><div>${dot(col(k))}<span class="nm">${TEAMS[k][0]}</span><b>${pct(w, t.length)}</b><span class="q">${w}/${t.length}</span></div><div class="bar"><i style="--c:${col(k)};width:${t.length ? 100 * w / t.length : 0}%"></i></div></li>`; }).join("")}</ul>`)}
     ${pan("Rivalités", `<ul>${li(`Bête noire <span class="dim">l’a tué le plus</span>`, foe ? who(foe[0]) : NONE, foe ? `${foe[1]} fois` : "")}${li("Victime préférée", prey ? who(prey[0]) : NONE, prey ? `${prey[1]} fois` : "")}${li("Meilleur duo d’Imposteurs", mate ? who(mate[0]) : NONE, mate ? `${mate[1][0]}/${mate[1][1]} victoires` : "")}</ul>`)}</div>`;
 }
@@ -209,11 +228,11 @@ function tabStats(p, g) {
   const n = g.length, add = g.filter(v => v.add_ons?.length), tot = f => sum(g, f), part = f => pct(g.filter(f).length, n);
   const ju = tot(v => v.verdicts), sh = tot(v => v.sheriff_kills), sk = tot(v => v.skips), vo = tot(v => v.votes), times = g.map(v => v.task_time).filter(Boolean);
   const h = (t, c, f = "") => `<h2 class="h ${f}">${t}</h2>${cells(c)}`, ratio = (a, b) => b ? `${pct(a, b)} <small>${a}/${b}</small>` : null;
-  return h("Jeu", [[tot(v => v.kills), "kills"], [part(v => !["crewmate", "impostor"].includes(roleKey(v.role))), "parties avec un rôle spécial"], [g.filter(v => v.death === "kill").length, "fois tué"], [g.filter(v => v.death === "vote" || v.death === "judge").length, "fois éjecté"], [`${add.filter(v => v.won).length}/${add.length}`, "avec un add-on (victoires / parties)"]], "f")
-    + h("Survie", [[part(v => v.first_death), "premier mort de la partie"], [part(v => v.death_round === 1), "mort au tour 1"], [part(v => v.death_round === 2), "mort au tour 2"], [n ? mmss(mean(g.map(v => v.lived))) : null, "temps de survie moyen"], [n ? pct(mean(g.map(v => v.length ? Math.min(1, v.lived / v.length) : 1)), 1) : null, "de la partie passée vivant, en moyenne"]])
-    + h("Votes et meetings", [[pct(sk, sk + vo), "votes « passer »"], [tot(v => v.reports), "corps signalés"], [tot(v => v.buzzes), "meetings d’urgence lancés"]])
-    + h("Juge et Shérif", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis"], [ratio(tot(v => v.sheriff_ok), sh), "tirs réussis"]])
-    + h("Tâches", [[pct(tot(v => v.tasks_done), tot(v => v.tasks_total)), "tâches terminées"], [times.length ? mmss(mean(times)) : null, "pour finir ses tâches, en moyenne"], [times.length ? mmss(Math.min(...times)) : null, "record des tâches"]]);
+  return h("Jeu", [[tot(v => v.kills), "kills", I.kills], [part(v => !["crewmate", "impostor"].includes(roleKey(v.role))), "parties avec un rôle spécial", I.special], [g.filter(v => v.death === "kill").length, "fois tué", I.killed], [g.filter(v => v.death === "vote" || v.death === "judge").length, "fois éjecté", I.ejected], [`${add.filter(v => v.won).length}/${add.length}`, "avec un add-on (victoires / parties)", I.addon]], "f")
+    + h("Survie", [[part(v => v.first_death), "premier mort de la partie", I.first], [part(v => v.death_round === 1), "mort au tour 1", I.round1], [part(v => v.death_round === 2), "mort au tour 2", I.round2], [n ? mmss(mean(g.map(v => v.lived))) : null, "temps de survie moyen", I.clock], [n ? pct(mean(g.map(v => v.length ? Math.min(1, v.lived / v.length) : 1)), 1) : null, "de la partie passée vivant, en moyenne", I.part]])
+    + h("Votes et meetings", [[pct(sk, sk + vo), "votes « passer »", I.skip], [tot(v => v.reports), "corps signalés", I.report], [tot(v => v.buzzes), "meetings d’urgence lancés", I.button]])
+    + h("Juge et Shérif", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis", roleIcon("judge")], [ratio(tot(v => v.sheriff_ok), sh), "tirs réussis", roleIcon("sheriff")]])
+    + h("Tâches", [[pct(tot(v => v.tasks_done), tot(v => v.tasks_total)), "tâches terminées", I.tasks], [times.length ? mmss(mean(times)) : null, "pour finir ses tâches, en moyenne", I.timer], [times.length ? mmss(Math.min(...times)) : null, "record des tâches", I.record]]);
 }
 function tabRoles(p, g, colors) {
   const maps = count(g, v => MAPS[v.map_id] ?? "Autre carte").map(([m, c]) => [m, c, g.filter(v => (MAPS[v.map_id] ?? "Autre carte") === m && v.won).length]);
@@ -223,7 +242,7 @@ function tabRoles(p, g, colors) {
     const m = g.filter(v => roleKey(v.role) === r), w = m.filter(v => v.won).length, crew = m[0].team === "crewmate", t = m.map(v => v.task_time).filter(Boolean);
     return `<tr><th scope="row">${roleCell(r, m[0].team)}</th><td class="n">${c}</td><td class="n">${pct(w, c)} <span class="dim">(${w})</span></td><td class="n">${sum(m, v => v.kills)}</td><td class="n">${pct(m.filter(v => !v.death).length, c)}</td><td class="n">${crew ? pct(sum(m, v => v.good_votes), sum(m, v => v.votes)) : NONE}</td><td class="n">${t.length ? mmss(mean(t)) : NONE}</td></tr>`;
   }).join("");
-  return cells([[maps[0] ? esc(maps[0][0]) : null, maps[0] ? `carte préférée (${plural(maps[0][1], "partie")})` : "carte préférée"], [best ? esc(best[0]) : null, best ? `meilleure carte (${pct(best[2], best[1])} de victoires)` : "meilleure carte"]])
+  return cells([[maps[0] ? esc(maps[0][0]) : null, maps[0] ? `carte préférée (${plural(maps[0][1], "partie")})` : "carte préférée", I.map], [best ? esc(best[0]) : null, best ? `meilleure carte (${pct(best[2], best[1])} de victoires)` : "meilleure carte", I.best]])
     + `<h2 class="h">Ses rôles</h2><div class="box"><table class="t"><thead><tr><th scope="col">Rôle</th>${["Parties", "Victoires", "Kills", "Fini vivant", "Bons votes", "Tâches (moy.)"].map(t => `<th class="n" scope="col">${t}</th>`).join("")}</tr></thead><tbody>${tr}</tbody></table></div>
     <div class="pans">${pan("Cartes", `<ul>${maps.map(m => li(esc(m[0]), plural(m[1], "partie"), pct(m[2], m[1]))).join("")}</ul>`)}${pan("Couleurs", `<ul>${colors.slice(0, 5).map(c => li(dot(COLORS[c[0]] ?? "var(--t3)", 10) + esc(c[0]), c[1])).join("")}</ul>`)}${pan("Add-ons", adds.length ? `<ul>${adds.map(a => { const r = roleOf(a[0]); return li(svg(r.icon, col(r.team), 18) + esc(r.name), plural(a[1], "partie"), pct(a[2], a[1])); }).join("")}</ul><p class="note" style="margin:4px 0 8px">Le pourcentage est le taux de victoire.</p>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un add-on.</p>`)}</div>`;
 }
@@ -231,7 +250,7 @@ const result = v => `<span class="${v.won ? "up" : "down"}">${v.won ? "Victoire"
 function death(v) {
   if (!v.death) return "Vivant";
   const k = nameOf(v.killed_by) ?? v.killer_name;
-  const s = { vote: "éjecté", judge: "éjecté par un Juge", left: "a quitté" }[v.death] ?? (k ? `tué par ${esc(k)}` : "tué");
+  const s = { vote: "éjecté", judge: "éjecté par un Juge", left: "a quitté" }[v.death] ?? (v.killed_by === v.player_id ? "mort de sa propre erreur" : k ? `tué par ${esc(k)}` : "tué");
   return `<span class="dim">${v.death_round && v.death !== "left" ? `T${v.death_round}, ${s}` : s[0].toUpperCase() + s.slice(1)}</span>`;
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
@@ -243,13 +262,23 @@ function tabGames(p, g) {
   if (!g.length) return `<p class="dim">Aucune partie classée.</p>`;
   return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th><th class="n" scope="col">Points</th><th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th><th scope="col">Carte</th></tr></thead><tbody>${g.slice(0, 20).map((v, i) => `<tr class="row"><td><button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button></td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td><td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td><td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td><td>${esc(MAPS[v.map_id] ?? "Autre carte")}</td></tr><tr class="more" id="d${i}" hidden><td colspan="8">${detail(v)}</td></tr>`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${Math.min(20, g.length)} dernières parties.` : "Sa seule partie."} Clique sur une partie pour voir le détail de ses points.</p>`;
 }
+// Les saisons durent 3 mois et se suivent : leurs dates se déduisent de la saison en cours.
+function seasonDates(n) {
+  const start = k => { const d = new Date(season.starts_at); d.setUTCMonth(d.getUTCMonth() + 3 * (k - season.season)); return d; };
+  const f = d => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
+  return `${f(start(n))} au ${f(new Date(start(n + 1) - 432e5))}`;
+}
+function finalRank(h) {
+  const all = history.filter(v => v.season === h.season);
+  return `${ordinal(1 + all.filter(v => v.elo > h.elo || v.elo === h.elo && v.wins > h.wins).length)} <span class="dim">sur ${all.length}</span>`;
+}
 function tabRanked(p, g) {
   const cur = g.filter(v => v.season === season.season && v.points != null), r = cur.slice(0, 20), past = history.filter(h => h.player_id === p.id).sort((a, b) => b.season - a.season);
   const pts = r.length ? [r[r.length - 1].elo_before, ...r.map(v => v.elo_after).reverse()] : [];
   const now = p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(p.games)}<p class="note">Son Elo et sa courbe apparaîtront après ${PLACEMENT} parties classées dans la saison.</p></div>`
-    : cells([[num(p.elo), "Elo"], [division(p.elo), "division"], [ordinal(p.rank), "au classement"], [num(Math.max(...cur.map(v => v.elo_after))), "meilleur Elo de la saison"]])
+    : cells([[num(p.elo), "Elo", I.elo], [division(p.elo), "division"], [ordinal(p.rank), "au classement", I.rank], [num(Math.max(...cur.map(v => v.elo_after))), "meilleur Elo de la saison", I.best]])
       + `<h2 class="h" style="margin-bottom:0">Elo sur ses ${r.length} dernières parties de la saison</h2>${chart(pts, r)}`;
-  return now + `<h2 class="h">Saisons passées</h2>${past.length ? `<div class="box"><table class="t"><thead><tr><th scope="col">Saison</th><th scope="col">Division finale</th><th class="n" scope="col">Elo</th><th class="n" scope="col">Parties</th><th class="n" scope="col">Victoires</th></tr></thead><tbody>${past.map(h => `<tr><th scope="row">Saison ${h.season}</th><td>${division(h.elo)}</td><td class="n"><b>${num(h.elo)}</b></td><td class="n">${h.games}</td><td class="n">${pct(h.wins, h.games)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim">Sa division finale s’affichera ici à la fin de la saison.</p>`}<p class="acts" style="margin-top:24px"><a class="btn" href="#/points">Voir le système de points</a></p>`;
+  return now + `<h2 class="h">Saisons passées</h2>${past.length ? `<div class="box"><table class="t past"><thead><tr><th scope="col">Saison</th><th scope="col">Division finale</th><th class="n" scope="col">Elo final</th><th class="n" scope="col">Rang final</th><th class="n" scope="col">Parties</th><th class="n" scope="col">Victoires</th></tr></thead><tbody>${past.map(h => `<tr><th scope="row">Saison ${h.season}<small>${seasonDates(h.season)}</small></th><td>${division(h.elo)}</td><td class="n"><b>${num(h.elo)}</b></td><td class="n">${finalRank(h)}</td><td class="n">${h.games}</td><td class="n">${pct(h.wins, h.games)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim">Sa division finale s’affichera ici à la fin de la saison.</p>`}<p class="acts" style="margin-top:24px"><a class="btn" href="#/points">Voir le système de points</a></p>`;
 }
 function chart(pts, r) {
   if (pts.length < 2) return "";
@@ -329,7 +358,7 @@ function rolesView() {
 function fillRoles() {
   const q = plain(S.rq.trim()), vis = roles.filter(r => (S.team === "all" || r.team === S.team) && (!q || plain(`${r.name} ${r.id.replace(/-/g, " ")} ${r.desc}`).includes(q)));
   const s = vis.find(r => r.id === S.role) || vis[0];
-  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${r.id}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.version === 2 ? `<small class="lg">Arrive en <b>V2</b></small>` : ""}</li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
+  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${r.id}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.version === 2 ? `<small class="lg">Arrive en <b>V2</b></small>` : ""}<div class="lg">${quick("r", r.id, r.name)}</div></li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
   $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${s.id}">Ouvrir la fiche</a>${star("r", s.id, s.name)}</div></div>${props(s)}${s.options ? `<section class="sec"><h2>Réglages par défaut</h2><dl>${s.options.map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>` : ""}` : "";
 }
 const props = r => `<section class="sec"><h2>Propriétés</h2><dl><div class="kv"><dt>Camp</dt><dd style="color:${col(r.team)}">${TEAMS[r.team][0]}</dd></div><div class="kv"><dt>Version</dt><dd>${r.version === 2 ? "Arrive en V2" : "V1"}</dd></div></dl></section>`;
@@ -353,7 +382,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.fav) { toggleFav(d.fav, d.id, d.n); document.querySelector(`button[data-fav="${d.fav}"][data-id="${CSS.escape(d.id)}"]`)?.focus(); }
+  if (d.fav) { const same = () => [...document.querySelectorAll(`button[data-fav="${d.fav}"][data-id="${CSS.escape(d.id)}"]`)], i = same().indexOf(b); toggleFav(d.fav, d.id, d.n); same()[i]?.focus({ preventScroll: true }); }
   else if (d.rm) toggleFav(d.rm, d.id, d.n);
   else if (d.player) { if (small.matches) location.hash = `#/joueur/${d.player}`; else { S.sel = d.player; fillLadder(); document.querySelector(`[data-player="${d.player}"]`)?.focus(); } }
   else if (d.role) { if (small.matches) location.hash = `#/role/${d.role}`; else { S.role = d.role; const l = $("rows"), y = l.scrollTop; fillRoles(); l.scrollTop = y; document.querySelector(`[data-role="${CSS.escape(d.role)}"]`)?.focus({ preventScroll: true }); } }
