@@ -61,7 +61,7 @@ internal sealed class Loner : MeetingCommandRole
     public static List<string> ShownImpostors()
     {
         if (Shown.Count == 0)
-            Shown.AddRange(CustomRoles.All.Where(role => role.Team == Team.Impostor).OrderBy(_ => Random.value).Take(2).Select(role => role.Name));
+            Shown.AddRange(CustomRoles.All.Where(role => role.Team == Team.Impostor && role is not Loner).OrderBy(_ => Random.value).Take(2).Select(role => role.Name));
         return Shown;
     }
 
