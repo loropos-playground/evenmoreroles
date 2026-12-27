@@ -16,7 +16,9 @@ internal static class ModRpc
     public enum Kind : byte
     {
         Settings,
-        Vote
+        Vote,
+        Roles,
+        Reveal
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -46,6 +48,12 @@ internal static class ModRpc
                     break;
                 case Kind.Vote:
                     Features.LiveVotes.Add(reader.ReadByte(), reader.ReadByte());
+                    break;
+                case Kind.Roles:
+                    Roles.CustomRoles.Read(reader);
+                    break;
+                case Kind.Reveal:
+                    Roles.Reveals.Add(reader.ReadByte());
                     break;
             }
         }

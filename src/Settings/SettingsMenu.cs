@@ -6,13 +6,12 @@ using UnityEngine;
 namespace EvenMoreRoles.Settings;
 
 /// <summary>
-/// Ajoute la catégorie « Even More Roles » au-dessus des réglages du jeu, dans le menu de l'hôte
-/// et dans le panneau du lobby. Les positions suivent celles du menu d'origine.
+/// Ajoute les catégories du mod (réglages généraux, puis une par rôle) au-dessus des réglages du jeu,
+/// dans le menu de l'hôte et dans le panneau du lobby. Les positions suivent celles du menu d'origine.
 /// </summary>
 [HarmonyPatch]
 internal static class SettingsMenu
 {
-    private const string Header = "Even More Roles";
     private const string NamePrefix = "EMR_";
     private const int MenuMask = 20;
     private const int PaneMask = 61;
@@ -28,41 +27,44 @@ internal static class SettingsMenu
         if (!IsNormalMode) return;
 
         // On prend la place de la première catégorie, sous le choix de la carte, et on descend les réglages du jeu.
-        var height = 0.63f + 0.45f * GameSettings.All.Length;
+        var height = 0.63f * GameSettings.Sections.Length + 0.45f * GameSettings.All.Length;
         var y = MoveDown(__instance, height);
 
-        var header = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-        header.SetHeader(StringNames.GameSettings, MenuMask);
-        header.Title.SetText(Header);
-        header.transform.localScale = Vector3.one * 0.63f;
-        header.transform.localPosition = new Vector3(-0.903f, y, -2f);
-        y -= 0.63f;
-
-        foreach (var setting in GameSettings.All)
+        foreach (var (title, settings) in GameSettings.Sections)
         {
-            OptionBehaviour option;
-            if (setting.IsToggle)
-            {
-                var toggle = Object.Instantiate(__instance.checkboxOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                SetUpOption(toggle, setting, __instance);
-                toggle.TitleText.SetText(setting.Title);
-                toggle.CheckMark.enabled = setting.Enabled;
-                option = toggle;
-            }
-            else
-            {
-                var number = Object.Instantiate(__instance.numberOptionOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                SetUpOption(number, setting, __instance);
-                number.TitleText.SetText(setting.Title);
-                number.Value = setting.Value;
-                number.AdjustButtonsActiveState();
-                option = number;
-            }
+            var header = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
+            header.SetHeader(StringNames.GameSettings, MenuMask);
+            header.Title.SetText(title);
+            header.transform.localScale = Vector3.one * 0.63f;
+            header.transform.localPosition = new Vector3(-0.903f, y, -2f);
+            y -= 0.63f;
 
-            option.transform.localPosition = new Vector3(0.952f, y, -2f);
-            __instance.Children.Add(option);
-            foreach (var element in option.GetComponentsInChildren<UiElement>()) __instance.ControllerSelectable.Add(element);
-            y -= 0.45f;
+            foreach (var setting in settings)
+            {
+                OptionBehaviour option;
+                if (setting.IsToggle)
+                {
+                    var toggle = Object.Instantiate(__instance.checkboxOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
+                    SetUpOption(toggle, setting, __instance);
+                    toggle.TitleText.SetText(setting.Title);
+                    toggle.CheckMark.enabled = setting.Enabled;
+                    option = toggle;
+                }
+                else
+                {
+                    var number = Object.Instantiate(__instance.numberOptionOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
+                    SetUpOption(number, setting, __instance);
+                    number.TitleText.SetText(setting.Title);
+                    number.Value = setting.Value;
+                    number.AdjustButtonsActiveState();
+                    option = number;
+                }
+
+                option.transform.localPosition = new Vector3(0.952f, y, -2f);
+                __instance.Children.Add(option);
+                foreach (var element in option.GetComponentsInChildren<UiElement>()) __instance.ControllerSelectable.Add(element);
+                y -= 0.45f;
+            }
         }
 
         __instance.scrollBar.SetYBoundsMax(__instance.scrollBar.ContentYBounds.max + height);
@@ -113,8 +115,8 @@ internal static class SettingsMenu
             number.Value = setting.Value;
             number.Increment = setting.Step;
             number.ValidRange = new FloatRange(setting.Min, setting.Max);
-            number.FormatString = setting.Step < 1f ? "0.0" : "0";
-            number.SuffixType = NumberSuffixes.Seconds;
+            number.FormatString = setting.Format;
+            number.SuffixType = NumberSuffixes.None;
             data = number;
         }
 
@@ -164,27 +166,33 @@ internal static class SettingsMenu
 
         // Même ordre que dans le menu : nos réglages d'abord, ceux du jeu en dessous.
         var y = 1.44f;
-        var height = 1.05f + PaneRow * ((GameSettings.All.Length + 1) / 2);
+        var height = 0f;
+        foreach (var (_, settings) in GameSettings.Sections) height += 1.05f + PaneRow * ((settings.Count + 1) / 2);
         foreach (var item in __instance.settingsInfo) item.transform.localPosition += Vector3.down * height;
 
-        var header = Object.Instantiate(__instance.categoryHeaderOrigin, __instance.settingsContainer);
-        header.SetHeader(StringNames.GameSettings, PaneMask);
-        header.Title.SetText(Header);
-        header.transform.localScale = Vector3.one;
-        header.transform.localPosition = new Vector3(-9.77f, y, -2f);
-        __instance.settingsInfo.Add(header.gameObject);
-        y -= 1.05f;
-
-        for (var i = 0; i < GameSettings.All.Length; i++)
+        foreach (var (title, settings) in GameSettings.Sections)
         {
-            var setting = GameSettings.All[i];
-            var panel = Object.Instantiate(__instance.infoPanelOrigin, __instance.settingsContainer);
-            panel.transform.localScale = Vector3.one;
-            panel.transform.localPosition = new Vector3(i % 2 == 0 ? -8.95f : -3f, y - PaneRow * (i / 2), -2f);
-            if (setting.IsToggle) panel.SetInfoCheckbox(StringNames.GameSettings, PaneMask, setting.Enabled);
-            else panel.SetInfo(StringNames.GameSettings, setting.ValueText, PaneMask);
-            panel.titleText.SetText(setting.Title);
-            __instance.settingsInfo.Add(panel.gameObject);
+            var header = Object.Instantiate(__instance.categoryHeaderOrigin, __instance.settingsContainer);
+            header.SetHeader(StringNames.GameSettings, PaneMask);
+            header.Title.SetText(title);
+            header.transform.localScale = Vector3.one;
+            header.transform.localPosition = new Vector3(-9.77f, y, -2f);
+            __instance.settingsInfo.Add(header.gameObject);
+            y -= 1.05f;
+
+            for (var i = 0; i < settings.Count; i++)
+            {
+                var setting = settings[i];
+                var panel = Object.Instantiate(__instance.infoPanelOrigin, __instance.settingsContainer);
+                panel.transform.localScale = Vector3.one;
+                panel.transform.localPosition = new Vector3(i % 2 == 0 ? -8.95f : -3f, y - PaneRow * (i / 2), -2f);
+                if (setting.IsToggle) panel.SetInfoCheckbox(StringNames.GameSettings, PaneMask, setting.Enabled);
+                else panel.SetInfo(StringNames.GameSettings, setting.ValueText, PaneMask);
+                panel.titleText.SetText(setting.Title);
+                __instance.settingsInfo.Add(panel.gameObject);
+            }
+
+            y -= PaneRow * ((settings.Count + 1) / 2);
         }
 
         __instance.scrollBar.CalculateAndSetYBounds(__instance.settingsInfo.Count + 10, 2f, 6f, PaneRow);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EvenMoreRoles.Roles;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -8,13 +9,14 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Une fois mort, affiche le rôle de chaque joueur (et ses tâches s'il est crewmate),
 /// au-dessus des têtes et en réunion. Visible seulement par les joueurs qui ont le mod.
+/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, et l'hôte son propre rôle du mod.
 /// </summary>
 [HarmonyPatch]
 internal static class DeadRoleInfo
 {
     private const string LabelName = "EMR_RoleInfo";
 
-    private readonly record struct KnownRole(string Name, bool IsImpostor);
+    private readonly record struct KnownRole(string Name, Team Team);
 
     // Le jeu remplace le rôle d'un mort par « fantôme » : on garde le dernier rôle connu de son vivant.
     private static readonly Dictionary<byte, KnownRole> RolesWhenAlive = new();
@@ -33,38 +35,43 @@ internal static class DeadRoleInfo
     private static void UpdatePlayers()
     {
         var inGame = GameState.InGame;
-        var visible = inGame && GameState.LocalPlayerIsDead;
+        var dead = GameState.LocalPlayerIsDead;
 
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             if (player == null || player.Data == null) continue;
             if (inGame) RememberRole(player.Data);
             var name = player.cosmetics?.nameText;
-            if (name != null) UpdateLabel(PlayerLabels, player.PlayerId, name, new Vector3(0f, 0.2f, 0f), player.Data, visible);
+            if (name != null) UpdateLabel(PlayerLabels, player.PlayerId, name, new Vector3(0f, 0.2f, 0f), player.Data, inGame && (dead || IsOwnRole(player.PlayerId)), dead);
         }
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]
     private static void UpdateMeeting(MeetingHud __instance)
     {
-        var visible = GameState.LocalPlayerIsDead;
+        var dead = GameState.LocalPlayerIsDead;
         foreach (var area in __instance.playerStates)
         {
             if (area == null || area.NameText == null) continue;
             var id = area.PlayerId.Value;
             var data = GameData.Instance.GetPlayerById(id);
-            if (data != null) UpdateLabel(MeetingLabels, id, area.NameText, new Vector3(0f, -0.18f, 0f), data, visible);
+            if (data != null) UpdateLabel(MeetingLabels, id, area.NameText, new Vector3(0f, -0.18f, 0f), data, dead || Reveals.Contains(id) || IsOwnRole(id), dead);
         }
     }
+
+    // Les autres joueurs reçoivent leur rôle avec leur pseudo (RoleDisplay), l'hôte ne peut pas.
+    private static bool IsOwnRole(byte id) =>
+        GameState.AmHost && PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == id && CustomRoles.Of(id) != null;
 
     private static void RememberRole(NetworkedPlayerInfo data)
     {
         if (data.IsDead || data.Role == null) return;
-        RolesWhenAlive[data.PlayerId] = new KnownRole(data.Role.NiceName, data.Role.IsImpostor);
+        RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data),
+            CustomRoles.Of(data.PlayerId)?.Team ?? (data.Role.IsImpostor ? Team.Impostor : Team.Crewmate));
     }
 
     private static void UpdateLabel(Dictionary<byte, TextMeshPro> labels, byte id, TextMeshPro name, Vector3 offset,
-        NetworkedPlayerInfo data, bool visible)
+        NetworkedPlayerInfo data, bool visible, bool showTasks)
     {
         labels.TryGetValue(id, out var label);
         if (!visible || !RolesWhenAlive.TryGetValue(id, out var role))
@@ -77,14 +84,14 @@ internal static class DeadRoleInfo
         if (!label.gameObject.activeSelf) label.gameObject.SetActive(true);
 
         var text = role.Name;
-        if (!role.IsImpostor)
+        if (showTasks && role.Team == Team.Crewmate)
         {
             var (done, total) = CountTasks(data);
             text += $" {done}/{total}";
         }
 
         if (label.text != text) label.SetText(text);
-        label.color = role.IsImpostor ? Palette.ImpostorRed : Palette.CrewmateBlue;
+        label.color = CustomRole.ColorOf(role.Team);
     }
 
     private static TextMeshPro CreateLabel(TextMeshPro name, Vector3 offset)

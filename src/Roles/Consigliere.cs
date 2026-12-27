@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+using EvenMoreRoles.Settings;
+
+namespace EvenMoreRoles.Roles;
+
+/// <summary>
+/// Conseillère : en réunion, son vote est annulé et révèle à tous les Imposteurs le rôle exact du joueur visé.
+/// Elle revote ensuite. Sans révélation restante, ou sur un joueur déjà révélé, son vote compte tout de suite.
+/// </summary>
+internal sealed class Consigliere : CustomRole
+{
+    private readonly Setting _perGame = Setting.Count("consigliere.per-game", "Révélations par partie", 2f, 1f, 5f);
+    private readonly Setting _perMeeting = Setting.Count("consigliere.per-meeting", "Révélations par réunion", 1f, 1f, 5f);
+
+    private readonly HashSet<byte> _revealed = new();
+    private int _usedThisMeeting;
+
+    public Consigliere()
+    {
+        Settings.Add(_perGame);
+        Settings.Add(_perMeeting);
+    }
+
+    public override string Id => "consigliere";
+    public override string Name => "Conseillère";
+    public override string Blurb => "Vote en réunion pour révéler un rôle à ton équipe";
+    public override Team Team => Team.Impostor;
+
+    public override void OnGameStart()
+    {
+        _revealed.Clear();
+        _usedThisMeeting = 0;
+    }
+
+    public override void OnMeetingStart() => _usedThisMeeting = 0;
+
+    public override bool UsesVote(PlayerControl voter, PlayerControl target)
+    {
+        if (_revealed.Count >= (int)_perGame.Value || _usedThisMeeting >= (int)_perMeeting.Value) return false;
+        if (!_revealed.Add(target.PlayerId)) return false;
+        _usedThisMeeting++;
+
+        var reveal = $"{PrivateMessage.PlainName(target)} est {CustomRoles.RoleName(target.Data)}.";
+        var left = (int)_perGame.Value - _revealed.Count;
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            if (player == null || player.Data == null || player.Data.Disconnected) continue;
+            if (player.Data.Role == null || !player.Data.Role.IsImpostor) continue;
+
+            Reveals.Send(player, target.PlayerId);
+            PrivateMessage.Send(player, Name, player.PlayerId == voter.PlayerId
+                ? $"{reveal} Ton vote est annulé : revote pour qu'il compte. Révélations restantes : {left}."
+                : reveal);
+        }
+
+        return true;
+    }
+}

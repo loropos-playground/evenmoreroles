@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EvenMoreRoles.Roles;
 using EvenMoreRoles.Settings;
 using HarmonyLib;
 using InnerNet;
@@ -101,8 +102,9 @@ internal static class GameTracker
     });
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote), typeof(PlayerId), typeof(PlayerId))]
-    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId)
+    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId, bool __runOriginal)
     {
+        if (!__runOriginal) return; // Vote annulé par un pouvoir : seul le vote suivant compte.
         var voter = srcPlayerId.Value;
         var suspect = suspectPlayerId.Value;
         Safely(() =>
@@ -206,9 +208,9 @@ internal static class GameTracker
         {
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
-            player.Role = data.Role.Role.ToString();
-            // Les rôles Neutres n'existent pas encore dans le mod : ils devront renvoyer « neutral » ici.
-            player.Team = data.Role.IsImpostor ? "impostor" : "crewmate";
+            var custom = CustomRoles.Of(player.Slot);
+            player.Role = custom?.Id ?? data.Role.Role.ToString();
+            player.Team = custom?.Team == Team.Neutral ? "neutral" : data.Role.IsImpostor ? "impostor" : "crewmate";
         }
     }
 

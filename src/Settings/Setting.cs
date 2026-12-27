@@ -25,17 +25,26 @@ internal sealed class Setting
     public static Setting Seconds(string key, string title, float defaultValue, float min, float max, float step) =>
         new(key, title, defaultValue) { Min = min, Max = max, Step = step };
 
+    public static Setting Count(string key, string title, float defaultValue, float min, float max) =>
+        new(key, title, defaultValue) { Min = min, Max = max, Step = 1f, Suffix = "" };
+
+    public static Setting Percent(string key, string title, float defaultValue) =>
+        new(key, title, defaultValue) { Max = 100f, Step = 5f, Suffix = " %" };
+
     public string Key { get; }
     public string Title { get; }
     public bool IsToggle { get; private init; }
     public float Min { get; private init; }
     public float Max { get; private init; }
     public float Step { get; private init; }
+    public string Suffix { get; private init; } = " s";
 
     public float Value => GameState.AmHost ? _saved?.Value ?? _default : _received;
     public bool Enabled => Value > 0f;
 
-    public string ValueText => Step < 1f ? $"{Value:0.0} s" : $"{Value:0} s";
+    /// <summary>Format du nombre pour le jeu, unité comprise.</summary>
+    public string Format => (Step < 1f ? "0.0" : "0") + (Suffix == "" ? "" : $"'{Suffix}'");
+    public string ValueText => Value.ToString(Format);
 
     public void Bind(ConfigFile config)
     {

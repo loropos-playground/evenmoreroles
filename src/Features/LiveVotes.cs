@@ -27,9 +27,10 @@ internal static class LiveVotes
     private static void Clear() => Votes.Clear();
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote), typeof(PlayerId), typeof(PlayerId))]
-    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId)
+    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId, bool __runOriginal)
     {
-        if (!GameState.AmHost || !GameSettings.LiveVotes.Enabled) return;
+        // Un vote annulé par un pouvoir n'a pas lieu : même les morts ne le voient pas.
+        if (!__runOriginal || !GameState.AmHost || !GameSettings.LiveVotes.Enabled) return;
         var voter = srcPlayerId.Value;
         var target = suspectPlayerId.Value;
         Add(voter, target);

@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Linq;
 using BepInEx.Configuration;
+using EvenMoreRoles.Roles;
 using HarmonyLib;
 using Hazel;
 
@@ -18,10 +21,17 @@ internal static class GameSettings
     public static readonly Setting SharedScan = Setting.Toggle("ScannerAPlusieurs", "Scanner à plusieurs");
     public static readonly Setting TestMode = Setting.Toggle("ModeTest", "Mode test (seul)");
 
-    public static readonly Setting[] All =
-    {
-        LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
-    };
+    /// <summary>Les catégories du menu du lobby, dans l'ordre : le mod, puis une par rôle.</summary>
+    public static readonly (string Title, IReadOnlyList<Setting> Settings)[] Sections =
+        new (string, IReadOnlyList<Setting>)[]
+        {
+            ("Even More Roles", new[]
+            {
+                LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
+            })
+        }.Concat(CustomRoles.All.Select(role => (role.Name, (IReadOnlyList<Setting>)role.Settings))).ToArray();
+
+    public static readonly Setting[] All = Sections.SelectMany(section => section.Settings).ToArray();
 
     public static void Bind(ConfigFile config)
     {

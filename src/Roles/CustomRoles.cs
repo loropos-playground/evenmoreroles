@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AmongUs.GameOptions;
+using EvenMoreRoles.Settings;
+using HarmonyLib;
+using Hazel;
+
+namespace EvenMoreRoles.Roles;
+
+/// <summary>
+/// Liste des rôles du mod, leur tirage chez l'hôte et leur envoi aux joueurs qui ont aussi le mod.
+/// Un rôle tiré prend la place d'un joueur de son camp, qui reçoit alors le rôle de base du jeu.
+/// </summary>
+[HarmonyPatch]
+internal static class CustomRoles
+{
+    public static readonly CustomRole[] All = { new Consigliere() };
+
+    private static readonly Dictionary<byte, CustomRole> Assigned = new();
+
+    // Pendant le tirage du jeu : place d'un Imposteur (0 pour le premier choisi) et rôle du mod qui l'attend.
+    private static readonly Dictionary<int, CustomRole> ImpostorSlots = new();
+    private static bool _selecting;
+    private static int _impostorsSeen;
+
+    public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
+
+    public static CustomRole? OfLocalPlayer => PlayerControl.LocalPlayer == null ? null : Of(PlayerControl.LocalPlayer.PlayerId);
+
+    /// <summary>Nom du rôle exact d'un joueur vivant.</summary>
+    public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? data.Role.NiceName;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
+    private static void ForgetLastGame()
+    {
+        // Selon le chargement, le tirage peut déjà être en cours chez l'hôte : il fait son propre nettoyage.
+        if (!GameState.AmHost) Assigned.Clear();
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
+    private static void OnGameJoined() => Assigned.Clear();
+
+    // ---------------------------------------------------------------- tirage
+
+    [HarmonyPrefix, HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
+    private static void BeforeSelection()
+    {
+        Assigned.Clear();
+        ImpostorSlots.Clear();
+        _impostorsSeen = 0;
+        _selecting = false;
+        if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
+
+        foreach (var role in All) role.OnGameStart();
+
+        var players = 0;
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected && !data.IsDead) players++;
+        var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
+
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled && UnityEngine.Random.value * 100f < r.Chance.Value));
+        var slots = Shuffle(Enumerable.Range(0, impostors));
+        for (var i = 0; i < drawn.Count && i < slots.Count; i++) ImpostorSlots[slots[i]] = drawn[i];
+        _selecting = true;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
+    private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
+    {
+        if (!_selecting || !RoleManager.IsImpostorRole(roleType)) return;
+        if (!ImpostorSlots.Remove(_impostorsSeen++, out var role)) return;
+        Assigned[__instance.PlayerId] = role;
+        roleType = RoleTypes.Impostor;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
+    private static void AfterSelection()
+    {
+        if (!_selecting) return;
+        _selecting = false;
+        if (ImpostorSlots.Count > 0)
+            Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
+        Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
+        Send();
+    }
+
+    private static List<T> Shuffle<T>(IEnumerable<T> items) => items.OrderBy(_ => UnityEngine.Random.value).ToList();
+
+    // ---------------------------------------------------------------- envoi
+
+    private static void Send() => ModRpc.SendFromHost(ModRpc.Kind.Roles, writer =>
+    {
+        writer.Write((byte)Assigned.Count);
+        foreach (var (player, role) in Assigned)
+        {
+            writer.Write(player);
+            writer.Write(role.Id);
+        }
+    });
+
+    public static void Read(MessageReader reader)
+    {
+        Assigned.Clear();
+        var count = reader.ReadByte();
+        for (var i = 0; i < count; i++)
+        {
+            var player = reader.ReadByte();
+            var id = reader.ReadString();
+            // Une version plus ancienne du mod peut ne pas connaître ce rôle.
+            var role = Array.Find(All, r => r.Id == id);
+            if (role != null) Assigned[player] = role;
+        }
+    }
+
+    // ---------------------------------------------------------------- réunions
+
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
+    private static void OnMeetingStart()
+    {
+        if (!GameState.AmHost) return;
+        foreach (var role in Assigned.Values) role.OnMeetingStart();
+    }
+}
