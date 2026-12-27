@@ -20,7 +20,11 @@ internal static class VotePower
         // Un vote qui ne vise personne est un « passer » : il compte toujours.
         var voter = FindAlive(srcPlayerId.Value);
         var target = FindAlive(suspectPlayerId.Value);
-        if (voter == null || target == null || !role.UsesVote(voter, target)) return true;
+        var used = voter != null && target != null && role.UsesVote(voter, target);
+
+        // Numéros des joueurs seulement, sans pseudo. 253 et plus : « passer ».
+        Plugin.Logger.LogInfo($"Pouvoir : {role.Id} {srcPlayerId.Value} vise {suspectPlayerId.Value}, vote {(used ? "annulé" : "compté")}");
+        if (!used) return true;
 
         // Un peu après : chez l'hôte, le jeu n'a pas fini de fermer ses propres boutons de vote.
         Later.Run(0.1f, () =>
