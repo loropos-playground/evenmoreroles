@@ -17,6 +17,19 @@ def role(ident):
 
 # ================================================================ Imposteurs
 
+@role("impostor")
+def _():
+    couteau = groupe(366, 96, 1.35, COUTEAU, 12)
+    corps = perso(388, 500, 1.02, "rouge", couteau + bras(COULEURS["rouge"], 366, 146, (266, 190)), ombre=False,
+                  visiere=VISIERE + p("M180 98L228 116M290 98L250 116", stroke="#c51111", w=12))
+    trou = ovale(392, 432, 206, 44, "#56636f", 10) + ovale(392, 432, 180, 34, "#07090b", 8)
+    devant = p("M186 432C186 492 598 492 598 432H572C572 478 212 478 212 432Z", "#6b7883", w=8)
+    grille = p("M618 446H748L772 484H632Z", "#6b7883", w=9) + p("M644 457H744M650 471H752", w=8)
+    decoupe = '<defs><clipPath id="sortie"><path d="M0 0H784V432H572C572 478 212 478 212 432H0Z"/></clipPath></defs>'
+    return (salle("#43202a", "#1c0d12", "#ff4b42", 400) + faisceau(392, -10, 200, 590, 432, "#ff8a7a", .22) + cadavre(112, 420, .62, "cyan")
+            + trou + grille + decoupe + '<g clip-path="url(#sortie)">' + corps + "</g>" + devant)
+
+
 @role("consigliere")
 def _():
     loupe = p("M322 218L372 262", w=40) + p("M322 218L372 262", stroke="#7a4a22", w=24) + rond(396, 150, 74, "#bfe9ff", 14, extra='fill-opacity=".35"') + rond(396, 150, 74, "none", 24) + rond(396, 150, 74, "none", 12, "#e0b040") + p("M356 128C366 108 384 100 402 100", stroke="#fff", w=10)
