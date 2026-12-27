@@ -28,10 +28,10 @@ internal static class RoleBriefing
         Waiting.Clear();
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = Prepare("Ton rôle", data);
+            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = BuildSheet("Ton rôle", data);
     }
 
-    private static (string Title, string Text) Prepare(string title, NetworkedPlayerInfo data)
+    private static (string Title, string Text) BuildSheet(string title, NetworkedPlayerInfo data)
     {
         var (name, text) = RoleGuide.DescribeRoleOf(data);
         return ($"{title} : {name}", text + AddOns.Describe(data.PlayerId));
@@ -41,7 +41,7 @@ internal static class RoleBriefing
     /// <param name="note">Texte ajouté à la fin de la fiche.</param>
     public static void AnnounceNewRole(PlayerControl player, string note = "")
     {
-        var (title, text) = Prepare("Ton nouveau rôle", player.Data);
+        var (title, text) = BuildSheet("Ton nouveau rôle", player.Data);
         Waiting[player.PlayerId] = (title, text + note);
         StatusLine.SetAlert(player, $"Tu es maintenant {RoleGuide.ExactName(player.Data)}", AlertSource);
         Later.Run(AlertTime, () => { if (player != null && player.Data != null) StatusLine.SetAlert(player, "", AlertSource); });

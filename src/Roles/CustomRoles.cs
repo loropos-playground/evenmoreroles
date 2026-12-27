@@ -60,8 +60,13 @@ internal static class CustomRoles
     /// <summary>Un joueur prend le rôle d'un autre, qui le perd. Sans rôle du mod, il ne garde que celui du jeu.</summary>
     public static void Transfer(byte from, byte to)
     {
-        if (Assigned.Remove(from, out var role)) Assigned[to] = role;
+        if (Assigned.Remove(from, out var role))
+        {
+            Assigned[to] = role;
+            role.OnStolen();
+        }
         else Assigned.Remove(to);
+
         if (role?.Team == Team.Neutral)
         {
             RobbedNeutrals.Add(from);
@@ -253,6 +258,7 @@ internal static class CustomRoles
     private static void OnEjection(NetworkedPlayerInfo player, bool wasOverruled)
     {
         if (!GameState.AmHost || !GameState.InGame || player == null) return;
+        Plugin.Logger.LogInfo($"Éjection de {player.PlayerId}{(wasOverruled ? ", par le Juge" : "")}");
         foreach (var role in InGame<CustomRole>())
             if (OwnerOf(role) is { } owner) role.OnEjection(owner, player, wasOverruled);
     }

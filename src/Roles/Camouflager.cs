@@ -96,7 +96,8 @@ internal sealed class Camouflager : MenuRole
     }
 
     /// <summary>Rend à chacun son apparence. Sans effet si personne n'est camouflé.</summary>
-    public void Stop()
+    /// <param name="atOnce">Vrai avant une réunion ou la fin : les couleurs doivent être justes dès que l'écran suivant est créé.</param>
+    public void Stop(bool atOnce)
     {
         if (!_active) return;
         _active = false;
@@ -104,16 +105,19 @@ internal sealed class Camouflager : MenuRole
         var delay = 0f;
         foreach (var (id, look) in _looks)
         {
-            Later.Run(delay, () =>
-            {
-                foreach (var player in PlayerControl.AllPlayerControls)
-                    if (player != null && player.PlayerId == id && player.Data is { Disconnected: false }) Wear(player, look, !player.Data.IsDead);
-            });
+            if (atOnce) GiveBack(id, look);
+            else Later.Run(delay, () => GiveBack(id, look));
             delay += TimeBetweenPlayers;
         }
 
         _looks.Clear();
         RefreshNames();
+    }
+
+    private static void GiveBack(byte id, Look look)
+    {
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.PlayerId == id && player.Data is { Disconnected: false }) Wear(player, look, !player.Data.IsDead);
     }
 
     private void RefreshNames()
@@ -125,20 +129,20 @@ internal sealed class Camouflager : MenuRole
     public override void BeforeMeeting()
     {
         base.BeforeMeeting();
-        Stop(); // La réunion doit montrer les vraies couleurs.
+        Stop(atOnce: true); // La réunion doit montrer les vraies couleurs.
     }
 
     public override void OnUpdate(PlayerControl player)
     {
         base.OnUpdate(player);
-        if (_active && Time.time >= _endAt) Stop();
+        if (_active && Time.time >= _endAt) Stop(atOnce: false);
         StatusLine.Set(player, _active ? $"Camouflage : {Mathf.CeilToInt(_endAt - Time.time)} s" : "");
     }
 
     // Le camouflage finit normalement s'il meurt.
     public override void OnOwnerDied()
     {
-        if (_active && Time.time >= _endAt) Stop();
+        if (_active && Time.time >= _endAt) Stop(atOnce: false);
     }
 
     // Il compte comme un sabotage : pas deux en même temps. Les portes ne passent pas par ici.

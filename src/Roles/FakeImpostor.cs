@@ -18,9 +18,6 @@ internal abstract class FakeImpostor : CustomRole
     // mais une fois le texte de l'éjection calculé chez les joueurs les plus lents.
     private const float ExileMargin = 2f;
 
-    // Au premier round, il n'y a pas d'éjection : les joueurs les plus lents doivent avoir fini l'écran de début.
-    private const float FirstRoundMargin = 6f;
-
     private bool _roundStarted;
     private bool _armed;     // Son jeu le croit Imposteur.
     private bool _disguised; // Son jeu voit les Imposteurs en Coéquipiers.
@@ -32,7 +29,7 @@ internal abstract class FakeImpostor : CustomRole
     /// <summary>Numéro du round, 1 pour le premier. Vaut 0 avant.</summary>
     protected int Round { get; private set; }
 
-    /// <summary>Vrai tant qu'il peut utiliser son bouton.</summary>
+    /// <summary>Vrai tant qu'il peut utiliser son bouton. Toujours faux au premier round, qui n'a pas d'éjection.</summary>
     protected abstract bool CanUseButton { get; }
 
     /// <summary>Appelé au début d'un round, juste avant de lui donner son bouton s'il peut l'utiliser.</summary>
@@ -69,10 +66,9 @@ internal abstract class FakeImpostor : CustomRole
         var round = ++Round;
         OnNewRound();
         if (!CanUseButton) return; // Il reste Coéquipier pour son jeu : rien à lui cacher.
-        var margin = round == 1 ? FirstRoundMargin : ExileMargin;
-        Later.Run(margin, () => { if (IsStillIn(round, player)) Arm(player); });
+        Later.Run(ExileMargin, () => { if (IsStillIn(round, player)) Arm(player); });
         // Après son propre rôle : un jeu qui ne voit aucun Imposteur en vie à la fin d'une éjection attend l'écran de fin et reste noir.
-        Later.Run(margin + 0.4f, () => { if (IsStillIn(round, player) && _armed) Disguise(player); });
+        Later.Run(ExileMargin + 0.4f, () => { if (IsStillIn(round, player) && _armed) Disguise(player); });
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]

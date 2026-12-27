@@ -59,7 +59,7 @@ internal static class GameEnd
 
         SoloResult = $"{Highlight.Bold(ModMessage.PlainName(winner))} a gagné seul. Son rôle : {Highlight.Paint(_solo.Name, _solo.Team)}.";
         Stats.GameTracker.FinishSolo(winner.PlayerId);
-        CustomRoles.Get<Camouflager>()?.Stop();
+        CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
         foreach (var role in CustomRoles.InGame<FakeImpostor>()) role.Forget();
         foreach (var player in PlayerControl.AllPlayerControls) SetFinalRole(player, player != null && player.PlayerId == winner.PlayerId);
         EndLater(GameOverReason.ImpostorsByKill, false);
@@ -71,7 +71,7 @@ internal static class GameEnd
         if (!GameState.AmHost || _ready) return true;
         if (_waiting || _solo != null) return false; // Le jeu redemande la fin à chaque image.
 
-        CustomRoles.Get<Camouflager>()?.Stop();
+        CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
         var mustWait = false;
         foreach (var role in CustomRoles.InGame<FakeImpostor>()) mustWait |= role.TellTruthBeforeEnd();
 

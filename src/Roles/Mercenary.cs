@@ -38,6 +38,9 @@ internal sealed class Mercenary : CustomRole
 
     public override void OnGameStart() => _left = null;
 
+    // Il repart sans compte à rebours, jusqu'à son premier kill.
+    public override void OnStolen() => _left = null;
+
     // Après la réunion, il repart de sa valeur de départ.
     public override void BeforeMeeting()
     {

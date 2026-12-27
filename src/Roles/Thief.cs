@@ -12,7 +12,6 @@ internal sealed class Thief : FakeImpostor
 
     private readonly Setting _cooldown = Setting.Seconds("thief.cooldown-vol", "Cooldown du vol", 22.5f, 1f, 60f, 0.5f);
     private readonly Setting _neutrals = Setting.Toggle("thief.peut-voler-neutre", "Peut voler un Neutre", true);
-    private readonly Setting _firstRound = Setting.Toggle("thief.peut-voler-premier-round", "Peut voler dès le premier round");
 
     private bool _hasFired;
 
@@ -20,7 +19,6 @@ internal sealed class Thief : FakeImpostor
     {
         Options.Add(_cooldown);
         Options.Add(_neutrals);
-        Options.Add(_firstRound);
     }
 
     public override string Id => "thief";
@@ -32,7 +30,8 @@ internal sealed class Thief : FakeImpostor
 
     public override Team Team => Team.Neutral;
     public override float? KillCooldown => _cooldown.Value;
-    protected override bool CanUseButton => !_hasFired && (Round > 1 || _firstRound.Enabled);
+    // Au premier round, il n'y a pas d'éjection pour lui donner son bouton : sans le mod, il ne le verrait pas.
+    protected override bool CanUseButton => !_hasFired && Round > 1;
 
     public override void OnGameStart()
     {
