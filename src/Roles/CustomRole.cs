@@ -66,6 +66,9 @@ internal abstract class CustomRole
     /// <summary>Appelé chez l'hôte au début d'une réunion, si le joueur est vivant.</summary>
     public virtual void OnMeetingStart(PlayerControl player) { }
 
+    /// <summary>Appelé chez l'hôte plusieurs fois par seconde entre les réunions, si le joueur est vivant.</summary>
+    public virtual void OnUpdate(PlayerControl player) { }
+
     /// <summary>
     /// Appelé chez l'hôte quand le joueur vote pour un joueur vivant, qui peut être lui-même.
     /// Renvoie vrai si le vote sert au pouvoir : il est alors annulé, et le joueur doit revoter.

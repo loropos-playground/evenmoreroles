@@ -33,9 +33,6 @@ internal sealed class PlannedRole
     /// <summary>Repris des fiches de <c>site/roles.json</c>, la V1 d'abord.</summary>
     public static readonly PlannedRole[] All =
     {
-        new("tracker", "Traqueur", Roles.Team.Crewmate, 1, "En réunion, il choisit un joueur à suivre en votant pour lui. Il sait ensuite dans quelle salle ce joueur se trouve, jusqu'à la fin de la partie.",
-            Count("personnes-suivies-partie", "Personnes suivies par partie", 1f, 1f, 5f),
-            Seconds("delai-entre-deux-mises-jour", "Délai entre deux mises à jour", 3f, 1f, 10f, 1f)),
         new("judge", "Juge", Roles.Team.Crewmate, 1, "Après avoir fait une partie de ses tâches, il peut juger un joueur pendant une réunion, quel que soit le résultat du vote. Si l'accusé est Imposteur ou Neutre, il est éjecté. Sinon, c'est le Juge qui est éjecté.",
             Count("jugements-partie", "Jugements par partie", 1f, 1f, 5f),
             Toggle("neutre-compte-comme-coupable", "Un Neutre compte comme coupable", true),

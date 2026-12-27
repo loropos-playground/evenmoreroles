@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Roles;
@@ -21,6 +22,9 @@ internal static class RoleDisplay
 
     public static string WithoutRole(string name)
     {
+        // La ligne d'un pouvoir est au-dessus du pseudo, avec autant de lignes vides en dessous.
+        var lines = name.Split('\n');
+        name = lines[lines.Length / 2];
         var end = name.IndexOf(Separator, System.StringComparison.Ordinal);
         return end < 0 ? name : name[..end];
     }
@@ -30,8 +34,20 @@ internal static class RoleDisplay
     {
         var name = player.Data.PlayerName;
         var role = CustomRoles.Of(player.PlayerId);
-        if (player.PlayerId == viewer.PlayerId) return role == null ? name : WithRole(name, role.Name, role.Team);
+        if (player.PlayerId == viewer.PlayerId)
+        {
+            if (role != null) name = WithRole(name, role.Name, role.Team);
+            return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
+        }
+
         return AreAllies(player.Data, viewer.Data) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
+    }
+
+    // Le jeu centre tout le texte : les lignes vides gardent le pseudo à sa place, au-dessus du nom de la couleur.
+    private static string WithStatus(string name, string status)
+    {
+        var lines = status.Split('\n');
+        return string.Concat(lines.Select(line => $"<size=70%>{line}</size>\n")) + name + string.Concat(lines.Select(_ => "\n<size=70%>\u00A0</size>"));
     }
 
     /// <summary>Vrai pour deux Imposteurs différents : ils connaissent leurs rôles.</summary>

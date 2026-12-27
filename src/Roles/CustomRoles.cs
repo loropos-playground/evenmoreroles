@@ -5,6 +5,7 @@ using AmongUs.GameOptions;
 using EvenMoreRoles.Settings;
 using HarmonyLib;
 using Hazel;
+using UnityEngine;
 
 namespace EvenMoreRoles.Roles;
 
@@ -16,7 +17,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere(), new Voyante(), new Tosseur() };
+    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur() };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
@@ -25,6 +26,7 @@ internal static class CustomRoles
     private static readonly HashSet<byte> NotPlainCrewmates = new(); // Imposteurs et rôles gardés du jeu, comme le Juge.
     private static bool _selecting;
     private static int _impostorsSeen;
+    private static float _nextUpdate;
 
     public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
 
@@ -142,6 +144,23 @@ internal static class CustomRoles
             // Une version plus ancienne du mod peut ne pas connaître ce rôle.
             var role = Array.Find(All, r => r.Id == id);
             if (role != null) Assigned[player] = role;
+        }
+    }
+
+    // ---------------------------------------------------------------- pendant la partie
+
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    private static void Update()
+    {
+        if (!GameState.AmHost || !GameState.InGame || Assigned.Count == 0 || Time.time < _nextUpdate && _nextUpdate - Time.time < 1f) return;
+        _nextUpdate = Time.time + 0.25f;
+        if (StatusLine.IsPaused) return;
+
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            if (player == null || player.Data == null || player.Data.Disconnected || Of(player.PlayerId) is not { } role) continue;
+            if (player.Data.IsDead) StatusLine.Set(player, ""); // Un mort perd son pouvoir.
+            else role.OnUpdate(player);
         }
     }
 

@@ -27,8 +27,15 @@ internal static class ModMessage
     public static void SendPublic(string title, string text)
     {
         // Un envoi par joueur : chacun doit retrouver ensuite le pseudo qu'il voyait avant.
+        // Ils sont étalés, pour ne pas tout envoyer d'un coup dans une partie pleine.
+        var sent = 0;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (player != null && player.Data != null && !player.Data.Disconnected) SendPrivate(player, title, text);
+        {
+            Later.Run(0.1f * sent++, () =>
+            {
+                if (player != null && player.Data != null && !player.Data.Disconnected) SendPrivate(player, title, text);
+            });
+        }
     }
 
     /// <summary>Message privé, lu par un seul joueur.</summary>
