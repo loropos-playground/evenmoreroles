@@ -39,6 +39,7 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
       if (out) { out.alive = false; out.why = "Vote"; if (out.t === "crewmate" && !(ju && ju.x.judged)) al.filter(q => q.t === "impostor" && rnd() < 0.6).forEach(q => q.x.out++); out.x.round = round; out.x.lived = time; if (out.role === "jester") { win = "neutral"; break; } }
       if (!imp()) win = "crewmate"; else if (imp() * 2 >= live().length) win = "impostor"; else if (round >= 5) win = rnd() < 0.7 ? "crewmate" : "impostor";
     }
+    if (win !== "neutral" && live(q => q.t === "neutral" && q.role !== "jester").length && rnd() < 0.4) win = "neutral";
     for (const q of pl) {
       const won = q.t === win, x = q.x, crew = q.t === "crewmate", imp = q.t === "impostor";
       const tot = q.noTask ? 0 : 10, done = q.noTask ? 0 : q.alive && rnd() < 0.6 ? 10 : int(2, 9);
