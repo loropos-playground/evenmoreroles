@@ -261,7 +261,6 @@ function chart(pts, r) {
 }
 
 /* ---------- statistiques : camps et rôles ---------- */
-// Les colonnes guesses et guesses_ok n'existent pas encore dans la base : à ajouter avec le rôle Gentil Devin.
 function statsView() {
   const wins = new Map(rows.filter(v => v.won).map(v => [v.game_id, v.team])), games = wins.size;
   const bar = (mark, name, c, a, b) => `<li class="lb"><div>${mark}<span class="nm">${name}</span><span class="dim"><b>${pct(a, b)}</b>${b ? ` · ${num(a)}/${num(b)}` : ""}</span></div><div class="bar"><i style="--c:${c};width:${b ? 100 * a / b : 0}%"></i></div></li>`;
@@ -271,12 +270,14 @@ function statsView() {
   const adds = count(rows.flatMap(v => v.add_ons || []), roleKey).map(([k]) => line(k, "addon", rows.filter(v => v.add_ons?.some(a => roleKey(a) === k))));
   const list = [...played.filter(v => !["crewmate", "impostor"].includes(v.k)), ...adds].sort((a, b) => b.n - a.n);
   const neutral = list.filter(v => v.team === "neutral"), icon = k => { const r = roleOf(k); return svg(r.icon, col(r.team), 18); }, tot = f => sum(rows, f);
+  // Le Méchant Devin devine aussi : ses essais ne comptent pas ici.
+  const nice = f => sum(rows.filter(v => roleKey(v.role) === "niceguesser"), f);
   const best = list.filter(v => v.team === "impostor").sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n).slice(0, 3);
   const name = v => { const r = roleOf(v.k); return `<div class="who">${svg(r.icon, col(v.team), 18)}${r.id ? `<a class="hit" href="#/role/${r.id}">${esc(r.name)}</a>` : esc(r.name)}</div>`; };
   const body = !rows.length ? `<p class="dim">Aucune partie classée pour l’instant. Les statistiques apparaîtront après la première.</p>` : `<div class="pans three">
     ${pan("Qui gagne ?", `<ul>${CAMPS.map(k => bar(dot(col(k)), TEAMS[k][1], col(k), [...wins.values()].filter(t => t === k).length, games)).join("")}</ul>`)}
     ${pan("Rôles Neutres", neutral.length ? `<ul>${neutral.map(v => bar(icon(v.k), esc(roleOf(v.k).name), col("neutral"), v.w, v.n)).join("")}</ul>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un Neutre.</p>`)}
-    <div class="col">${pan("Juge, Shérif et Gentil Devin", `<ul>${bar(icon("judge"), "Jugements réussis", col("crewmate"), tot(v => v.verdicts_ok), tot(v => v.verdicts))}${bar(icon("sheriff"), "Tirs réussis", col("crewmate"), tot(v => v.sheriff_ok), tot(v => v.sheriff_kills))}${bar(icon("nice-guesser"), "Rôles devinés", col("crewmate"), tot(v => v.guesses_ok), tot(v => v.guesses))}</ul>`)}
+    <div class="col">${pan("Juge, Shérif et Gentil Devin", `<ul>${bar(icon("judge"), "Jugements réussis", col("crewmate"), tot(v => v.verdicts_ok), tot(v => v.verdicts))}${bar(icon("sheriff"), "Tirs réussis", col("crewmate"), tot(v => v.sheriff_ok), tot(v => v.sheriff_kills))}${bar(icon("nice-guesser"), "Rôles devinés", col("crewmate"), nice(v => v.guesses_ok), nice(v => v.guesses))}</ul>`)}
     ${pan("Meilleurs rôles Imposteur", best.length ? `<p class="note">Par % de victoires.</p><ul>${best.map(v => bar(icon(v.k), esc(roleOf(v.k).name), col("impostor"), v.w, v.n)).join("")}</ul>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un rôle Imposteur.</p>`)}</div></div>
     <h2 class="h">Rôles spéciaux</h2>${list.length ? `<div class="box"><table class="t st"><thead><tr><th scope="col">Rôle</th><th class="lg" scope="col">Camp</th>${["Fois joué", "Victoires", "Kills"].map(t => `<th class="n" scope="col">${t}</th>`).join("")}</tr></thead><tbody>${list.map(v => `<tr class="row"><th scope="row">${name(v)}</th><td class="lg"><span class="tag" style="--c:${col(v.team)}">${TEAMS[v.team][0]}</span></td><td class="n">${num(v.n)}</td><td class="n">${pct(v.w, v.n)}</td><td class="n">${v.kills == null ? NONE : num(v.kills)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim">Aucun rôle spécial joué pour l’instant.</p>`}`;
   return ["Statistiques", `<div class="cols"><div class="list"><div class="sheet"><div class="ttl"><h1>Statistiques</h1><p>Camps et rôles sur toutes les parties classées.</p></div>${body}</div></div></div>`];

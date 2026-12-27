@@ -79,6 +79,9 @@ create table if not exists ladder_results (
     primary key (game_id, slot),
     unique (game_id, player_id)
 );
+-- Tentatives et bonnes réponses des Devins, ajoutées après la première version de la table.
+alter table ladder_results add column if not exists guesses    int not null default 0;
+alter table ladder_results add column if not exists guesses_ok int not null default 0;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
 
 -- ---------------------------------------------------------------- saisons
@@ -164,7 +167,7 @@ begin
     -- Les faits, joueur par joueur.
     insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
         death_round, lived, first_death, kills, tasks_done, tasks_total, task_time, votes, good_votes, skips,
-        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes)
+        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok)
     select v_game, p.slot, pl.id, v_season, p.name, p.color, p.role, p.team, coalesce(p.add_ons, '{}'),
         p.won and p.death is distinct from 'left', p.death, p.killed_by, p.death_round,
         coalesce(p.lived, extract(epoch from v_end - v_start)::int), coalesce(p.first_death, false),
@@ -172,10 +175,10 @@ begin
         vo.votes, vo.good, vo.skips, ve.total, ve.ok,
         case when lower(p.role) = 'sheriff' then k.kills else 0 end,
         case when lower(p.role) = 'sheriff' then k.guilty else 0 end,
-        coalesce(p.reports, 0), coalesce(p.buzzes, 0)
+        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0)
     from jsonb_to_recordset(payload->'players') p(slot int, friend_code text, name text, color text, role text, team text,
         add_ons text[], won boolean, death text, killed_by int, death_round int, lived int, first_death boolean,
-        tasks_done int, tasks_total int, task_time int, reports int, buzzes int)
+        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int)
     left join ladder_players pl on pl.friend_code = p.friend_code
     cross join lateral (
         select count(*)::int as kills, (count(*) filter (where victim_team <> 'crewmate'))::int as guilty
@@ -253,6 +256,7 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
+       r.guesses, r.guesses_ok,
        r.placement,
        case when s.games >= 5 then r.points end as points,
        case when s.games >= 5 then r.detail end as detail,
