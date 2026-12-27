@@ -11,7 +11,7 @@ IMAGES = {}
 
 
 def image(chemin):
-    """Le dessin tient dans un carré de 256 x 256, quelle que soit la taille du PNG."""
+    """Le dessin tient dans un carré de 256 x 256, avec 12 de marge autour, quelle que soit la taille du PNG."""
     def garde(f):
         IMAGES[chemin] = f()
         return f
@@ -190,6 +190,6 @@ def _():
 if __name__ == "__main__":
     choix = sys.argv[1:] or list(IMAGES)
     os.makedirs(os.path.join(ICI, "build"), exist_ok=True)
-    json.dump({k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="100%" height="100%" style="display:block">{IMAGES[k]}</svg>' for k in choix},
+    json.dump({k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 280 280" width="100%" height="100%" style="display:block">{IMAGES[k]}</svg>' for k in choix},
               open(os.path.join(ICI, "build/pages.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(len(choix), "images")
