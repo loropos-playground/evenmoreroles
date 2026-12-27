@@ -79,7 +79,30 @@ create table if not exists ladder_results (
     primary key (game_id, slot),
     unique (game_id, player_id)
 );
+-- Tentatives et bonnes réponses des Devins, ajoutées après la première version de la table.
+alter table ladder_results add column if not exists guesses    int not null default 0;
+alter table ladder_results add column if not exists guesses_ok int not null default 0;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
+
+-- Les hôtes autorisés à envoyer des parties classées. Seule l'empreinte de leur clé est gardée.
+create table if not exists ladder_hosts (
+    name     text primary key,
+    key_hash bytea not null
+);
+alter table ladder_games add column if not exists host text;
+
+-- Autorise un hôte et donne sa clé, affichée une seule fois. À lancer dans SQL Editor : select add_host('Oropo');
+-- Relancer pour le même nom remplace sa clé. Pour retirer un hôte : delete from ladder_hosts where name = 'Oropo';
+create or replace function add_host(host_name text) returns text
+language plpgsql set search_path = public as $$
+declare
+    v_key text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+    insert into ladder_hosts (name, key_hash) values (host_name, sha256(convert_to(v_key, 'UTF8')))
+    on conflict (name) do update set key_hash = excluded.key_hash;
+    return v_key;
+end;
+$$;
 
 -- ---------------------------------------------------------------- saisons
 
@@ -112,11 +135,14 @@ language sql immutable set search_path = public as $$
         (7, 'judge_bad',   case when r.death is distinct from 'left' then -3 * (r.verdicts - r.verdicts_ok) end),
         (8, 'sheriff_ok',  case when r.death is distinct from 'left' then 4 * r.sheriff_ok end),
         (9, 'sheriff_bad', case when r.death is distinct from 'left' then -4 * (r.sheriff_kills - r.sheriff_ok) end),
-        (10, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        -- Le Méchant Devin n'est pas compté ici : ses bonnes réponses sont déjà des kills d'Imposteur.
+        (10, 'guess_ok',   case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then 4 * r.guesses_ok end),
+        (11, 'guess_bad',  case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then -4 * (r.guesses - r.guesses_ok) end),
+        (12, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
                                  and r.tasks_done >= r.tasks_total then 10 end),
-        (11, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        (13, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
                                  and r.tasks_done < r.tasks_total and 2 * r.tasks_done >= r.tasks_total then 5 end),
-        (12, 'alive',      case when r.death is null then 3 end)
+        (14, 'alive',      case when r.death is null then 3 end)
     ) v(i, k, p) where p <> 0
 $$;
 
@@ -129,19 +155,26 @@ $$;
 -- ---------------------------------------------------------------- réception d'une partie
 
 -- Le mod envoie les faits bruts, les points sont calculés ici.
+-- Sans la clé d'un hôte autorisé, la partie est refusée (erreur 403) : la clé publique du site ne suffit pas.
 -- Réponses : « ok », « already_received » (renvoi après une coupure) ou « unranked » (moins de 10 joueurs).
-create or replace function submit_game(payload jsonb) returns text
+create or replace function submit_game(payload jsonb, host_key text default null) returns text
 language plpgsql security definer set search_path = public as $$
 declare
     v_game   uuid := (payload->>'game_id')::uuid;
     v_start  timestamptz := (payload->>'started_at')::timestamptz;
     v_end    timestamptz := (payload->>'ended_at')::timestamptz;
+    v_host   text;
     v_season int;
     r        ladder_results;
     v_state  ladder_seasons;
     v_sum    int;
     v_streak int;
 begin
+    select name into v_host from ladder_hosts where key_hash = sha256(convert_to(host_key, 'UTF8'));
+    if v_host is null then
+        raise sqlstate 'PT403' using message = 'hôte non autorisé';
+    end if;
+
     -- Une partie à la fois : les Elo dépendent de l'ordre.
     perform pg_advisory_xact_lock(hashtext('submit_game'));
 
@@ -152,9 +185,9 @@ begin
     if jsonb_array_length(payload->'players') < 10 then return 'unranked'; end if;
 
     v_season := season_of(v_end);
-    insert into ladder_games (game_id, season, mod_version, map_id, started_at, ended_at, end_reason, meetings, raw)
+    insert into ladder_games (game_id, season, mod_version, map_id, started_at, ended_at, end_reason, meetings, raw, host)
     values (v_game, v_season, payload->>'mod_version', (payload->>'map_id')::int, v_start, v_end,
-            payload->>'end_reason', coalesce((payload->>'meetings')::int, 0), payload);
+            payload->>'end_reason', coalesce((payload->>'meetings')::int, 0), payload, v_host);
 
     insert into ladder_players (friend_code, last_name)
     select x->>'friend_code', x->>'name' from jsonb_array_elements(payload->'players') x
@@ -164,7 +197,7 @@ begin
     -- Les faits, joueur par joueur.
     insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
         death_round, lived, first_death, kills, tasks_done, tasks_total, task_time, votes, good_votes, skips,
-        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes)
+        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok)
     select v_game, p.slot, pl.id, v_season, p.name, p.color, p.role, p.team, coalesce(p.add_ons, '{}'),
         p.won and p.death is distinct from 'left', p.death, p.killed_by, p.death_round,
         coalesce(p.lived, extract(epoch from v_end - v_start)::int), coalesce(p.first_death, false),
@@ -172,10 +205,10 @@ begin
         vo.votes, vo.good, vo.skips, ve.total, ve.ok,
         case when lower(p.role) = 'sheriff' then k.kills else 0 end,
         case when lower(p.role) = 'sheriff' then k.guilty else 0 end,
-        coalesce(p.reports, 0), coalesce(p.buzzes, 0)
+        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0)
     from jsonb_to_recordset(payload->'players') p(slot int, friend_code text, name text, color text, role text, team text,
         add_ons text[], won boolean, death text, killed_by int, death_round int, lived int, first_death boolean,
-        tasks_done int, tasks_total int, task_time int, reports int, buzzes int)
+        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int)
     left join ladder_players pl on pl.friend_code = p.friend_code
     cross join lateral (
         select count(*)::int as kills, (count(*) filter (where victim_team <> 'crewmate'))::int as guilty
@@ -253,6 +286,7 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
+       r.guesses, r.guesses_ok,
        r.placement,
        case when s.games >= 5 then r.points end as points,
        case when s.games >= 5 then r.detail end as detail,
@@ -266,13 +300,14 @@ left join ladder_results k on k.game_id = r.game_id and k.slot = r.killed_by;
 
 -- ---------------------------------------------------------------- sécurité
 
--- Le site et le mod utilisent la clé publique (rôle anon) : elle lit les vues et envoie une partie, rien d'autre.
+-- Le site et le mod utilisent la clé publique (rôle anon) : elle lit les vues. Envoyer une partie demande aussi une clé d'hôte.
 alter table ladder_players enable row level security;
 alter table ladder_games   enable row level security;
 alter table ladder_seasons enable row level security;
 alter table ladder_results enable row level security;
-revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results from anon, authenticated;
+alter table ladder_hosts   enable row level security;
+revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results, ladder_hosts from anon, authenticated;
 revoke all on season_info, leaderboard, season_history, match_results from anon, authenticated;
 grant select on season_info, leaderboard, season_history, match_results to anon, authenticated;
-revoke all on function submit_game(jsonb), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
-grant execute on function submit_game(jsonb) to anon;
+revoke all on function submit_game(jsonb, text), add_host(text), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
+grant execute on function submit_game(jsonb, text) to anon;
