@@ -49,13 +49,15 @@ internal static class DeadZoom
     }
 
     // Les flèches doivent rester au bord de ce que le joueur voit vraiment.
-    [HarmonyPrefix, HarmonyPatch(typeof(ArrowBehaviour), nameof(ArrowBehaviour.Update))]
+    // Ne pas viser ArrowBehaviour.Update : trop courte, elle partage son adresse avec UploadHandler.get_data, et la patcher
+    // vide le corps des requêtes du jeu, donc bloque la connexion au compte.
+    [HarmonyPrefix, HarmonyPatch(typeof(ArrowBehaviour), nameof(ArrowBehaviour.UpdatePosition))]
     private static void BeforeArrow()
     {
         if (IsZoomed) SetCamera(Size);
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(ArrowBehaviour), nameof(ArrowBehaviour.Update))]
+    [HarmonyPostfix, HarmonyPatch(typeof(ArrowBehaviour), nameof(ArrowBehaviour.UpdatePosition))]
     private static void AfterArrow()
     {
         if (IsZoomed) SetCamera(NormalSize);
@@ -74,7 +76,6 @@ internal static class DeadZoom
 
     // Le dézoom n'existe que pendant le dessin de l'image, et seulement pour la caméra de la carte. Le jeu place l'interface
     // et lit les clics avec la taille de cette caméra : comme il la voit toujours normale, les boutons gardent leur taille.
-    // Pas de composant ajouté au démarrage : le type à enregistrer dans le jeu est soupçonné de bloquer la connexion au compte.
     [HarmonyPostfix, HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]
     private static void BeforeDrawing(ModManager __instance)
     {

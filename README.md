@@ -83,6 +83,11 @@ SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMore
 Les images de l'écran d'accueil (`assets/home/`) sont dessinées par `tools/ecran-accueil/`. Les titres utilisent la police
 Amatic SC, sous licence SIL Open Font License.
 
+## Choisir une méthode à patcher
+
+Dans le jeu compilé, les méthodes très courtes au code identique partagent la même adresse : en patcher une les patche toutes.
+Avant d'ajouter un patch, vérifier que l'adresse (RVA) de la cible n'est qu'à elle, ou viser une méthode plus longue.
+
 ## Branches
 
 `main` contient toujours la version à jour du mod, du site et de la base. Chaque tâche part de `main` sur une branche courte,
