@@ -134,7 +134,7 @@ internal sealed class Sheriff : CustomRole
 
     // Une réunion a pu commencer pendant l'attente : la manche suivante s'en chargera.
     private bool IsStillIn(int round, PlayerControl player) =>
-        _round == round && KillPower.IsAlive(player) && MeetingHud.Instance == null;
+        _round == round && CustomRoles.Of(player.PlayerId) == this && KillPower.IsAlive(player) && MeetingHud.Instance == null;
 
     private void Arm(PlayerControl player)
     {

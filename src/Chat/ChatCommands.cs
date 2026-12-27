@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using EvenMoreRoles.Roles;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Chat;
@@ -11,6 +13,13 @@ namespace EvenMoreRoles.Chat;
 internal static class ChatCommands
 {
     private const string PrivatePrefix = "/cmd";
+
+    // Commandes des pouvoirs, avec leurs autres écritures.
+    private static readonly Dictionary<string, string[]> PowerCommands = new()
+    {
+        ["guess"] = new[] { "/guess", "/devine", "/deviner" },
+        ["recruit"] = new[] { "/recruit", "/recrute", "/recruter" }
+    };
 
     /// <summary>Commandes reçues par l'hôte. Elles ne s'affichent pas chez lui.</summary>
     [HarmonyPrefix, HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
@@ -26,7 +35,7 @@ internal static class ChatCommands
     private static bool OnSend(ChatController __instance)
     {
         var field = __instance.freeChatField;
-        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _)) return true;
+        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _)) return true;
 
         if (GameState.AmHost)
         {
@@ -43,6 +52,12 @@ internal static class ChatCommands
 
     private static bool TryAnswer(PlayerControl player, string text)
     {
+        if (TryParsePower(text, out var command, out var arguments))
+        {
+            MeetingCommandRole.Run(player, command, arguments);
+            return true;
+        }
+
         if (!TryParse(text, out var search)) return false;
         var (title, answer) = search == "" ? ("Rôles actifs", RoleGuide.Composition()) : RoleGuide.Describe(search);
         ModMessage.SendPrivate(player, title, answer);
@@ -53,8 +68,7 @@ internal static class ChatCommands
     internal static bool TryParse(string? text, out string search)
     {
         search = "";
-        text = text?.Trim() ?? "";
-        if (StartsWithWord(text, PrivatePrefix)) text = "/" + text[PrivatePrefix.Length..].TrimStart().TrimStart('/');
+        text = WithoutPrefix(text);
 
         foreach (var command in new[] { "/role", "/roles", "/rôle", "/rôles", "/r" })
         {
@@ -64,6 +78,28 @@ internal static class ChatCommands
         }
 
         return false;
+    }
+
+    private static bool TryParsePower(string? text, out string command, out string arguments)
+    {
+        text = WithoutPrefix(text);
+        foreach (var (name, words) in PowerCommands)
+            foreach (var word in words)
+            {
+                if (!StartsWithWord(text, word)) continue;
+                command = name;
+                arguments = text[word.Length..].Trim();
+                return true;
+            }
+
+        command = arguments = "";
+        return false;
+    }
+
+    private static string WithoutPrefix(string? text)
+    {
+        text = text?.Trim() ?? "";
+        return StartsWithWord(text, PrivatePrefix) ? "/" + text[PrivatePrefix.Length..].TrimStart().TrimStart('/') : text;
     }
 
     private static bool StartsWithWord(string text, string word) =>

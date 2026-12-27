@@ -15,6 +15,8 @@ internal static class VanillaRoles
 
     private static readonly List<(RoleTypes Role, int Count, int Chance)> Changed = new();
 
+    private static int? _impostors;
+
     public static bool IsKept(RoleTypes role) => Kept.Contains(role);
 
     /// <summary>Les rôles gardés, tels que le jeu les connaît.</summary>
@@ -45,8 +47,18 @@ internal static class VanillaRoles
         }
     }
 
+    /// <summary>Le temps du tirage, un seul Imposteur au lieu du nombre choisi par l'hôte.</summary>
+    public static void DrawOneImpostor()
+    {
+        var options = GameOptionsManager.Instance.CurrentGameOptions;
+        _impostors = options.GetInt(Int32OptionNames.NumImpostors);
+        options.SetInt(Int32OptionNames.NumImpostors, 1);
+    }
+
     public static void RestoreAfterDraw()
     {
+        if (_impostors is { } impostors) GameOptionsManager.Instance.CurrentGameOptions.SetInt(Int32OptionNames.NumImpostors, impostors);
+        _impostors = null;
         var options = GameOptionsManager.Instance.CurrentGameOptions.RoleOptions;
         foreach (var (role, count, chance) in Changed) options.SetRoleRate(role, count, chance);
         Changed.Clear();

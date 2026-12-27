@@ -17,7 +17,7 @@ internal sealed class Mercenary : CustomRole
 
     private float? _left; // Null avant son premier kill.
     private float _lastTick;
-    private bool _expelled; // Il ne peut pas attendre dans un vent.
+    private float _nextExpulsion; // Il ne peut pas attendre dans un vent.
 
     public Mercenary()
     {
@@ -49,7 +49,6 @@ internal sealed class Mercenary : CustomRole
         killer.RpcMurderPlayer(target, true);
         _left = FullTime() + Mathf.Min(MaxBonus, Mathf.Max(0f, _left ?? 0f) / 2f);
         _lastTick = Time.time;
-        _expelled = false;
     }
 
     // Jamais moins que son cooldown : il mourrait sans avoir pu tuer.
@@ -71,8 +70,9 @@ internal sealed class Mercenary : CustomRole
 
         if (_left <= 0f && player.inVent)
         {
-            if (!_expelled) KillPower.ExpelFromVent(player);
-            _expelled = true;
+            if (Time.time < _nextExpulsion) return;
+            _nextExpulsion = Time.time + 1f;
+            KillPower.ExpelFromVent(player);
         }
         else if (_left <= 0f && !KillPower.IsInTransit(player))
         {

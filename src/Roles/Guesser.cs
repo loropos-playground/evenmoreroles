@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using System.Linq;
+using EvenMoreRoles.Chat;
+using EvenMoreRoles.Settings;
+
+namespace EvenMoreRoles.Roles;
+
+/// <summary>Les deux Devins : en réunion, ils tentent de deviner le rôle d'un joueur. Celui qui se trompe meurt à sa place.</summary>
+internal abstract class Guesser : MeetingCommandRole
+{
+    private readonly Setting _perMeeting;
+    private readonly Setting _perGame;
+
+    private int _used;
+    private int _usedThisMeeting;
+
+    protected Guesser()
+    {
+        _perMeeting = Setting.OrInfinite($"{Id}.tentatives-reunion", "Tentatives par réunion", 1f, 15f, 1f, "");
+        _perGame = Setting.OrInfinite($"{Id}.tentatives-partie", "Tentatives par partie", 3f, 15f, 1f, "");
+        Options.Add(_perMeeting);
+        Options.Add(_perGame);
+    }
+
+    public override string Description => "Pendant une réunion, il peut tenter de deviner le rôle d'un joueur. " +
+        "S'il a raison, ce joueur meurt aussitôt. S'il se trompe, c'est lui qui meurt.";
+
+    public override string Blurb => "Devine un rôle en réunion : une erreur te tue";
+    public override string Command => "guess";
+    protected override bool HasUsesLeft => !_perGame.Enabled || _used < (int)_perGame.Value;
+    protected override string Example => $"Exemple : {Highlight.Bold("/cmd guess 4 " + (Team == Team.Impostor ? "voyante" : "vampire"))}.";
+
+    /// <summary>Les rôles qu'il peut deviner, avec ceux que l'hôte a activés.</summary>
+    protected abstract IEnumerable<(string Name, Team Team)> Guessable();
+
+    /// <summary>Coéquipiers activés, Juge compris.</summary>
+    protected static IEnumerable<(string Name, Team Team)> ActiveCrewmates()
+    {
+        var roles = CustomRoles.All.Where(role => role.Team == Team.Crewmate && role.Enabled.Enabled).Select(role => (role.Name, role.Team));
+        return VanillaRoles.KeptRoles().Any(role => VanillaRoles.CountOf(role) > 0) ? roles.Append((PlannedRole.Judge.Name, Team.Crewmate)) : roles;
+    }
+
+    protected static IEnumerable<(string Name, Team Team)> ActiveNeutrals() =>
+        CustomRoles.All.Where(role => role.Team == Team.Neutral && role.Enabled.Enabled).Select(role => (role.Name, role.Team));
+
+    public override void OnGameStart()
+    {
+        base.OnGameStart();
+        _used = _usedThisMeeting = 0;
+    }
+
+    public override void OnMeetingStart(PlayerControl player)
+    {
+        _usedThisMeeting = 0;
+        if (!HasUsesLeft) return;
+        var left = _perGame.Enabled ? $" Tentatives restantes : {Highlight.Bold($"{(int)_perGame.Value - _used}")}." : "";
+        Later.Run(RoleBriefing.Duration, () =>
+        {
+            if (!KillPower.IsAlive(player)) return;
+            ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), $"Écris /cmd guess, le numéro du joueur, puis son rôle. {Example}{left}\n" +
+                $"Rôles possibles : {string.Join(", ", Guessable().Select(role => Highlight.Paint(role.Name, role.Team)))}.");
+        });
+    }
+
+    protected override string? Use(PlayerControl player, PlayerControl target, string text)
+    {
+        if (_perMeeting.Enabled && _usedThisMeeting >= (int)_perMeeting.Value) return "Tu n'as plus de tentative pour cette réunion.";
+        if (text == "") return $"Il manque le nom du rôle. {Example}";
+        var found = RoleGuide.Find(text, Guessable().Select(role => role.Name));
+        if (found.Count == 0) return "Ce rôle n'est pas dans la liste des rôles possibles. Ta tentative n'est pas utilisée.";
+        if (found.Count > 1) return $"Précise le nom du rôle : {string.Join(", ", found)}. Ta tentative n'est pas utilisée.";
+
+        _used++;
+        _usedThisMeeting++;
+        var isRight = RoleGuide.ExactName(target.Data) == found[0];
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} devine {target.PlayerId}, {(isRight ? "juste" : "faux")}");
+        Stats.GameTracker.OnGuess(player.PlayerId, isRight);
+
+        var victim = isRight ? target : player;
+        ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), isRight
+            ? $"Bien deviné : {Highlight.Bold(ModMessage.PlainName(target))} était {Highlight.PaintNames(found[0])}."
+            : $"Raté : {Highlight.Bold(ModMessage.PlainName(target))} n'est pas {Highlight.PaintNames(found[0])}. Tu meurs.");
+        var name = Highlight.Bold(ModMessage.PlainName(victim));
+        KillPower.KillInMeeting(player.PlayerId, victim);
+        // La table voit un joueur mourir : elle doit savoir que ce n'est pas un bug, sans apprendre qui a deviné quoi.
+        Later.Run(0.5f, () => ModMessage.SendPublic("Réunion", $"{name} est mort pendant la réunion."));
+        return null;
+    }
+}
+
+internal sealed class NiceGuesser : Guesser
+{
+    private readonly Setting _crewmates;
+
+    public NiceGuesser()
+    {
+        _crewmates = Setting.Toggle($"{Id}.peut-deviner-role-coequipier", "Peut deviner un rôle Coéquipier");
+        Options.Add(_crewmates);
+    }
+
+    public override string Id => "nice-guesser";
+    public override string Name => "Gentil Devin";
+    public override Team Team => Team.Crewmate;
+
+    // Avec un Solitaire, la vraie liste des Imposteurs le trahirait : tous les rôles Imposteur sont alors possibles.
+    protected override IEnumerable<(string Name, Team Team)> Guessable() =>
+        CustomRoles.All.Where(role => role.Team == Team.Impostor && (role.Enabled.Enabled || Loner.IsChosen)).Select(role => (role.Name, role.Team))
+            .Append((BaseRole.Impostor.Name, Team.Impostor))
+            .Concat(ActiveNeutrals())
+            .Concat(_crewmates.Enabled ? ActiveCrewmates() : Enumerable.Empty<(string, Team)>());
+}
+
+internal sealed class EvilGuesser : Guesser
+{
+    private readonly Setting _plainCrewmate;
+
+    public EvilGuesser()
+    {
+        _plainCrewmate = Setting.Toggle($"{Id}.peut-deviner-coequipier-base", "Peut deviner le Coéquipier de base");
+        Options.Add(_plainCrewmate);
+    }
+
+    public override string Id => "evil-guesser";
+    public override string Name => "Méchant Devin";
+    public override Team Team => Team.Impostor;
+
+    protected override IEnumerable<(string Name, Team Team)> Guessable() =>
+        ActiveCrewmates().Concat(ActiveNeutrals()).Concat(_plainCrewmate.Enabled ? new[] { (BaseRole.Crewmate.Name, Team.Crewmate) } : Enumerable.Empty<(string, Team)>());
+}

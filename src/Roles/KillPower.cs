@@ -58,6 +58,58 @@ internal static class KillPower
         finally { _realKiller = null; }
     }
 
+    /// <summary>Vrai le temps d'une mort sans corps qui n'est pas une éjection.</summary>
+    public static bool IsKillingWithoutBody { get; private set; }
+
+    /// <summary>
+    /// Le joueur meurt sans animation ni corps : un corps laissé en réunion pourrait être signalé ensuite.
+    /// Pour le jeu, c'est une éjection. Les statistiques gardent le tueur.
+    /// </summary>
+    public static void KillWithoutBody(byte killer, PlayerControl victim)
+    {
+        Stats.GameTracker.OnKillWithoutBody(killer, victim.PlayerId);
+        IsKillingWithoutBody = true;
+        try { victim.Exiled(); }
+        finally { IsKillingWithoutBody = false; }
+
+        var writer = AmongUsClient.Instance.StartRpcImmediately(victim.NetId, (byte)RpcCalls.Exiled, SendOption.Reliable);
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+        Later.Run(0.5f, () =>
+        {
+            if (victim != null && victim.Data is { Disconnected: false, Role: not null } && !RoleManager.IsGhostRole(victim.Data.Role.Role))
+                RoleManager.Instance.AssignRoleOnDeath(victim, false);
+        });
+    }
+
+    /// <summary>Même chose en réunion : son vote disparaît, et ceux qui ont voté pour lui revotent.</summary>
+    public static void KillInMeeting(byte killer, PlayerControl victim)
+    {
+        KillWithoutBody(killer, victim);
+        var meeting = MeetingHud.Instance;
+        if (meeting == null) return;
+        foreach (var area in meeting.playerStates)
+        {
+            if (area == null) continue;
+            if (area.PlayerId.Value == victim.PlayerId)
+            {
+                area.UnsetVote();
+                area.SetDead(true);
+            }
+            else if (!area.AmDead && area.DidVote && area.VotedForId.Value == victim.PlayerId)
+            {
+                area.UnsetVote();
+                meeting.RpcClearVote(area.PlayerId);
+            }
+        }
+
+        meeting.SetDirtyBit(1); // Envoie l'état des cases à tous les joueurs.
+        Later.Run(0.5f, () =>
+        {
+            var current = MeetingHud.Instance;
+            if (current != null && current.CurrentState is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding)) current.CheckForEndVoting();
+        });
+    }
+
     public static byte KillerId(PlayerControl shownKiller) => _realKiller ?? shownKiller.PlayerId;
 
     /// <summary>Rend le bouton tout de suite, sans cooldown ni animation. Sans réponse de l'hôte, le jeu croit le kill encore en cours.</summary>
@@ -97,6 +149,7 @@ internal static class KillPower
         {
             killer.killTimer = 0f;
             killer.SetKillTimer(cooldown);
+            killer.killTimer = cooldown; // Le jeu le limite au cooldown de la partie.
             return;
         }
 

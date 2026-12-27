@@ -65,6 +65,16 @@ internal static class ModMessage
     public static void SendName(PlayerControl receiver, PlayerControl player, string name) =>
         SendTo(receiver, writer => WriteName(writer, player, name));
 
+    /// <summary>Change plusieurs pseudos, pour un seul joueur. Un paquet trop gros serait refusé : ils partent par petits groupes.</summary>
+    public static void SendNames(PlayerControl receiver, System.Collections.Generic.List<(PlayerControl Player, string Name)> names)
+    {
+        foreach (var group in names.Chunk(6))
+            SendTo(receiver, writer =>
+            {
+                foreach (var (player, name) in group) WriteName(writer, player, name);
+            });
+    }
+
     // Les vivants ne voient pas les messages des morts : il faut un expéditeur vivant, l'hôte si possible.
     private static PlayerControl? FindSender()
     {

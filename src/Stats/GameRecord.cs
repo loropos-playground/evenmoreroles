@@ -25,6 +25,8 @@ internal sealed class PlayerRecord
     public int? TaskTime;
     public int Reports;
     public int Buzzes;
+    public int Guesses; // Tentatives des Devins, et bonnes réponses.
+    public int GuessesOk;
 }
 
 /// <summary>
@@ -74,7 +76,9 @@ internal sealed class GameRecord
             tasks_total = p.TasksTotal,
             task_time = p.TaskTime,
             reports = p.Reports,
-            buzzes = p.Buzzes
+            buzzes = p.Buzzes,
+            guesses = p.Guesses,
+            guesses_ok = p.GuessesOk
         }),
         votes = Votes.Select(v => new { meeting = v.Meeting, voter = v.Voter, target = v.Target, target_team = v.Team, target_role = v.Role }),
         kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam }),

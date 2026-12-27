@@ -10,14 +10,14 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes
+/// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
 /// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
 /// </summary>
 [HarmonyPatch]
 internal sealed class Foreman : CustomRole
 {
     private const float StayTime = 3f;
-    private static readonly string[] Arrows = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" };
+    private const float ScreenMargin = 2f; // Les joueurs les plus lents finissent l'éjection après l'hôte.
 
     private readonly Setting _time = Setting.Seconds("deathtask.temps-finir-tache", "Temps pour finir la tâche", 40f, 10f, 120f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("deathtask.cooldown-pouvoir", "Cooldown du pouvoir", 45f, 1f, 120f, 0.5f);
@@ -33,6 +33,7 @@ internal sealed class Foreman : CustomRole
     private NetworkedPlayerInfo.TaskInfo? _task; // Null s'il doit rejoindre une salle.
     private string _order = "";
     private SystemTypes _room;
+    private bool _isNewRound; // Son cooldown doit repartir en entier après une réunion.
 
     public Foreman()
     {
@@ -46,14 +47,18 @@ internal sealed class Foreman : CustomRole
     public override string Name => "Contremaître";
     public override string Blurb => "Impose une tâche à un joueur : s'il échoue, il meurt";
 
-    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte tirée au hasard. " +
+    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
         "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
 
     public override Team Team => Team.Impostor;
     public override RoleTypes BaseType => RoleTypes.Shapeshifter;
     public override float? ShapeshiftCooldown => _cooldown.Value;
 
-    public override void OnGameStart() => _victim = null;
+    public override void OnGameStart()
+    {
+        _victim = null;
+        _isNewRound = false;
+    }
 
     // ---------------------------------------------------------------- choix de la victime
 
@@ -113,6 +118,13 @@ internal sealed class Foreman : CustomRole
 
     public override void OnUpdate(PlayerControl player)
     {
+        if (_isNewRound)
+        {
+            _isNewRound = false;
+            RestartCooldown(player);
+            if (!player.AmOwner) Later.Run(ScreenMargin, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) RestartCooldown(player); });
+        }
+
         Tick();
         StatusLine.Set(player, _victim == null ? "" : $"{VotePower.ColorName(_victim)} : {Mathf.CeilToInt(_left)} s");
     }
@@ -123,6 +135,7 @@ internal sealed class Foreman : CustomRole
     // Un report ou le bouton d'urgence sauve la victime.
     public override void BeforeMeeting()
     {
+        _isNewRound = true;
         if (_victim != null) Stop("réunion");
     }
 
@@ -160,13 +173,13 @@ internal sealed class Foreman : CustomRole
             return;
         }
 
-        StatusLine.SetAlert(_victim, $"{_order} {ArrowTo(_victim)} {Mathf.Max(0, Mathf.CeilToInt(_left))} s");
+        StatusLine.SetAlert(_victim, $"{_order} {ArrowTo(_victim)} {Mathf.Max(0, Mathf.CeilToInt(_left))} s", Id);
     }
 
     private void Stop(string reason)
     {
         Plugin.Logger.LogInfo($"Contremaître : fin pour {_victim?.PlayerId}, {reason}");
-        if (_victim != null && _victim.Data != null && !_victim.Data.Disconnected) StatusLine.SetAlert(_victim, "");
+        if (_victim != null && _victim.Data != null && !_victim.Data.Disconnected) StatusLine.SetAlert(_victim, "", Id);
         _victim = null;
     }
 
@@ -179,7 +192,7 @@ internal sealed class Foreman : CustomRole
         {
             var left = new System.Collections.Generic.List<(NetworkedPlayerInfo.TaskInfo Info, NormalPlayerTask Task)>();
             foreach (var info in victim.Data.Tasks)
-                if (!info.Complete && ship.GetTaskById(info.TypeId) is { Length: NormalPlayerTask.TaskLength.Short } task) left.Add((info, task));
+                if (!info.Complete && ship.GetTaskById(info.TypeId) is { Length: not NormalPlayerTask.TaskLength.Long } task) left.Add((info, task));
 
             if (left.Count > 0)
             {
@@ -211,9 +224,7 @@ internal sealed class Foreman : CustomRole
     {
         var room = ShipStatus.Instance.AllRooms.FirstOrDefault(room => room != null && room.RoomId == _room && room.roomArea != null);
         if (room == null || room.roomArea.OverlapPoint(victim.GetTruePosition())) return "•";
-        Vector2 way = (Vector2)room.roomArea.bounds.center - victim.GetTruePosition();
-        var eighth = Mathf.RoundToInt(Mathf.Atan2(way.y, way.x) / (Mathf.PI / 4f));
-        return Arrows[(eighth + 8) % 8];
+        return Arrow.To(victim, room.roomArea.bounds.center);
     }
 
     // ---------------------------------------------------------------- avec le mod

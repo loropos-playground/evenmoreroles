@@ -59,11 +59,13 @@ internal sealed class Consigliere : CustomRole
                 : reveal);
         }
 
-        // Dans un second message, pour que la consigne de revoter reste bien visible.
+        // Dans un second message, pour que la consigne de revoter reste bien visible. Ses alliés la reçoivent aussi.
         var (title, text) = RoleGuide.DescribeRoleOf(target.Data);
         Later.Run(1f, () =>
         {
-            if (voter != null && voter.Data != null && !voter.Data.Disconnected) ModMessage.SendPrivate(voter, title, text);
+            foreach (var player in PlayerControl.AllPlayerControls)
+                if (player != null && player.Data != null && !player.Data.Disconnected && player.Data.Role != null && player.Data.Role.IsImpostor)
+                    ModMessage.SendPrivate(player, title, text);
         });
 
         return true;

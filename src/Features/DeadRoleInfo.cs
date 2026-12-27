@@ -45,7 +45,7 @@ internal static class DeadRoleInfo
 
             // L'hôte envoie des rôles à côté des pseudos (RoleDisplay). Avec le mod, notre étiquette les remplace.
             var plainName = RoleDisplay.WithoutRole(name.text);
-            SetText(name, IsFooledBy(player.Data) ? DoubleAgent.PaintRed(plainName) : plainName);
+            SetText(name, Witch.KeepMark(IsFooledBy(player.Data) ? DoubleAgent.PaintRed(plainName) : plainName, player.PlayerId, name.text));
             UpdateLabel(player, name, inGame ? RoleToShow(player.Data, dead) : null, dead);
         }
     }
@@ -74,7 +74,8 @@ internal static class DeadRoleInfo
                 FitOnOneLine(area.NameText);
             }
 
-            SetText(area.NameText, name);
+            if (!dead && !data.IsDead && CustomRoles.OfLocalPlayer is MeetingCommandRole && id != PlayerControl.LocalPlayer.PlayerId) name = RoleDisplay.WithNumber(name, id);
+            SetText(area.NameText, Witch.KeepMark(name, id, area.NameText.text));
         }
     }
 

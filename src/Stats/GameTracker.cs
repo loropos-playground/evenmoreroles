@@ -173,13 +173,30 @@ internal static class GameTracker
         _game.Kills.Add((Roles.KillPower.KillerId(__instance), target.PlayerId, victim.Team));
     });
 
+    /// <summary>Kill d'un pouvoir qui ne passe pas par <c>MurderPlayer</c>. À appeler juste avant la mort.</summary>
+    public static void OnKillWithoutBody(byte killer, byte target) => Safely(() =>
+    {
+        if (_game == null) return;
+        RefreshRoles();
+        if (!_game.Players.TryGetValue(target, out var victim)) return;
+        victim.KilledBy = killer;
+        _game.Kills.Add((killer, target, victim.Team));
+    });
+
+    public static void OnGuess(byte guesser, bool isRight) => Safely(() =>
+    {
+        if (_game == null || !_game.Players.TryGetValue(guesser, out var player)) return;
+        player.Guesses++;
+        if (isRight) player.GuessesOk++;
+    });
+
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
     private static void OnDeath(PlayerControl __instance, DeathReason reason) => Safely(() =>
     {
         if (_game == null || reason == DeathReason.Disconnect) return;
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Death != null) return;
 
-        var ejected = reason == DeathReason.Exile;
+        var ejected = reason == DeathReason.Exile && !Roles.KillPower.IsKillingWithoutBody;
         player.Death = !ejected ? "kill" : _judgeEjection ? "judge" : "vote";
         // Une éjection appartient au tour qui vient de finir.
         player.DeathRound = ejected ? Math.Max(1, _game.Meetings) : _game.Meetings + 1;

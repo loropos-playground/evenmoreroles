@@ -48,7 +48,15 @@ internal static class LiveVotes
 
     public static void Add(byte voter, byte target)
     {
-        if (Votes.All(x => x.Voter != voter)) Votes.Add(new Vote { Voter = voter, Target = target });
+        // Un joueur revote si sa cible est morte pendant la réunion.
+        if (Votes.Find(vote => vote.Voter == voter) is { } old)
+        {
+            if (old.Target == target) return;
+            Remove(old);
+            Votes.Remove(old);
+        }
+
+        Votes.Add(new Vote { Voter = voter, Target = target });
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]

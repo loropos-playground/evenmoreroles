@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Roles;
@@ -13,6 +14,8 @@ internal static class RoleDisplay
     // Sert aussi à retrouver la fin du pseudo : un pseudo ne peut pas contenir de balise.
     private const string Separator = " <size=70%>";
 
+    private static readonly Regex Number = new(@"^<b>\d+</b> ");
+
     /// <summary>Pseudo suivi du rôle, sur une seule ligne : en dessous, il toucherait le nom de la couleur (mode daltonien).</summary>
     public static string WithRole(string name, string role, Team team) =>
         $"{name}{Separator}<color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(CustomRole.ColorOf(team))}>{role}</color></size>";
@@ -26,11 +29,21 @@ internal static class RoleDisplay
         var lines = name.Split('\n');
         name = lines[lines.Length / 2];
         var end = name.IndexOf(Separator, System.StringComparison.Ordinal);
-        return end < 0 ? name : name[..end];
+        return Number.Replace(end < 0 ? name : name[..end], "");
     }
 
     /// <summary>Le pseudo d'un joueur tel qu'un autre doit le voir.</summary>
     public static string NameSeenBy(PlayerControl player, PlayerControl viewer)
+    {
+        var name = NameWithRole(player, viewer);
+        if (player.PlayerId != viewer.PlayerId && CustomRoles.Of(viewer.PlayerId) is MeetingCommandRole { ShowsNumbers: true }) name = WithNumber(name, player.PlayerId);
+        return Witch.WithMark(name, player.PlayerId, viewer.PlayerId);
+    }
+
+    /// <summary>Pseudo précédé du numéro à écrire dans une commande.</summary>
+    public static string WithNumber(string name, byte playerId) => $"<b>{MeetingCommandRole.NumberOf(playerId)}</b> {name}";
+
+    private static string NameWithRole(PlayerControl player, PlayerControl viewer)
     {
         var name = player.Data.PlayerName;
         var role = CustomRoles.Of(player.PlayerId);
@@ -95,6 +108,16 @@ internal static class RoleDisplay
             if (name != player.Data.PlayerName) Chat.ModMessage.SendName(viewer, player, name);
         }
     });
+
+    /// <summary>Renvoie à un joueur les pseudos tels qu'il doit les voir, tous ou seulement quelques-uns.</summary>
+    public static void Refresh(PlayerControl? viewer, System.Collections.Generic.List<byte>? only = null)
+    {
+        if (!IsHere(viewer) || viewer!.AmOwner) return;
+        var names = new System.Collections.Generic.List<(PlayerControl, string)>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (IsHere(player) && only?.Contains(player.PlayerId) != false) names.Add((player, NameSeenBy(player, viewer)));
+        Chat.ModMessage.SendNames(viewer, names);
+    }
 
     private static bool IsHere(PlayerControl? player) => player != null && player.Data != null && !player.Data.Disconnected;
 }

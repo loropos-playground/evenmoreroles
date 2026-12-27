@@ -16,7 +16,7 @@ internal static class StatusLine
     private sealed record Line(string Text, bool OnScreen, bool AboveName);
 
     // Chez l'hôte : ce que lit chaque joueur. L'alerte vient du pouvoir d'un autre, et passe avant la ligne de son propre rôle.
-    private static readonly Dictionary<byte, Line> Alerts = new();
+    private static readonly Dictionary<(byte Player, string Source), Line> Alerts = new();
     private static readonly Dictionary<byte, Line> Lines = new();
     private static bool _paused;
     private static bool _meetingSeen;
@@ -29,7 +29,8 @@ internal static class StatusLine
     public static string? Of(byte playerId) => Join(playerId, line => line.AboveName) is { Length: > 0 } text ? text : null;
 
     private static string Join(byte playerId, System.Func<Line, bool> isShown) => string.Join("\n",
-        new[] { Alerts.GetValueOrDefault(playerId), Lines.GetValueOrDefault(playerId) }.Where(line => line != null && isShown(line)).Select(line => line!.Text));
+        Alerts.Where(alert => alert.Key.Player == playerId).OrderBy(alert => alert.Key.Source, System.StringComparer.Ordinal).Select(alert => alert.Value)
+            .Append(Lines.GetValueOrDefault(playerId)).Where(line => line != null && isShown(line)).Select(line => line!.Text));
 
     /// <summary>Vrai du début d'une réunion à la fin de l'éjection.</summary>
     public static bool IsPaused
@@ -47,18 +48,20 @@ internal static class StatusLine
     /// <param name="aboveName">Faux si elle resterait trop longtemps au-dessus du pseudo : sans le mod, le joueur ne la lit pas.</param>
     /// <param name="onScreen">Faux si le pouvoir a un autre affichage avec le mod.</param>
     public static void Set(PlayerControl player, string text, bool onScreen = true, bool aboveName = true) =>
-        Set(Lines, player, new Line(text, onScreen, aboveName));
+        Set(Lines, player.PlayerId, player, new Line(text, onScreen, aboveName));
 
     /// <summary>Affiche une alerte au-dessus de la ligne de son rôle, sans la remplacer.</summary>
-    public static void SetAlert(PlayerControl player, string text) => Set(Alerts, player, new Line(text, true, true));
+    /// <param name="source">Le rôle qui l'envoie : un joueur peut en recevoir plusieurs.</param>
+    public static void SetAlert(PlayerControl player, string text, string source) =>
+        Set(Alerts, (player.PlayerId, source), player, new Line(text, true, true));
 
-    private static void Set(Dictionary<byte, Line> lines, PlayerControl player, Line line)
+    private static void Set<TKey>(Dictionary<TKey, Line> lines, TKey key, PlayerControl player, Line line) where TKey : notnull
     {
         var id = player.PlayerId;
-        if (!GameState.AmHost || (lines.GetValueOrDefault(id)?.Text ?? "") == line.Text) return;
+        if (!GameState.AmHost || (lines.GetValueOrDefault(key)?.Text ?? "") == line.Text) return;
         var (above, screen) = (Of(id), Join(id, shown => shown.OnScreen));
-        if (line.Text == "") lines.Remove(id);
-        else lines[id] = line;
+        if (line.Text == "") lines.Remove(key);
+        else lines[key] = line;
 
         var newScreen = Join(id, shown => shown.OnScreen);
         if (player.AmOwner)
@@ -94,7 +97,7 @@ internal static class StatusLine
         {
             if (player == null || player.Data == null || player.Data.Disconnected) continue;
             Set(player, "");
-            SetAlert(player, "");
+            foreach (var source in Alerts.Keys.Where(alert => alert.Player == player.PlayerId).Select(alert => alert.Source).ToList()) SetAlert(player, "", source);
         }
     }
 

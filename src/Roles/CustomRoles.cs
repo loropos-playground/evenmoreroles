@@ -20,7 +20,8 @@ internal static class CustomRoles
     public static readonly CustomRole[] All =
     {
         new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent(),
-        new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary()
+        new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary(),
+        new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(), new Loner()
     };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
@@ -37,6 +38,23 @@ internal static class CustomRoles
     public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
 
     public static CustomRole? OfLocalPlayer => PlayerControl.LocalPlayer == null ? null : Of(PlayerControl.LocalPlayer.PlayerId);
+
+    /// <summary>Le rôle s'il est dans la partie, même si son joueur est mort.</summary>
+    public static T? Get<T>() where T : CustomRole => Assigned.Values.OfType<T>().FirstOrDefault();
+
+    /// <summary>Le joueur qui a ce rôle, même mort, s'il n'est pas parti.</summary>
+    public static PlayerControl? OwnerOf(CustomRole role)
+    {
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.Data != null && !player.Data.Disconnected && Of(player.PlayerId) == role) return player;
+        return null;
+    }
+
+    /// <summary>Le joueur perd son rôle du mod, et garde seulement celui du jeu.</summary>
+    public static void Remove(byte playerId)
+    {
+        if (Assigned.Remove(playerId)) Send();
+    }
 
     /// <summary>Nom du rôle exact d'un joueur vivant.</summary>
     public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? data.Role.Role switch
@@ -78,7 +96,14 @@ internal static class CustomRoles
 
         var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled));
         var slots = Shuffle(Enumerable.Range(0, impostors));
-        for (var i = 0; i < drawn.Count && i < slots.Count; i++) ImpostorSlots[slots[i]] = drawn[i];
+        // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur.
+        if (drawn.Take(impostors).FirstOrDefault(role => role is Loner) is { } loner)
+        {
+            VanillaRoles.DrawOneImpostor();
+            ImpostorSlots[0] = loner;
+        }
+        else
+            for (var i = 0; i < drawn.Count && i < slots.Count; i++) ImpostorSlots[slots[i]] = drawn[i];
         _selecting = true;
     }
 
@@ -101,6 +126,7 @@ internal static class CustomRoles
         VanillaRoles.RestoreAfterDraw();
         if (ImpostorSlots.Count > 0)
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
+        if (Get<Loner>() != null && _impostorsSeen > 1) Plugin.Logger.LogWarning($"Tirage : {_impostorsSeen} Imposteurs malgré le Solitaire");
         AssignCrewmates();
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();

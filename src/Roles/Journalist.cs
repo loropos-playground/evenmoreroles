@@ -101,6 +101,6 @@ internal sealed class Journalist : CustomRole
         });
         if (notes.Count == 0) return;
         Later.Run(RoleBriefing.Duration + 1f, () => ModMessage.SendPublic(title,
-            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"{duo} étaient ensemble sur une tâche pendant cette manche."))));
+            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"{duo} étaient ensemble devant une tâche pendant cette manche."))));
     }
 }

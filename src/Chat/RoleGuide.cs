@@ -21,7 +21,7 @@ internal static class RoleGuide
         var lines = Lines(withBaseRoles: false);
         return lines.Count == 0
             ? "Aucun rôle spécial ni add-on n'est activé pour l'instant."
-            : string.Join("\n", Lines(withBaseRoles: true)) + "\nTous ces rôles seront dans la partie.";
+            : string.Join("\n", Lines(withBaseRoles: true));
     }
 
     /// <summary>Seulement les choix de l'hôte : ce texte ne change pas quand un joueur arrive ou part.</summary>
@@ -36,6 +36,13 @@ internal static class RoleGuide
                 .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => WithCount(role.NiceName, VanillaRoles.CountOf(role))))
                 .ToList();
             var others = withBaseRoles ? category.Base?.ExpectedCount() ?? 0 : 0;
+            if (category.Team == Team.Impostor && Loner.IsChosen)
+            {
+                names = Loner.ShownImpostors().ToList();
+                var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CustomRoles.CountPlayers());
+                others = withBaseRoles ? Math.Max(0, impostors - names.Count) : 0;
+            }
+
             if (others > 0) names.Add(WithCount(category.Base!.Name, others));
             if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
@@ -67,8 +74,11 @@ internal static class RoleGuide
 
     /// <summary>Titre et texte de la fiche du rôle d'un joueur vivant.</summary>
     public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data) =>
-        // Le nom du Juge vient du jeu, dans la langue de l'hôte : sa fiche utilise le nôtre.
-        Describe(VanillaRoles.IsKept(data.Role.Role) ? PlannedRole.Judge.Name : CustomRoles.RoleName(data));
+        Describe(ExactName(data));
+
+    /// <summary>Nom du rôle d'un joueur vivant. Celui du Juge vient du jeu, dans la langue de l'hôte : on utilise le nôtre.</summary>
+    public static string ExactName(NetworkedPlayerInfo data) =>
+        VanillaRoles.IsKept(data.Role.Role) ? PlannedRole.Judge.Name : CustomRoles.RoleName(data);
 
     private static string DescribeCoded(CustomRole role)
     {
