@@ -9,6 +9,7 @@ namespace EvenMoreRoles;
 internal static class EmbeddedImages
 {
     private static readonly Dictionary<string, Texture2D> Cache = new();
+    private static readonly Dictionary<string, Sprite> Units = new();
 
     public static Sprite Load(string path, Vector2 pivot, float pixelsPerUnit)
     {
@@ -27,6 +28,13 @@ internal static class EmbeddedImages
         var pixelsPerUnit = Mathf.Max(texture.width / frame.size.x, texture.height / frame.size.y);
         var pivot = new Vector2(0.5f - frame.center.x * pixelsPerUnit / texture.width, 0.5f - frame.center.y * pixelsPerUnit / texture.height);
         return Load(path, pivot, pixelsPerUnit);
+    }
+
+    /// <summary>Une image qui tient dans un carré de côté 1, gardée en mémoire.</summary>
+    public static Sprite LoadUnit(string path)
+    {
+        if (!Units.TryGetValue(path, out var sprite) || sprite == null) Units[path] = sprite = LoadToFit(path, new Bounds(Vector3.zero, Vector3.one));
+        return sprite;
     }
 
     private static Texture2D LoadTexture(string path)

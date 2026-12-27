@@ -27,6 +27,9 @@ internal abstract class Guesser : MeetingCommandRole
 
     public override string Blurb => "Devine un rôle en réunion : une erreur te tue";
     public override string Command => "guess";
+    public override string ButtonImage => Team == Team.Impostor ? "evil-guess" : "guess";
+    public override IEnumerable<(string Name, Team Team)> Choices() => Guessable();
+    protected override bool CanUseNow => HasUsesLeft && (!_perMeeting.Enabled || _usedThisMeeting < (int)_perMeeting.Value);
     protected override bool HasUsesLeft => !_perGame.Enabled || _used < (int)_perGame.Value;
     protected override string Example => $"Exemple : {Highlight.Bold("/cmd guess 4 " + (Team == Team.Impostor ? "voyante" : "vampire"))}.";
 
@@ -55,6 +58,7 @@ internal abstract class Guesser : MeetingCommandRole
     public override void OnMeetingStart(PlayerControl player)
     {
         _usedThisMeeting = 0;
+        base.OnMeetingStart(player);
         if (!HasUsesLeft) return;
         var left = _perGame.Enabled ? $" Tentatives restantes : {Highlight.Bold($"{(int)_perGame.Value - _used}")}." : "";
         Later.Run(RoleBriefing.Duration, () =>

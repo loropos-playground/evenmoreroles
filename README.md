@@ -142,6 +142,9 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.
 
+**Avec le mod, les Devins et le Solitaire n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant. Le Devin choisit ensuite
+le rôle dans une liste. Le Solitaire peut changer de joueur jusqu'à la fin du vote.
+
 ## Autres fonctionnalités
 
 - « Démarrer » devient « Annuler » pendant le compte à rebours de l'hôte.

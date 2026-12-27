@@ -83,12 +83,7 @@ internal static class InlineIcons
         }
 
         icon.gameObject.SetActive(true);
-        if (icon.sprite == null || icon.sprite.name != name)
-        {
-            icon.sprite = EmbeddedImages.LoadToFit($"icons/{name}.png", new Bounds(Vector3.zero, Vector3.one));
-            icon.sprite.name = name;
-        }
-
+        icon.sprite = EmbeddedImages.LoadUnit($"icons/{name}.png");
         icon.transform.localScale = Vector3.one * size;
         icon.transform.localPosition = position;
         icon.transform.localRotation = Quaternion.Euler(0f, 0f, angle);

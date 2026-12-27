@@ -1,10 +1,12 @@
+using System.Collections.Generic;
+using System.Linq;
 using EvenMoreRoles.Chat;
 
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Rôle dont le pouvoir est une commande du chat en réunion, comme « /cmd guess 4 shérif » : elle marche aussi sans le mod.
-/// Pendant la réunion, lui seul voit un numéro devant chaque pseudo.
+/// Pendant la réunion, lui seul voit un numéro devant chaque pseudo. Avec le mod, il a aussi un bouton sur chaque joueur (MeetingButtons).
 /// </summary>
 internal abstract class MeetingCommandRole : CustomRole
 {
@@ -22,6 +24,22 @@ internal abstract class MeetingCommandRole : CustomRole
 
     /// <summary>Appelé chez l'hôte, pour un joueur vivant, pendant une réunion. Renvoie la réponse, ou null si le pouvoir répond lui-même.</summary>
     protected abstract string? Use(PlayerControl player, PlayerControl target, string text);
+
+    /// <summary>Dessin de son bouton avec le mod, dans assets/buttons/.</summary>
+    public abstract string ButtonImage { get; }
+
+    /// <summary>Ce qu'il choisit après avoir cliqué sur un joueur avec le mod. Vide si le clic suffit.</summary>
+    public virtual IEnumerable<(string Name, Team Team)> Choices() => Enumerable.Empty<(string, Team)>();
+
+    /// <summary>Le joueur déjà choisi à cette réunion, s'il peut encore changer.</summary>
+    public virtual byte? Chosen => null;
+
+    /// <summary>Faux s'il doit attendre la prochaine réunion.</summary>
+    protected virtual bool CanUseNow => HasUsesLeft;
+
+    public override void OnMeetingStart(PlayerControl player) => SendButtons(player);
+
+    private void SendButtons(PlayerControl player) => MeetingButtons.Send(player, KillPower.IsAlive(player) && CanUseNow ? this : null);
 
     public override void OnGameStart() => ShowsNumbers = false;
 
@@ -41,7 +59,9 @@ internal abstract class MeetingCommandRole : CustomRole
     {
         if (!ShowsNumbers) return;
         ShowsNumbers = false;
-        if (CustomRoles.OwnerOf(this) is { } player) RoleDisplay.Refresh(player);
+        if (CustomRoles.OwnerOf(this) is not { } player) return;
+        RoleDisplay.Refresh(player);
+        MeetingButtons.Send(player, null);
     }
 
     /// <summary>Commande reçue du chat. Une erreur de frappe n'utilise jamais le pouvoir.</summary>
@@ -54,6 +74,7 @@ internal abstract class MeetingCommandRole : CustomRole
         }
 
         if (role.Answer(player, arguments) is { } answer) ModMessage.SendPrivate(player, Highlight.Paint(role.Name, role.Team), answer);
+        if (MeetingHud.Instance != null) role.SendButtons(player);
     }
 
     private string? Answer(PlayerControl player, string arguments)

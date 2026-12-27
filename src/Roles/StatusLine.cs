@@ -59,7 +59,8 @@ internal static class StatusLine
     private static void Set<TKey>(Dictionary<TKey, Line> lines, TKey key, PlayerControl player, Line line) where TKey : notnull
     {
         var id = player.PlayerId;
-        if (!GameState.AmHost || (lines.GetValueOrDefault(key)?.Text ?? "") == line.Text) return;
+        var old = lines.GetValueOrDefault(key);
+        if (!GameState.AmHost || (line.Text == "" ? old == null : old == line)) return;
         var (above, screen) = (Of(id), Join(id, shown => shown.OnScreen));
         if (line.Text == "") lines.Remove(key);
         else lines[key] = line;

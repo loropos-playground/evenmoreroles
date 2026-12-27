@@ -45,6 +45,8 @@ internal sealed class Loner : MeetingCommandRole
 
     public override Team Team => Team.Impostor;
     public override string Command => "recruit";
+    public override string ButtonImage => "recruit";
+    public override byte? Chosen => _chosen;
     protected override bool HasUsesLeft => _used < (int)_perGame.Value;
     protected override string Example => $"Exemple : {Highlight.Bold("/cmd recruit 4")}.";
 
@@ -86,6 +88,7 @@ internal sealed class Loner : MeetingCommandRole
     {
         _chosen = null;
         _resultsSeen = false;
+        base.OnMeetingStart(player);
         if (!HasUsesLeft) return;
         Later.Run(RoleBriefing.Duration, () =>
         {
