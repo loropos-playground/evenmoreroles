@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
 using EvenMoreRoles.Roles;
@@ -12,6 +13,7 @@ internal static class GameSettings
 {
     public static readonly Setting LiveVotes = Setting.Toggle("VotesEnTempsReel", "Votes en temps réel");
     public static readonly Setting HideDeadPets = Setting.Toggle("CacherPetDesMorts", "Cacher le pet des morts");
+    public static readonly Setting PetForAll = Setting.Toggle("PetPourTous", "Ajouter un pet à tous les joueurs de la partie");
     public static readonly Setting PolusReactor = Setting.Seconds("ReacteursPolus", "Réacteurs Polus", 60f, 15f, 120f, 0.5f);
     public static readonly Setting Shield = Setting.Toggle("BouclierAntiT1", "Bouclier anti T1");
     public static readonly Setting ShieldDuration = Setting.Seconds("DureeBouclier", "Durée du bouclier", 30f, 1f, 300f, 1f);
@@ -23,7 +25,7 @@ internal static class GameSettings
     /// <summary>Réglages de l'onglet « Paramètres de jeu ». Ceux des rôles sont dans « Réglages des rôles ».</summary>
     public static readonly Setting[] General =
     {
-        LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
+        LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
     };
 
     /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>
@@ -44,6 +46,10 @@ internal static class GameSettings
         {
             writer.Write((byte)All.Length);
             foreach (var setting in All) writer.Write(setting.Value);
+
+            var shown = Loner.IsChosen ? Loner.ShownImpostors() : new();
+            writer.Write((byte)shown.Count);
+            foreach (var name in shown) writer.Write(name);
         });
     }
 
@@ -51,7 +57,16 @@ internal static class GameSettings
     {
         // Une version différente du mod peut avoir plus ou moins de réglages : on lit ceux en commun.
         var count = reader.ReadByte();
-        for (var i = 0; i < count && i < All.Length; i++) All[i].Receive(reader.ReadSingle());
+        for (var i = 0; i < count; i++)
+        {
+            var value = reader.ReadSingle();
+            if (i < All.Length) All[i].Receive(value);
+        }
+
+        var shown = new List<string>();
+        if (reader.BytesRemaining > 0)
+            for (var left = reader.ReadByte(); left > 0; left--) shown.Add(reader.ReadString());
+        Loner.SetShownImpostors(shown);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]

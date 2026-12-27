@@ -32,26 +32,38 @@ internal static class RoleGuide
         var lines = new List<string>();
         foreach (var category in RoleCategory.All)
         {
-            var names = category.Roles.Where(IsActive).Select(role => role.Name)
-                .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => WithCount(role.NiceName, VanillaRoles.CountOf(role))))
-                .ToList();
-            var others = withBaseRoles ? category.Base?.ExpectedCount() ?? 0 : 0;
-            if (category.Team == Team.Impostor && Loner.IsChosen)
-            {
-                names = Loner.ShownImpostors().ToList();
-                var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CustomRoles.CountPlayers());
-                others = withBaseRoles ? Math.Max(0, impostors - names.Count) : 0;
-            }
-
-            if (others > 0) names.Add(WithCount(category.Base!.Name, others));
+            var names = Announced(category, withBaseRoles).Select(role => WithCount(role.Name, role.Count)).ToList();
             if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
         return lines;
     }
 
+    /// <summary>Rôles d'une catégorie que tout le monde peut connaître. Le Solitaire est remplacé par deux rôles Imposteur au hasard.</summary>
+    public static List<(string Name, int Count)> Announced(RoleCategory category, bool withBaseRoles)
+    {
+        var roles = category.Roles.Where(IsAnnounced).Select(role => (role.Name, 1))
+            .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => (role.NiceName, VanillaRoles.CountOf(role))))
+            .ToList();
+        if (!withBaseRoles || category.Base == null) return roles;
+
+        var others = category.Base.ExpectedCount();
+        if (category.Team == Team.Impostor && Loner.IsChosen)
+        {
+            var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CustomRoles.CountPlayers());
+            others = Math.Max(0, impostors - roles.Count);
+        }
+
+        if (others > 0) roles.Add((category.Base.Name, others));
+        return roles;
+    }
+
+    private static bool IsAnnounced(ILobbyRole role) =>
+        role is CustomRole { Team: Team.Impostor } && Loner.IsChosen ? Loner.ShownImpostors().Contains(role.Name) : role.Enabled.Enabled;
+
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>
-    public static (string Title, string Text) Describe(string search)
+    /// <param name="known">Rôle dont le lecteur connaît la présence, par exemple le sien. Pour les autres, la fiche suit la composition annoncée.</param>
+    public static (string Title, string Text) Describe(string search, ILobbyRole? known = null)
     {
         var matches = Find(search, Names());
         if (matches.Count == 0) return ("Rôle inconnu", "Je ne connais pas ce rôle. Écris <b>/role</b> pour voir les rôles actifs.");
@@ -63,7 +75,7 @@ internal static class RoleGuide
         if (baseRole != null) return (title, Highlight.PaintNames(baseRole.Description));
 
         var role = CustomRoles.All.Concat<ILobbyRole>(AddOns.All).FirstOrDefault(r => r.Name == name);
-        if (role != null) return (title, DescribeCoded(role));
+        if (role != null) return (title, DescribeCoded(role, role == known || IsAnnounced(role)));
 
         if (name == JudgePower.Name)
         {
@@ -77,14 +89,14 @@ internal static class RoleGuide
 
     /// <summary>Titre et texte de la fiche du rôle d'un joueur vivant.</summary>
     public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data) =>
-        Describe(ExactName(data));
+        Describe(ExactName(data), CustomRoles.Of(data.PlayerId));
 
     /// <summary>Nom du rôle d'un joueur vivant. Celui du Juge vient du jeu, dans la langue de l'hôte : on utilise le nôtre.</summary>
     public static string ExactName(NetworkedPlayerInfo data) =>
         VanillaRoles.IsKept(data.Role.Role) ? JudgePower.Name : CustomRoles.RoleName(data);
 
-    private static string DescribeCoded(ILobbyRole role) =>
-        Highlight.PaintNames(role.Description) + (IsActive(role) ? DescribeOptions(role.Options) : Disabled);
+    private static string DescribeCoded(ILobbyRole role, bool isActive) =>
+        Highlight.PaintNames(role.Description) + (isActive ? DescribeOptions(role.Options) : Disabled);
 
     private static string DescribeOptions(IEnumerable<Setting> options)
     {
@@ -94,8 +106,6 @@ internal static class RoleGuide
                 .Append(Highlight.Bold(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText));
         return text.ToString();
     }
-
-    private static bool IsActive(ILobbyRole role) => role.Enabled.Enabled;
 
     private static string WithCount(string name, int count) => count > 1 ? $"{name} x{count}" : name;
 

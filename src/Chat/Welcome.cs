@@ -49,6 +49,8 @@ internal static class Welcome
         if (!_inLobby) return;
         if (!wasInLobby)
         {
+            Roles.Loner.SetShownImpostors(System.Array.Empty<string>());
+            Later.Run(LoadingTime, Settings.GameSettings.Send);
             ReadyAt.Clear();
             KnownRoles.Clear();
         }

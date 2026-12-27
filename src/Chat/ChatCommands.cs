@@ -59,7 +59,7 @@ internal static class ChatCommands
         }
 
         if (!TryParse(text, out var search)) return false;
-        var (title, answer) = search == "" ? ("Rôles actifs", RoleGuide.Composition()) : RoleGuide.Describe(search);
+        var (title, answer) = search == "" ? ("Rôles actifs", RoleGuide.Composition()) : RoleGuide.Describe(search, CustomRoles.Of(player.PlayerId));
         ModMessage.SendPrivate(player, title, answer);
         return true;
     }

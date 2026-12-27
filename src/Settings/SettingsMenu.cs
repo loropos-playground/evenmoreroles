@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
+using EvenMoreRoles.Chat;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
 using UnityEngine;
@@ -195,20 +196,9 @@ internal static class SettingsMenu
         var y = PaneTop;
         foreach (var category in RoleCategory.All)
         {
-            var items = new List<(string Title, string? Value, bool Checked)>();
-            if (category.Base != null) items.Add((category.Base.Name, $"× {category.Base.ExpectedCount()}", false));
-            foreach (var role in category.Kept)
-            {
-                var count = VanillaRoles.CountOf(role);
-                items.Add((role.NiceName, count > 1 ? $"× {count}" : null, count == 1));
-            }
-
-            foreach (var role in category.Roles)
-            {
-                items.Add((role.Name, null, role.Enabled.Enabled));
-                if (role.Enabled.Enabled) items.AddRange(role.Options.Select(ToPaneItem));
-            }
-
+            // Comme dans le chat : seulement la composition, sans les réglages et sans trahir le Solitaire.
+            var items = RoleGuide.Announced(category, withBaseRoles: true)
+                .Select(role => (role.Name, role.Count > 1 ? $"× {role.Count}" : null, true)).ToList();
             if (items.Count == 0) continue;
             DrawSection(__instance, y, category.Title, items);
             y -= SectionHeight(items.Count);

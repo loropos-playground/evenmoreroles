@@ -55,7 +55,8 @@ internal sealed class Loner : MeetingCommandRole
     public static bool IsChosen => CustomRoles.All.OfType<Loner>().Any(role => role.Enabled.Enabled);
 
     /// <summary>
-    /// Les deux rôles Imposteur annoncés à la table quand il est activé : la vraie liste le trahirait. Ils changent à chaque partie.
+    /// Les deux rôles Imposteur annoncés à la table quand il est activé : la vraie liste le trahirait.
+    /// L'hôte les retire au sort à chaque retour dans le lobby. Le chat et l'écran « Voir » montrent les mêmes.
     /// </summary>
     public static List<string> ShownImpostors()
     {
@@ -64,13 +65,19 @@ internal sealed class Loner : MeetingCommandRole
         return Shown;
     }
 
+    /// <param name="names">Vide pour un nouveau tirage au prochain affichage.</param>
+    public static void SetShownImpostors(IEnumerable<string> names)
+    {
+        Shown.Clear();
+        Shown.AddRange(names);
+    }
+
     public override void OnGameStart()
     {
         base.OnGameStart();
         _used = 0;
         _hasRecruited = _resultsSeen = false;
         _chosen = _recruit = null;
-        Shown.Clear();
     }
 
     // ---------------------------------------------------------------- réunion
