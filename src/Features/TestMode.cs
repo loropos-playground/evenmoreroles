@@ -5,7 +5,8 @@ using UnityEngine;
 namespace EvenMoreRoles.Features;
 
 /// <summary>
-/// Pour essayer le mod seul : la partie démarre avec un joueur et ne se termine jamais.
+/// Pour essayer le mod seul ou à deux ou trois : la partie démarre avec un joueur et ne se termine jamais.
+/// À partir de quatre joueurs, le réglage est ignoré et la partie se termine normalement.
 /// F9 : se tuer. F10 : lancer le sabotage des réacteurs sur Polus.
 /// </summary>
 [HarmonyPatch]
@@ -13,27 +14,51 @@ internal static class TestMode
 {
     private static int? _normalMinPlayers;
 
-    private static bool Active => GameState.AmHost && GameSettings.TestMode.Enabled;
+    // Le nombre de joueurs qu'il faut au jeu normal pour démarrer.
+    private const int NormalGamePlayers = 4;
+
+    /// <summary>Vrai si la partie en cours est un test. Fixé au lancement : des joueurs qui partent n'y changent rien.</summary>
+    public static bool IsRunning { get; private set; }
+
+    private static bool Chosen => GameState.AmHost && GameSettings.TestMode.Enabled;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
+    private static void OnGameStart()
+    {
+        var players = Roles.CustomRoles.CountPlayers();
+        IsRunning = Chosen && players < NormalGamePlayers;
+        if (GameState.AmHost) Plugin.Logger.LogInfo($"Partie lancée à {players} joueur(s), mode test : {(IsRunning ? "oui" : "non")}");
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
+    private static void OnGameEnd(GameOverReason endReason) => Plugin.Logger.LogInfo($"Fin de partie : {endReason}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
     private static void AllowStartAlone(GameStartManager __instance)
     {
-        if (Active) _normalMinPlayers ??= __instance.MinPlayers;
+        if (Chosen) _normalMinPlayers ??= __instance.MinPlayers;
         else if (_normalMinPlayers == null) return;
 
-        var minimum = Active ? 1 : _normalMinPlayers!.Value;
+        var minimum = Chosen ? 1 : _normalMinPlayers!.Value;
         if (__instance.MinPlayers == minimum) return;
         __instance.MinPlayers = minimum;
         __instance.LastPlayerCount = -1; // Force le jeu à recalculer l'état du bouton « Démarrer ».
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.CheckEndCriteria))]
-    private static bool KeepPlaying() => !Active;
+    private static bool KeepPlaying() => !IsRunning;
+
+    // Après une éjection, le jeu garde l'écran noir s'il croit la partie finie : il attend un écran de fin qui ne viendrait pas.
+    [HarmonyPostfix, HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.IsGameOverDueToDeath))]
+    private static void NoBlackScreen(ref bool __result)
+    {
+        if (IsRunning) __result = false;
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CheckEndGameViaTasks))]
     private static bool KeepPlayingAfterTasks(ref bool __result)
     {
-        if (!Active) return true;
+        if (!IsRunning) return true;
         __result = false;
         return false;
     }
@@ -41,7 +66,7 @@ internal static class TestMode
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Shortcuts()
     {
-        if (!Active || !GameState.InGame || MeetingHud.Instance != null) return;
+        if (!IsRunning || !GameState.InGame || MeetingHud.Instance != null) return;
         var player = PlayerControl.LocalPlayer;
         if (player == null || player.Data == null) return;
 

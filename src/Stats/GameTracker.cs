@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EvenMoreRoles.Roles;
-using EvenMoreRoles.Settings;
 using HarmonyLib;
 using InnerNet;
 
@@ -83,7 +82,7 @@ internal static class GameTracker
             if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = CountTasks(data);
         }
 
-        game.TestMode |= GameSettings.TestMode.Enabled;
+        game.TestMode |= Features.TestMode.IsRunning;
         LadderUploader.Save(game, endReason.ToString());
     });
 

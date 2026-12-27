@@ -24,7 +24,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Scanner à plusieurs | `SharedScan.cs` | Tout le lobby |
-| Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
+| Mode test (1 à 3 joueurs, ignoré à partir de 4) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
 ## Rôles
 

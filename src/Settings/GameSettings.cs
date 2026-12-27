@@ -18,7 +18,7 @@ internal static class GameSettings
     public static readonly Setting MixCommonTasks = Setting.Toggle("CommunesNonCommunes", "Communes en non communes");
     public static readonly Setting ShuffleWires = Setting.Toggle("FilsAleatoires", "Fils en ordre aléatoire");
     public static readonly Setting SharedScan = Setting.Toggle("ScannerAPlusieurs", "Scanner à plusieurs");
-    public static readonly Setting TestMode = Setting.Toggle("ModeTest", "Mode test (seul)");
+    public static readonly Setting TestMode = Setting.Toggle("ModeTest", "Mode test (1 à 3 joueurs)");
 
     /// <summary>Réglages de l'onglet « Paramètres de jeu ». Ceux des rôles sont dans « Réglages des rôles ».</summary>
     public static readonly Setting[] General =
