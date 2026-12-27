@@ -17,13 +17,17 @@ internal sealed class Consigliere : CustomRole
 
     public Consigliere()
     {
-        Settings.Add(_perGame);
-        Settings.Add(_perMeeting);
+        Options.Add(_perGame);
+        Options.Add(_perMeeting);
     }
 
     public override string Id => "consigliere";
     public override string Name => "Conseillère";
     public override string Blurb => "Vote en réunion pour révéler un rôle à ton équipe";
+
+    public override string Description => "Pendant une réunion, elle découvre le rôle exact d'un joueur en votant pour lui, " +
+        "et son équipe l'apprend aussi. Son vote est annulé, puis elle revote. En jeu, elle tue normalement.";
+
     public override Team Team => Team.Impostor;
 
     public override void OnGameStart()

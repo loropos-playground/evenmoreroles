@@ -28,8 +28,12 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 
 ## Rôles
 
-Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. Chacun a sa catégorie dans les réglages du lobby, avec au moins
-« Activée » et « Chance d'être tirée ». L'hôte tire les rôles et fait tourner les pouvoirs, donc les joueurs sans mod les ont aussi.
+Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte tire les rôles et fait tourner les pouvoirs, donc les
+joueurs sans mod les ont aussi.
+
+L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
+Neutres et Add-ons. Le bouton « ... » d'un rôle ouvre ses réglages. Les rôles du jeu d'origine sont masqués et ne sont plus
+tirés, sauf le Juge (`VanillaRoles.cs`).
 
 | Rôle | Fichier | Pouvoir |
 | --- | --- | --- |

@@ -52,6 +52,7 @@ internal static class CustomRoles
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
+        VanillaRoles.HideFromDraw();
         foreach (var role in All) role.OnGameStart();
 
         var players = 0;
@@ -79,6 +80,7 @@ internal static class CustomRoles
     {
         if (!_selecting) return;
         _selecting = false;
+        VanillaRoles.RestoreAfterDraw();
         if (ImpostorSlots.Count > 0)
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");

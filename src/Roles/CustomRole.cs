@@ -20,9 +20,8 @@ internal abstract class CustomRole
     protected CustomRole()
     {
         // Les clés du fichier de réglages utilisent l'identifiant : un rôle peut changer de nom sans les perdre.
-        Enabled = Setting.Toggle($"{Id}.enabled", "Activée");
-        Chance = Setting.Percent($"{Id}.chance", "Chance d'être tirée", 50f);
-        Settings = new List<Setting> { Enabled, Chance };
+        Enabled = Setting.Toggle($"{Id}.enabled", "Activé");
+        Chance = Setting.Percent($"{Id}.chance", "Chance d'être tiré", 50f);
     }
 
     /// <summary>Identifiant anglais de <c>site/roles.json</c>, utilisé aussi dans la base. Il ne change jamais.</summary>
@@ -34,11 +33,26 @@ internal abstract class CustomRole
     /// <summary>Phrase de l'écran de début de partie.</summary>
     public abstract string Blurb { get; }
 
+    /// <summary>Explication affichée au-dessus de ses réglages, dans le lobby.</summary>
+    public abstract string Description { get; }
+
     public abstract Team Team { get; }
 
     public Setting Enabled { get; }
     public Setting Chance { get; }
-    public List<Setting> Settings { get; }
+
+    /// <summary>Réglages propres au rôle, en plus de l'activation et de la chance.</summary>
+    public List<Setting> Options { get; } = new();
+
+    public IEnumerable<Setting> Settings
+    {
+        get
+        {
+            yield return Enabled;
+            yield return Chance;
+            foreach (var option in Options) yield return option;
+        }
+    }
 
     public Color Color => ColorOf(Team);
 

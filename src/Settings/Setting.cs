@@ -29,7 +29,7 @@ internal sealed class Setting
         new(key, title, defaultValue) { Min = min, Max = max, Step = 1f, Suffix = "" };
 
     public static Setting Percent(string key, string title, float defaultValue) =>
-        new(key, title, defaultValue) { Max = 100f, Step = 5f, Suffix = " %" };
+        new(key, title, defaultValue) { Max = 100f, Step = 10f, Suffix = " %" };
 
     public string Key { get; }
     public string Title { get; }
