@@ -4,7 +4,7 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
   let seed = 20261226;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), shuffle = a => a.map(v => [rnd(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
-  const names = ["Robin", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo", "Iris", "Pablo", "Zelda", "Milo"];
+  const names = ["Oropo", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo", "Iris", "Pablo", "Zelda", "Milo"];
   const colors = ["Cyan", "Rose", "Vert", "Violet", "Orange", "Jaune", "Blanc", "Bleu", "Rouge", "Marron", "Corail", "Noir", "Gris", "Citron vert"];
   const by = t => roles.filter(r => r.team === t).map(r => r.id);
   const P = names.map((n, i) => ({ id: "ex-" + n.toLowerCase(), last_name: n, elo: START, games: 0, wins: 0, streak: 0, skill: 0.72 - i * 0.035, plays: i > 11 ? 0.05 : 0.97 - i * 0.02, color: colors[i] }));

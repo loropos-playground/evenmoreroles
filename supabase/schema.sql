@@ -91,8 +91,8 @@ create table if not exists ladder_hosts (
 );
 alter table ladder_games add column if not exists host text;
 
--- Autorise un hôte et donne sa clé, affichée une seule fois. À lancer dans SQL Editor : select add_host('Robin');
--- Relancer pour le même nom remplace sa clé. Pour retirer un hôte : delete from ladder_hosts where name = 'Robin';
+-- Autorise un hôte et donne sa clé, affichée une seule fois. À lancer dans SQL Editor : select add_host('Oropo');
+-- Relancer pour le même nom remplace sa clé. Pour retirer un hôte : delete from ladder_hosts where name = 'Oropo';
 create or replace function add_host(host_name text) returns text
 language plpgsql set search_path = public as $$
 declare
