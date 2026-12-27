@@ -50,7 +50,7 @@ internal sealed class Voyante : CustomRole
         _usedThisMeeting = false;
         if (_used >= (int)_perGame.Value) return;
         var problem = WhyNoVision(player);
-        Later.Run(2f, () => ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), problem == null
+        Later.Run(RoleBriefing.Duration, () => ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), problem == null
             ? $"{Highlight.Bold("Vision prête")} : vote pour un joueur pour l'utiliser, puis revote."
             : $"{problem} {Highlight.Bold("Ton vote compte tout de suite")}."));
     }
