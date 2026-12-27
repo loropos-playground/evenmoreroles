@@ -109,6 +109,8 @@ internal static class DeadRoleInfo
     private static void RememberRole(NetworkedPlayerInfo data)
     {
         if (data.IsDead || data.Role == null) return;
+        // Quelques secondes après le début, le jeu du Shérif voit les Imposteurs en Coéquipiers : on garde ce qu'il a vu avant.
+        if (!GameState.AmHost && CustomRoles.OfLocalPlayer is Sheriff && RolesWhenAlive.TryGetValue(data.PlayerId, out var first) && first.Team == Team.Impostor) return;
         RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
     }
 

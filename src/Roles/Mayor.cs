@@ -27,7 +27,7 @@ internal sealed class Mayor : CustomRole
     public override void OnUpdate(PlayerControl player)
     {
         var missing = MissingTasks(player);
-        StatusLine.Set(player, missing == 0 ? $"Ton vote compte {(int)_votes.Value} fois" : $"Vote renforcé dans {Tasks(missing)}");
+        StatusLine.Set(player, missing == 0 ? $"Ton vote compte {(int)_votes.Value} fois" : $"Vote renforcé dans {Tasks(missing)}", aboveName: false);
     }
 
     public override void OnMeetingStart(PlayerControl player)

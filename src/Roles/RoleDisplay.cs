@@ -36,6 +36,7 @@ internal static class RoleDisplay
         var role = CustomRoles.Of(player.PlayerId);
         if (player.PlayerId == viewer.PlayerId)
         {
+            if (role is Sheriff) name = $"<color=#FFFFFF>{name}</color>"; // Son jeu le croit Imposteur et l'écrirait en rouge.
             if (role != null) name = WithRole(name, role.Name, role.Team);
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
         }

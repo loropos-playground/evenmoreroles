@@ -14,6 +14,7 @@ internal static class StatusLine
 {
     // Chez l'hôte : ce que lit chaque joueur.
     private static readonly Dictionary<byte, string> Lines = new();
+    private static readonly HashSet<byte> ScreenOnly = new();
     private static bool _paused;
     private static bool _meetingSeen;
 
@@ -21,7 +22,8 @@ internal static class StatusLine
     private static string _mine = "";
     private static TextMeshPro? _label;
 
-    public static string? Of(byte playerId) => Lines.TryGetValue(playerId, out var text) ? text : null;
+    /// <summary>La ligne à écrire au-dessus de son pseudo.</summary>
+    public static string? Of(byte playerId) => !ScreenOnly.Contains(playerId) && Lines.TryGetValue(playerId, out var text) ? text : null;
 
     /// <summary>Vrai du début d'une réunion à la fin de l'éjection.</summary>
     public static bool IsPaused
@@ -36,12 +38,14 @@ internal static class StatusLine
     }
 
     /// <param name="text">Une ligne par information. Vide pour ne plus rien afficher.</param>
+    /// <param name="aboveName">Faux si elle resterait trop longtemps au-dessus du pseudo : sans le mod, le joueur ne la lit pas.</param>
     /// <param name="onScreen">Faux si le pouvoir a un autre affichage avec le mod.</param>
-    public static void Set(PlayerControl player, string text, bool onScreen = true)
+    public static void Set(PlayerControl player, string text, bool onScreen = true, bool aboveName = true)
     {
-        if (!GameState.AmHost || (Of(player.PlayerId) ?? "") == text) return;
+        if (!GameState.AmHost || (Lines.TryGetValue(player.PlayerId, out var current) ? current : "") == text) return;
         if (text == "") Lines.Remove(player.PlayerId);
         else Lines[player.PlayerId] = text;
+        if (!aboveName) ScreenOnly.Add(player.PlayerId);
 
         if (player.AmOwner)
         {
@@ -49,7 +53,7 @@ internal static class StatusLine
             return;
         }
 
-        Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
+        if (!ScreenOnly.Contains(player.PlayerId)) Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
         if (onScreen) ModRpc.SendFromHost(ModRpc.Kind.Status, writer => writer.Write(text), player.OwnerId);
     }
 
@@ -59,6 +63,7 @@ internal static class StatusLine
     private static void OnGameStart()
     {
         Lines.Clear();
+        ScreenOnly.Clear();
         _paused = _meetingSeen = false;
         _mine = "";
     }

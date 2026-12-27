@@ -78,6 +78,12 @@ internal abstract class CustomRole
     /// <summary>Cooldown de son Kill Button, ou null pour garder celui de la partie.</summary>
     public virtual float? KillCooldown => null;
 
+    /// <summary>Vision d'Imposteur envoyée à lui seul, ou null pour garder celle de la partie.</summary>
+    public virtual float? ImpostorVision => null;
+
+    /// <summary>Faux s'il commence la partie sans aucune tâche.</summary>
+    public virtual bool HasTasks => true;
+
     /// <summary>Faux quand il ne peut pas utiliser les vents : l'hôte l'en fait sortir.</summary>
     public virtual bool CanVent => true;
 

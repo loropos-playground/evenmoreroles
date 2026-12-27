@@ -84,7 +84,7 @@ internal static class KillPower
     {
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (IsAlive(player) && CustomRoles.Of(player.PlayerId)?.KillCooldown is { } cooldown) SendCooldown(player, cooldown);
+            if (IsAlive(player) && CustomRoles.Of(player.PlayerId)?.KillCooldown != null) SendOptions(player);
     }
 
     /// <summary>
@@ -101,15 +101,15 @@ internal static class KillPower
         }
 
         // Les messages peuvent arriver dans le désordre s'ils partent ensemble.
-        SendCooldown(killer, cooldown * 2f);
+        SendOptions(killer, cooldown * 2f);
         Later.Run(0.2f, () => { if (IsAlive(killer)) Answer(killer, target, MurderResultFlags.FailedProtected); });
-        Later.Run(0.8f, () => { if (IsAlive(killer)) SendCooldown(killer, cooldown); });
+        Later.Run(0.8f, () => { if (IsAlive(killer)) SendOptions(killer); });
     }
 
-    // Les réglages de la partie, envoyés à un seul joueur avec un autre cooldown.
-    private static void SendCooldown(PlayerControl player, float cooldown)
+    /// <summary>Envoie à un seul joueur les réglages de la partie, avec le cooldown et la vision de son rôle.</summary>
+    public static void SendOptions(PlayerControl player, float? cooldown = null)
     {
-        if (player.AmOwner) return; // Voir UseOwnCooldown.
+        if (player.AmOwner || CustomRoles.Of(player.PlayerId) is not { } role) return; // Pour l'hôte, voir UseOwnCooldown.
         var manager = GameManager.Instance;
         var logic = manager.LogicOptions;
         var index = -1;
@@ -131,9 +131,15 @@ internal static class KillPower
 
         var options = logic.currentGameOptions;
         var shared = options.GetFloat(FloatOptionNames.KillCooldown);
-        options.SetFloat(FloatOptionNames.KillCooldown, cooldown);
+        var sharedVision = options.GetFloat(FloatOptionNames.ImpostorLightMod);
+        options.SetFloat(FloatOptionNames.KillCooldown, cooldown ?? role.KillCooldown ?? shared);
+        options.SetFloat(FloatOptionNames.ImpostorLightMod, role.ImpostorVision ?? sharedVision);
         try { logic.Serialize(writer); }
-        finally { options.SetFloat(FloatOptionNames.KillCooldown, shared); }
+        finally
+        {
+            options.SetFloat(FloatOptionNames.KillCooldown, shared);
+            options.SetFloat(FloatOptionNames.ImpostorLightMod, sharedVision);
+        }
 
         writer.EndMessage();
         writer.EndMessage();
