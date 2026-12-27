@@ -173,24 +173,38 @@ def _():
 # ================================================================ boutons de réunion, au format du marteau du Juge
 
 
-def touche(silhouette, trous=""):
+# Socle, côté, dessus et ombre portée : bleu comme le Juge, rouge pour un pouvoir d'Imposteur.
+BLEU = ("#1f467c", "#3f7fce", "#5b9ff0", "#2f64ad")
+TOUCHE_ROUGE = ("#6e0f14", "#b81d22", "#ee3f3f", "#97161c")
+
+
+def touche(silhouette, trous="", tons=BLEU):
     """Touche en relief avec une silhouette blanche et son ombre portée. trous est peint avec la couleur de la touche."""
-    ombre = "".join(groupe(i * 3, i * 4, 1, silhouette) for i in range(1, 6)).replace("#fff", "#2f64ad")
-    return (boite(6, 14, 244, 240, "#1f467c", 0, 58) + boite(6, 2, 244, 236, "#3f7fce", 0, 58) + boite(17, 13, 222, 214, "#5b9ff0", 9, 48, "#fff")
+    ombre = "".join(groupe(i * 3, i * 4, 1, silhouette) for i in range(1, 6)).replace("#fff", tons[3])
+    return (boite(6, 14, 244, 240, tons[0], 0, 58) + boite(6, 2, 244, 236, tons[1], 0, 58) + boite(17, 13, 222, 214, tons[2], 9, 48, "#fff")
             + ombre + silhouette + trous)
+
+
+def deviner(tons):
+    d = "M128 30V54M128 186V210M38 120H62M194 120H218"
+    return touche(rond(128, 120, 60, "none", 19, "#fff") + p(d, stroke="#fff", w=19) + groupe(128, 118, .95, p("M-17 -13C-17 -36 19 -36 19 -12C19 2 1 2 1 15", stroke="#fff", w=14) + rond(1, 35, 9, "#fff")), tons=tons)
 
 
 @image("buttons/guess")
 def _():
-    d = "M128 30V54M128 186V210M38 120H62M194 120H218"
-    return touche(rond(128, 120, 60, "none", 19, "#fff") + p(d, stroke="#fff", w=19) + groupe(128, 118, .95, p("M-17 -13C-17 -36 19 -36 19 -12C19 2 1 2 1 15", stroke="#fff", w=14) + rond(1, 35, 9, "#fff")))
+    return deviner(BLEU)
+
+
+@image("buttons/evil-guess")
+def _():
+    return deviner(TOUCHE_ROUGE)
 
 
 @image("buttons/recruit")
 def _():
     corps = p("M58 194V100C58 58 80 38 110 38C140 38 160 58 160 100V194C160 204 122 204 122 194V172H98V194C98 204 58 204 58 194Z", "#fff", "#fff", 8) + p("M58 92H50C40 92 36 98 36 106V146C36 154 40 160 50 160H58Z", "#fff", "#fff", 8)
     plus = p("M190 116V180M158 148H222", stroke="#fff", w=22)
-    return touche(corps + plus, p("M112 74H150C166 74 170 104 150 106H112C94 104 94 76 112 74Z", "#3f7fce") + p("M190 116V180M158 148H222", stroke="#3f7fce", w=44) + plus)
+    return touche(corps + plus, p("M112 74H150C166 74 170 104 150 106H112C94 104 94 76 112 74Z", TOUCHE_ROUGE[1]) + p("M190 116V180M158 148H222", stroke=TOUCHE_ROUGE[1], w=44) + plus, tons=TOUCHE_ROUGE)
 
 
 # ================================================================ icônes de l'écran
