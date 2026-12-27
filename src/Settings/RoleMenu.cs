@@ -293,6 +293,7 @@ internal static class RoleMenu
         menu.ChangeTab(role, tab);
         if (role.Role != RoleTypes.Judge) return;
 
+        menu.roleScreenshot.sprite = RoleImage(PlannedRole.Judge.Id, menu.roleScreenshot.sprite) ?? menu.roleScreenshot.sprite;
         var (first, showLabel) = ReadLayout(menu);
         AddOptions(menu, PlannedRole.Judge.Options, first + Vector3.down * (OptionHeight * menu.advancedSettingChildren.Count), showLabel, " (à venir)");
     }

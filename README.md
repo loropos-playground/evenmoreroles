@@ -34,7 +34,7 @@ joueurs sans mod les ont aussi.
 L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
 Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles pas encore codés (`PlannedRole.cs`) y sont en sombre, avec
 leurs futurs réglages, mais ne peuvent pas être activés. L'illustration
-d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500. Les rôles du jeu d'origine sont masqués et ne sont plus
+d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
 tirés, sauf le Juge (`VanillaRoles.cs`).
 
 | Rôle | Fichier | Pouvoir |
