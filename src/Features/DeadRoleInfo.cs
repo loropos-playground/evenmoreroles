@@ -79,6 +79,9 @@ internal static class DeadRoleInfo
         return me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null : RoleDisplay.AreAllies(data, me.Data);
     }
 
+    /// <summary>Le dernier rôle connu d'un joueur de son vivant, rôles du jeu compris.</summary>
+    public static string? KnownName(byte id) => RolesWhenAlive.TryGetValue(id, out var role) ? role.Name : null;
+
     private static void RememberRole(NetworkedPlayerInfo data)
     {
         if (data.IsDead || data.Role == null) return;

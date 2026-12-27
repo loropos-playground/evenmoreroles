@@ -28,7 +28,7 @@ internal static class RoleDisplay
         var name = player.Data.PlayerName;
         var role = CustomRoles.Of(player.PlayerId);
         if (player.PlayerId == viewer.PlayerId) return role == null ? name : WithRole(name, role.Name, role.Team);
-        return AreAllies(player.Data, viewer.Data) ? WithRole(name, role?.Name ?? BaseRole.Impostor.Name, Team.Impostor) : name;
+        return AreAllies(player.Data, viewer.Data) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
 
     /// <summary>Vrai pour deux Imposteurs différents : ils connaissent leurs rôles.</summary>
