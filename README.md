@@ -37,6 +37,8 @@ leurs futurs réglages, mais ne peuvent pas être activés. L'illustration
 d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
 tirés, sauf le Juge (`VanillaRoles.cs`).
 
+Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). Le menu et `/role` montrent combien il en restera.
+
 | Rôle | Fichier | Pouvoir |
 | --- | --- | --- |
 | Conseillère | `Consigliere.cs` | Son vote est annulé et révèle le rôle visé aux Imposteurs, puis elle revote |

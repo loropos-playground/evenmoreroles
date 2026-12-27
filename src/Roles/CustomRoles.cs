@@ -56,10 +56,7 @@ internal static class CustomRoles
         VanillaRoles.PrepareDraw();
         foreach (var role in All) role.OnGameStart();
 
-        var players = 0;
-        foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && !data.IsDead) players++;
-        var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
+        var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CountPlayers());
 
         var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled));
         var slots = Shuffle(Enumerable.Range(0, impostors));
@@ -86,6 +83,14 @@ internal static class CustomRoles
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
+    }
+
+    public static int CountPlayers()
+    {
+        var players = 0;
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected) players++;
+        return players;
     }
 
     private static List<T> Shuffle<T>(IEnumerable<T> items) => items.OrderBy(_ => UnityEngine.Random.value).ToList();

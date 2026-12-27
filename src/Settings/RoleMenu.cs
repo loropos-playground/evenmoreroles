@@ -34,6 +34,9 @@ internal static class RoleMenu
         public GameObject Root = null!;
         public PassiveButton Tab = null!;
         public int Rows;
+
+        /// <summary>Recalcule le nombre de joueurs sans rôle spécial.</summary>
+        public Action RefreshBase = () => { };
     }
 
     private static readonly List<Page> Pages = new();
@@ -92,6 +95,7 @@ internal static class RoleMenu
             }
 
             var model = isImpostor ? impostorRow : crewmateRow;
+            if (category.Base != null) Place(CreateBaseRow(__instance, model, category, category.Base, page));
             foreach (var role in category.Roles) Place(CreateRow(__instance, model, category, role, page.Tab));
             if (isVanilla)
             {
@@ -128,6 +132,7 @@ internal static class RoleMenu
             Pages[i].Tab.SelectButton(i == _open);
         }
 
+        RefreshBaseRows();
         var page = Pages[_open];
         __instance.selectedRoleTab = _open;
         __instance.currentTabButton = page.Tab;
@@ -213,6 +218,7 @@ internal static class RoleMenu
             role.Enabled.Save(enabled ? 1f : 0f);
             GameSettings.Send();
             Refresh();
+            RefreshBaseRows();
         }
 
         OnClick(row.CountPlusBtn, () => Set(true));
@@ -240,6 +246,7 @@ internal static class RoleMenu
             row.roleChance = 100; // Enregistré par le jeu avec le nombre, pour que les joueurs sans mod voient aussi 100 %.
             change();
             LockChance(row, row.RoleMaxCount > 0);
+            RefreshBaseRows();
         }
 
         OnClick(row.CountPlusBtn, () => Change(row.IncreaseCount));
@@ -257,6 +264,37 @@ internal static class RoleMenu
             LockChance(__instance, __instance.RoleMaxCount > 0);
     }
 
+    /// <summary>Ligne du Coéquipier ou de l'Imposteur sans pouvoir : son nombre se calcule, il ne se règle pas.</summary>
+    private static RoleOptionSetting CreateBaseRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, BaseRole role, Page page)
+    {
+        var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
+        LockAll(row);
+        page.RefreshBase = () =>
+        {
+            var count = role.ExpectedCount();
+            row.countText.SetText($"{count}");
+            row.chanceText.SetText(count > 0 ? "100" : "0");
+        };
+        page.RefreshBase();
+        AddDetailsButton(row, () => ShowDetails(menu, model.Role, page.Tab, role.Id, role.Name,
+            $"{role.Description} <b>Tous les joueurs du camp sans rôle spécial l'ont automatiquement.</b>", Array.Empty<Setting>()));
+        return row;
+    }
+
+    private static void RefreshBaseRows()
+    {
+        foreach (var page in Pages) page.RefreshBase();
+    }
+
+    private static void LockAll(RoleOptionSetting row)
+    {
+        foreach (var button in new[] { row.CountPlusBtn, row.CountMinusBtn, row.ChancePlusBtn, row.ChanceMinusBtn })
+        {
+            button.SetInteractable(false);
+            OnClick(button, () => { });
+        }
+    }
+
     private static RoleOptionSetting CreatePlannedRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, PlannedRole role, PassiveButton tab)
     {
         var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
@@ -264,12 +302,7 @@ internal static class RoleMenu
         row.titleText.color = new Color(1f, 1f, 1f, 0.7f);
         row.countText.SetText("0");
         row.chanceText.SetText("0");
-        foreach (var button in new[] { row.CountPlusBtn, row.CountMinusBtn, row.ChancePlusBtn, row.ChanceMinusBtn })
-        {
-            button.SetInteractable(false);
-            OnClick(button, () => { });
-        }
-
+        LockAll(row);
         AddDetailsButton(row, () => ShowDetails(menu, model.Role, tab, role.Id, role.Name,
             $"<b>Bientôt jouable (V{role.Version}).</b> {role.Description}", role.Options));
         return row;

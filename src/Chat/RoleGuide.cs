@@ -15,28 +15,25 @@ internal static class RoleGuide
     private const string Accented = "àâäáãéèêëîïíìôöóòõûüúùçñ";
     private const string Plain = "aaaaaeeeeiiiiooooouuuucn";
 
-    /// <summary>Rôles sans pouvoir, donnés aux joueurs qui n'ont pas de rôle spécial.</summary>
-    private static readonly (string Name, string Text)[] BaseRoles =
-    {
-        ("Coéquipier", "Il n'a pas de pouvoir. Il termine ses tâches, observe les autres et cherche les Imposteurs avec son équipe."),
-        ("Imposteur", "Il n'a pas de pouvoir en plus. Il tue, sabote et utilise les vents, sans se faire éjecter.")
-    };
-
-    /// <summary>Rôles et add-ons que l'hôte a activés, une ligne par catégorie.</summary>
+    /// <summary>Rôles et add-ons que l'hôte a activés, une ligne par catégorie, avec les joueurs sans rôle spécial.</summary>
     public static string Composition()
     {
         var lines = new List<string>();
+        var hasSpecialRole = false;
         foreach (var category in RoleCategory.All)
         {
             var names = category.Roles.Where(IsActive).Select(role => role.Name)
-                .Concat(category.Kept.Where(role => KeptCount(role) > 0).Select(KeptNameAndCount))
+                .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => WithCount(role.NiceName, VanillaRoles.CountOf(role))))
                 .ToList();
+            hasSpecialRole |= names.Count > 0;
+            var others = category.Base?.ExpectedCount() ?? 0;
+            if (others > 0) names.Add(WithCount(category.Base!.Name, others));
             if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
-        return lines.Count == 0
-            ? "Aucun rôle ni add-on n'est activé pour l'instant."
-            : string.Join("\n", lines) + "\nTous ces rôles seront dans la partie.";
+        return hasSpecialRole
+            ? string.Join("\n", lines) + "\nTous ces rôles seront dans la partie."
+            : "Aucun rôle spécial ni add-on n'est activé pour l'instant.";
     }
 
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>
@@ -48,8 +45,8 @@ internal static class RoleGuide
 
         var name = matches[0];
         var title = Highlight.PaintNames(name);
-        foreach (var (baseName, text) in BaseRoles)
-            if (baseName == name) return (title, Highlight.PaintNames(text));
+        var baseRole = BaseRole.All.FirstOrDefault(r => r.Name == name);
+        if (baseRole != null) return (title, Highlight.PaintNames(baseRole.Description));
 
         var role = CustomRoles.All.FirstOrDefault(r => r.Name == name);
         if (role != null) return (title, DescribeCoded(role));
@@ -57,7 +54,7 @@ internal static class RoleGuide
         var planned = PlannedRole.All.First(r => r.Name == name);
         if (planned != PlannedRole.Judge) return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
 
-        var active = VanillaRoles.KeptRoles().Any(kept => KeptCount(kept) > 0);
+        var active = VanillaRoles.KeptRoles().Any(kept => VanillaRoles.CountOf(kept) > 0);
         return (title, Highlight.PaintNames(planned.Description) + (active ? "" : Disabled));
     }
 
@@ -74,16 +71,10 @@ internal static class RoleGuide
 
     private static bool IsActive(CustomRole role) => role.Enabled.Enabled;
 
-    private static int KeptCount(RoleBehaviour role) => GameOptionsManager.Instance.CurrentGameOptions.RoleOptions.GetNumPerGame(role.Role);
-
-    private static string KeptNameAndCount(RoleBehaviour role)
-    {
-        var count = KeptCount(role);
-        return count > 1 ? $"{role.NiceName} x{count}" : role.NiceName;
-    }
+    private static string WithCount(string name, int count) => count > 1 ? $"{name} x{count}" : name;
 
     private static IEnumerable<string> Names() => CustomRoles.All.Select(role => role.Name).Concat(PlannedRole.All.Select(role => role.Name))
-        .Concat(BaseRoles.Select(role => role.Name));
+        .Concat(BaseRole.All.Select(role => role.Name));
 
     // ---------------------------------------------------------------- recherche
 

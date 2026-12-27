@@ -26,6 +26,8 @@ internal static class VanillaRoles
         return kept;
     }
 
+    public static int CountOf(RoleBehaviour role) => GameOptionsManager.Instance.CurrentGameOptions.RoleOptions.GetNumPerGame(role.Role);
+
     /// <summary>Le temps du tirage, retire les rôles masqués et met à 100 % les rôles gardés que l'hôte a choisis.</summary>
     public static void PrepareDraw()
     {

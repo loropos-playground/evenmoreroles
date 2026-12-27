@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
+using EvenMoreRoles.Roles;
 using HarmonyLib;
 using UnityEngine;
 
@@ -195,10 +196,10 @@ internal static class SettingsMenu
         foreach (var category in RoleCategory.All)
         {
             var items = new List<(string Title, string? Value, bool Checked)>();
-            var options = GameOptionsManager.Instance.CurrentGameOptions.RoleOptions;
+            if (category.Base != null) items.Add((category.Base.Name, $"× {category.Base.ExpectedCount()}", false));
             foreach (var role in category.Kept)
             {
-                var count = options.GetNumPerGame(role.Role);
+                var count = VanillaRoles.CountOf(role);
                 items.Add((role.NiceName, count > 1 ? $"× {count}" : null, count == 1));
             }
 
