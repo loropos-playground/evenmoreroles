@@ -9,12 +9,15 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class RoleDisplay
 {
+    // Le pseudo est centré en hauteur. Cette ligne vide le remonte, sinon le rôle touche le nom de la couleur (mode daltonien).
+    private const string EmptyLine = "\n<size=70%>\u00A0</size>";
+
     /// <summary>Le pseudo d'un joueur tel qu'un autre doit le voir.</summary>
     public static string NameSeenBy(PlayerControl player, PlayerControl viewer)
     {
         var name = player.Data.PlayerName;
         var role = player.PlayerId == viewer.PlayerId ? CustomRoles.Of(player.PlayerId) : null;
-        return role == null ? name : $"{name}\n<size=70%><color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(role.Color)}>{role.Name}</color></size>";
+        return role == null ? name : $"{name}\n<size=70%><color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(role.Color)}>{role.Name}</color></size>{EmptyLine}";
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]

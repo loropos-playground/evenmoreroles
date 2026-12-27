@@ -9,7 +9,7 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Une fois mort, affiche le rôle de chaque joueur (et ses tâches s'il est crewmate),
 /// au-dessus des têtes et en réunion. Visible seulement par les joueurs qui ont le mod.
-/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, et l'hôte son propre rôle du mod.
+/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, et son propre rôle du mod.
 /// </summary>
 [HarmonyPatch]
 internal static class DeadRoleInfo
@@ -42,7 +42,9 @@ internal static class DeadRoleInfo
             if (player == null || player.Data == null) continue;
             if (inGame) RememberRole(player.Data);
             var name = player.cosmetics?.nameText;
-            if (name != null) UpdateLabel(PlayerLabels, player.PlayerId, name, new Vector3(0f, 0.2f, 0f), player.Data, inGame && (dead || IsOwnRole(player.PlayerId)), dead);
+            if (name == null) continue;
+            RemoveRoleLine(name, player.PlayerId);
+            UpdateLabel(PlayerLabels, player.PlayerId, name, new Vector3(0f, 0.2f, 0f), player.Data, inGame && (dead || IsOwnRole(player.PlayerId)), dead);
         }
     }
 
@@ -55,13 +57,22 @@ internal static class DeadRoleInfo
             if (area == null || area.NameText == null) continue;
             var id = area.PlayerId.Value;
             var data = GameData.Instance.GetPlayerById(id);
+            RemoveRoleLine(area.NameText, id);
             if (data != null) UpdateLabel(MeetingLabels, id, area.NameText, new Vector3(0f, -0.18f, 0f), data, dead || Reveals.Contains(id) || IsOwnRole(id), dead);
         }
     }
 
-    // Les autres joueurs reçoivent leur rôle avec leur pseudo (RoleDisplay), l'hôte ne peut pas.
+    // L'hôte envoie à chaque joueur son rôle sous son pseudo (RoleDisplay). Avec le mod, notre étiquette le remplace.
+    private static void RemoveRoleLine(TextMeshPro name, byte id)
+    {
+        if (!IsOwnRole(id)) return;
+        var text = name.text;
+        var end = text.IndexOf('\n');
+        if (end >= 0) name.SetText(text[..end]);
+    }
+
     private static bool IsOwnRole(byte id) =>
-        GameState.AmHost && PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == id && CustomRoles.Of(id) != null;
+        PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == id && CustomRoles.Of(id) != null;
 
     private static void RememberRole(NetworkedPlayerInfo data)
     {

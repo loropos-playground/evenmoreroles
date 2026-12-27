@@ -7,6 +7,7 @@ namespace EvenMoreRoles.Chat;
 
 /// <summary>
 /// Accueil en trois messages privés, une fois par joueur et par lobby : le lobby est moddé, les rôles actifs, les commandes.
+/// La composition revient à chaque retour dans le lobby, puis au lancement si l'hôte l'a changée.
 /// L'hôte les reçoit aussi, pour voir ce que voient les autres.
 /// </summary>
 [HarmonyPatch]
@@ -24,10 +25,12 @@ internal static class Welcome
         "<b>/role Conseillère</b> ou <b>/r conseillere</b> : voir la description d'un rôle\n" +
         "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question.";
 
-    // Joueurs déjà vus dans ce lobby, et l'heure de leur accueil. Un joueur qui revient a un nouveau numéro.
-    private static readonly Dictionary<int, float> GreetAt = new();
+    // Par numéro de joueur dans le jeu. Un joueur qui part et revient en a un nouveau.
     private static readonly HashSet<int> Greeted = new();
+    private static readonly Dictionary<int, float> ReadyAt = new();
+    private static readonly Dictionary<int, string> KnownRoles = new(); // Rôles choisis au dernier envoi de la composition.
     private static int _gameId;
+    private static bool _inLobby;
     private static float _nextCheck;
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
@@ -35,37 +38,64 @@ internal static class Welcome
     {
         if (Time.time < _nextCheck && _nextCheck - Time.time < 1f) return;
         _nextCheck = Time.time + 0.5f;
-        if (!GameState.AmHost || LobbyBehaviour.Instance == null) return;
+
+        var wasInLobby = _inLobby;
+        _inLobby = GameState.AmHost && LobbyBehaviour.Instance != null;
+        if (!_inLobby) return;
+        if (!wasInLobby)
+        {
+            ReadyAt.Clear();
+            KnownRoles.Clear();
+        }
 
         if (_gameId != AmongUsClient.Instance.GameId)
         {
             _gameId = AmongUsClient.Instance.GameId;
-            GreetAt.Clear();
+            ReadyAt.Clear();
+            KnownRoles.Clear();
             Greeted.Clear();
         }
 
         foreach (var client in AmongUsClient.Instance.allClients)
         {
-            if (client == null || Greeted.Contains(client.Id) || !IsReady(client.Character)) continue;
-            if (!GreetAt.TryGetValue(client.Id, out var time)) GreetAt[client.Id] = Time.time + LoadingTime;
+            if (client == null || KnownRoles.ContainsKey(client.Id) || !IsReady(client.Character)) continue;
+            if (!ReadyAt.TryGetValue(client.Id, out var time)) ReadyAt[client.Id] = Time.time + LoadingTime;
             else if (Time.time >= time)
             {
-                Greeted.Add(client.Id);
-                Greet(client.Character);
+                KnownRoles[client.Id] = RoleGuide.ChosenRoles();
+                if (Greeted.Add(client.Id)) Greet(client.Character);
+                else SendComposition(client.Character); // De retour après une partie.
             }
+        }
+    }
+
+    // L'hôte a pu changer la composition depuis : chacun doit connaître celle de la partie qui commence.
+    [HarmonyPostfix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ReallyBegin))]
+    private static void OnCountdown()
+    {
+        if (!_inLobby) return;
+        var chosen = RoleGuide.ChosenRoles();
+        foreach (var client in AmongUsClient.Instance.allClients)
+        {
+            if (client == null || !KnownRoles.TryGetValue(client.Id, out var known) || known == chosen) continue;
+            KnownRoles[client.Id] = chosen;
+            SendComposition(client.Character);
         }
     }
 
     private static void Greet(PlayerControl player)
     {
         ModMessage.SendPrivate(player, Plugin.Name, Hello);
-        Later.Run(TimeBetweenMessages, () => SendIfHere(player, "Rôles actifs", RoleGuide.Composition()));
-        Later.Run(TimeBetweenMessages * 2f, () => SendIfHere(player, "Commandes", Commands));
+        Later.Run(TimeBetweenMessages, () => SendComposition(player));
+        Later.Run(TimeBetweenMessages * 2f, () =>
+        {
+            if (IsReady(player)) ModMessage.SendPrivate(player, "Commandes", Commands);
+        });
     }
 
-    private static void SendIfHere(PlayerControl player, string title, string text)
+    private static void SendComposition(PlayerControl player)
     {
-        if (IsReady(player)) ModMessage.SendPrivate(player, title, text);
+        if (IsReady(player)) ModMessage.SendPrivate(player, "Rôles actifs", RoleGuide.Composition());
     }
 
     private static bool IsReady(PlayerControl? player) =>

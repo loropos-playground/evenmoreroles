@@ -53,6 +53,7 @@ Tous les rôles activés sont dans la partie (compositions préréglées), sauf 
 `src/Chat/` répond dans le chat, en privé, à tous les joueurs du lobby, avec ou sans le mod.
 
 - `Welcome.cs` : à l'arrivée d'un joueur, trois messages : le lobby est moddé, les rôles actifs, les commandes.
+  Les rôles actifs sont renvoyés avant chaque nouvelle partie.
 - `ChatCommands.cs` : `/role` donne les rôles et add-ons actifs, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
 - `Highlight.cs` : gras et couleurs, rouge pour les Imposteurs, bleu pour les Coéquipiers, orange pour les Neutres.
 - `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.

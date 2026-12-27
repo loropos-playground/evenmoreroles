@@ -18,22 +18,29 @@ internal static class RoleGuide
     /// <summary>Rôles et add-ons que l'hôte a activés, une ligne par catégorie, avec les joueurs sans rôle spécial.</summary>
     public static string Composition()
     {
+        var lines = Lines(withBaseRoles: false);
+        return lines.Count == 0
+            ? "Aucun rôle spécial ni add-on n'est activé pour l'instant."
+            : string.Join("\n", Lines(withBaseRoles: true)) + "\nTous ces rôles seront dans la partie.";
+    }
+
+    /// <summary>Seulement les choix de l'hôte : ce texte ne change pas quand un joueur arrive ou part.</summary>
+    public static string ChosenRoles() => string.Join("\n", Lines(withBaseRoles: false));
+
+    private static List<string> Lines(bool withBaseRoles)
+    {
         var lines = new List<string>();
-        var hasSpecialRole = false;
         foreach (var category in RoleCategory.All)
         {
             var names = category.Roles.Where(IsActive).Select(role => role.Name)
                 .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => WithCount(role.NiceName, VanillaRoles.CountOf(role))))
                 .ToList();
-            hasSpecialRole |= names.Count > 0;
-            var others = category.Base?.ExpectedCount() ?? 0;
+            var others = withBaseRoles ? category.Base?.ExpectedCount() ?? 0 : 0;
             if (others > 0) names.Add(WithCount(category.Base!.Name, others));
             if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
-        return hasSpecialRole
-            ? string.Join("\n", lines) + "\nTous ces rôles seront dans la partie."
-            : "Aucun rôle spécial ni add-on n'est activé pour l'instant.";
+        return lines;
     }
 
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>
