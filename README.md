@@ -1,110 +1,181 @@
 # Even More Roles
 
-Mod Among Us construit fonctionnalité par fonctionnalité. L'hôte a le mod ; les autres joueurs
-peuvent l'installer pour avoir plus d'informations à l'écran, ou jouer avec le jeu normal.
+![Écran d'accueil du mod, avec l'ombre d'un Vampire derrière un joueur](assets/home/scene-vampire.jpg)
 
-## Fonctionnalités
+Mod **host-only** pour Among Us : seul l'hôte l'installe, et tout le lobby joue avec 29 rôles et 2 add-ons, sur PC, mobile ou
+console.
 
-| Fichier | Rôle | Qui en profite |
-| --- | --- | --- |
-| `src/Features/FineSettings.cs` | Vision et vitesse par 0,1, cooldown de kill par 0,5 s, durées de réunion par 1 s, jusqu'à 8 tâches courtes (Maj : dix fois plus vite) | Tout le lobby, si l'hôte a le mod |
-| `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
-| `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
-| `src/Features/CancelStart.cs` | « Démarrer » devient « Annuler » pendant le compte à rebours | Hôte |
-| `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |
+**[Voir les rôles et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
+> Mod privé, en cours de test. Aucune version n'est encore en téléchargement, et certains rôles récents n'ont pas fini leurs tests en jeu.
 
-| Réglage | Fichier dans `src/Features/` | Qui en profite |
-| --- | --- | --- |
-| Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
-| Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
-| Ajouter un pet à tous les joueurs de la partie | `PetForAll.cs` | Tout le lobby |
-| Réacteurs Polus (15 à 120 s, par 0,5 s) | `PolusReactor.cs` | Tout le lobby |
-| Bouclier anti T1 et sa durée (1 à 300 s, par 1 s), pseudo cyan pendant ce temps | `FirstDeathShield.cs` | Tout le lobby |
-| Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
-| Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
-| Scanner à plusieurs | `SharedScan.cs` | Tout le lobby |
-| Mode test (1 à 3 joueurs, ignoré à partir de 4) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
+## Un mod host-only
+
+L'hôte attribue les rôles et fait tourner les pouvoirs. Les autres joueurs rejoignent avec le jeu normal. Installer le mod chez soi
+ajoute seulement du confort.
+
+| | Hôte (mod obligatoire) | Joueur avec le mod | Joueur sans le mod |
+| --- | :---: | :---: | :---: |
+| Jouer avec tous les rôles | ✅ | ✅ | ✅ |
+| Recevoir la fiche de son rôle en message privé | ✅ | ✅ | ✅ |
+| Utiliser les commandes du chat | ✅ | ✅ | ✅ |
+| Voir les rôles et les tâches de chacun une fois mort | ✅ | ✅ | ❌ |
+| Dézoomer à la molette une fois mort | ✅ | ✅ | ❌ |
+| Voir les votes en temps réel une fois mort | ✅ | ✅ | ❌ |
+| Voir les dessins des boutons et la cible du Traqueur sur la carte | ✅ | ✅ | ❌ |
+| Avoir l'écran d'accueil du mod | ✅ | ✅ | ❌ |
+| Choisir les réglages et les rôles | ✅ | ❌ | ❌ |
+
+Les lobbies en ligne sont déclarés comme moddés, comme le demandent les règles d'Innersloth.
 
 ## Rôles
 
-Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte attribue les rôles et fait tourner les pouvoirs, donc les
-joueurs sans mod les ont aussi.
+<img src="assets/roles/voyante.jpg" width="32%" alt="Voyante"> <img src="assets/roles/sheriff.jpg" width="32%" alt="Shérif"> <img src="assets/roles/jester.jpg" width="32%" alt="Bouffon">
 
-L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
-Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2, pas encore codés (`PlannedRole.cs`), y sont en sombre, avec
-leurs futurs réglages, mais ne peuvent pas être activés. L'illustration
-d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
-tirés, sauf le Juge (`VanillaRoles.cs`).
+Chaque rôle activé est présent dans la partie, dans la limite des places de son camp. Clique sur un nom pour voir ses règles et ses réglages.
 
-Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). Le menu et `/role` montrent combien il en restera.
+### Coéquipiers (13)
 
-| Camp | Rôles et fichiers |
+| Rôle | Pouvoir |
 | --- | --- |
-| Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Shérif (`Sheriff.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
-| Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Solitaire (`Loner.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
-| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`), Voleur (`Thief.cs`) |
-| Add-ons | Appât, Arbitre (`AddOns.cs`) |
+| [Traqueur](https://loropos-playground.github.io/evenmoreroles/#/role/tracker) | Choisit un joueur en votant et sait ensuite dans quelle salle il est. |
+| [Juge](https://loropos-playground.github.io/evenmoreroles/#/role/judge) | Juge un joueur en réunion après une partie de ses tâches. S'il se trompe, il est éjecté. |
+| [Journaliste](https://loropos-playground.github.io/evenmoreroles/#/role/journalist) | À chaque réunion, révèle à tous un duo croisé sur une même tâche. |
+| [Docteur](https://loropos-playground.github.io/evenmoreroles/#/role/doctor) | Toute la table apprend depuis combien de temps environ un corps est mort. |
+| [Hackeur](https://loropos-playground.github.io/evenmoreroles/#/role/hacker) | Au début de chaque réunion, sait combien de joueurs étaient dans chaque salle. |
+| [Balance](https://loropos-playground.github.io/evenmoreroles/#/role/snitch) | Une fois ses tâches finies, voit où sont les Imposteurs. Eux aussi la voient venir. |
+| [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. |
+| [Gentil Devin](https://loropos-playground.github.io/evenmoreroles/#/role/nice-guesser) | Devine le rôle d'un Imposteur ou d'un Neutre en réunion. S'il se trompe, il meurt. |
+| [Shérif](https://loropos-playground.github.io/evenmoreroles/#/role/sheriff) | Peut tuer à partir du 2e round, avec peu de balles. S'il abat un Coéquipier, il meurt aussi. |
+| [Maire](https://loropos-playground.github.io/evenmoreroles/#/role/mayor) | Son vote pèse plus lourd une fois assez de tâches finies. |
+| [Voyante](https://loropos-playground.github.io/evenmoreroles/#/role/voyante) | Vote pour un joueur et reçoit deux rôles possibles, dont le vrai. |
+| [Tosseur](https://loropos-playground.github.io/evenmoreroles/#/role/tosseur) | Compare deux joueurs et apprend s'ils sont du même camp. |
+| [Sniffeur](https://loropos-playground.github.io/evenmoreroles/#/role/sniffeur) | À chaque réunion, sait s'il a croisé un Imposteur de près. |
 
-Le pouvoir et les réglages de chaque rôle sont dans `site/roles.json`, affiché par le site.
+### Imposteurs (11)
 
-Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`, et y répondre aux votes avec `UsesVote` si son
-pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
-joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Un add-on hérite de `AddOn`. Les Neutres prennent
-la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
-Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.
+| Rôle | Pouvoir |
+| --- | --- |
+| [Conseillère](https://loropos-playground.github.io/evenmoreroles/#/role/consigliere) | Découvre le rôle exact d'un joueur en votant pour lui, et le partage aux Imposteurs. |
+| [Solitaire](https://loropos-playground.github.io/evenmoreroles/#/role/loner) | Commence seul Imposteur et peut recruter un joueur en réunion. |
+| [Chasseur de primes](https://loropos-playground.github.io/evenmoreroles/#/role/bounty-hunter) | Reçoit une cible. La tuer lui permet de retuer presque aussitôt. |
+| [Méchant Devin](https://loropos-playground.github.io/evenmoreroles/#/role/evil-guesser) | Devine le rôle d'un joueur en réunion. Juste, la cible meurt. Faux, c'est lui. |
+| [Inhibiteur](https://loropos-playground.github.io/evenmoreroles/#/role/inhibitor) | Tue très souvent, mais seulement pendant un sabotage. |
+| [Mercenaire](https://loropos-playground.github.io/evenmoreroles/#/role/mercenary) | Tue vite, mais meurt s'il attend trop entre deux kills. |
+| [Sorcière](https://loropos-playground.github.io/evenmoreroles/#/role/witch) | Marque des joueurs, qui meurent après la réunion si elle n'est pas éjectée. |
+| [Camoufleur](https://loropos-playground.github.io/evenmoreroles/#/role/camouflager) | Rend tous les joueurs gris pendant quelques secondes. |
+| [Contremaître](https://loropos-playground.github.io/evenmoreroles/#/role/deathtask) | Impose une tâche à un joueur, qui meurt s'il ne la finit pas à temps. |
+| [Pingouin](https://loropos-playground.github.io/evenmoreroles/#/role/penguin) | Attrape un joueur, le traîne avec lui, puis le tue. |
+| [Vampire](https://loropos-playground.github.io/evenmoreroles/#/role/vampire) | Mord un joueur, qui meurt un peu plus tard. |
 
-## Messages et commandes
+### Neutres (5)
 
-`src/Chat/` répond dans le chat, en privé, à tous les joueurs du lobby, avec ou sans le mod.
+Ils ne jouent que pour eux-mêmes.
 
-- `Welcome.cs` : à l'arrivée d'un joueur, trois messages : le lobby est moddé, les rôles actifs, les commandes.
-  Les rôles actifs sont renvoyés avant chaque nouvelle partie.
-- `ChatCommands.cs` : `/role` donne les rôles et add-ons actifs, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
-- `Highlight.cs` : gras et couleurs, rouge pour les Imposteurs, bleu pour les Coéquipiers, orange pour les Neutres.
-- `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.
+| Rôle | Pouvoir |
+| --- | --- |
+| [Voleur](https://loropos-playground.github.io/evenmoreroles/#/role/thief) | Tue un Imposteur ou un Neutre pour lui voler son rôle. |
+| [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. |
+| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. |
+| [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
+| [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
 
-Sans le mod, tout le monde voit la commande écrite, mais pas la réponse. `/cmd role Conseillère` n'est envoyé qu'à l'hôte.
+### Add-ons (2)
 
-## Noms des rôles
+Ils s'ajoutent au rôle d'un joueur.
 
-Les joueurs voient les noms français : `name` dans `site/roles.json`, qui fait référence. Le code, la base et les adresses du
-site utilisent l'identifiant anglais (`id`, par exemple `sheriff`), qui ne change jamais. Un nom peut donc être modifié sans
-toucher aux parties déjà enregistrées.
+| Rôle | Pouvoir |
+| --- | --- |
+| [Arbitre](https://loropos-playground.github.io/evenmoreroles/#/role/tiebreaker) | En cas d'égalité, c'est son vote qui tranche. |
+| [Appât](https://loropos-playground.github.io/evenmoreroles/#/role/bait) | Celui qui le tue signale lui-même le corps, quelques secondes plus tard. |
 
-## Classement
+**Prévus pour la V2 :** Parieur, Générateur, Mafieux, Geleur, Marionnettiste, Altruiste, Adjoint, Gardien, Facteur. Ils apparaissent en sombre dans le menu et ne peuvent pas encore être activés.
 
-`src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
-`BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
-calcule les points, si l'hôte est autorisé : sa clé est dans `%AppData%\EvenMoreRoles-cle-hote.txt`, jamais dans le dossier du jeu ni
-dans le dépôt. Elle se crée avec `add_host` (`supabase/schema.sql`). Sans clé, le mod marche normalement et rien n'est envoyé. Le camp et l'identifiant d'un rôle du mod viennent de sa classe (`src/Roles/`).
+Les rôles spéciaux du jeu d'origine sont masqués, sauf le Juge.
 
-Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
-changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script
-peut être relancé sans perdre les parties. Les codes ami restent privés, le site ne lit que des identifiants anonymes.
+## Réglages
 
-`site/` est publié par GitHub Pages à chaque fusion dans `main`. Ajouter `?exemple` à l'adresse affiche des joueurs fictifs.
+### Réglages du jeu, plus précis
 
-## Compiler
+Maintenir Maj fait avancer dix fois plus vite.
 
-SDK .NET 9 : `dotnet build -c Release`, puis copier `bin/Release/net6.0/EvenMoreRoles.dll` dans
-`BepInEx/plugins/` du jeu. Ne pas le mettre à côté d'un autre mod comme `EHR.dll`.
+| Réglage | Pas ou limite |
+| --- | --- |
+| Vision et vitesse | par 0,1 |
+| Kill cooldown | par 0,5 s |
+| Durées de réunion | par 1 s |
+| Tâches courtes | jusqu'à 8 |
 
-Les images de l'écran d'accueil (`assets/home/`) sont dessinées par `tools/ecran-accueil/`. Les titres utilisent la police
-Amatic SC, sous licence SIL Open Font License.
+### Réglages ajoutés
 
-## Choisir une méthode à patcher
+Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles ».
 
-Dans le jeu compilé, les méthodes très courtes au code identique partagent la même adresse : en patcher une les patche toutes.
-Avant d'ajouter un patch, vérifier que l'adresse (RVA) de la cible n'est qu'à elle, ou viser une méthode plus longue.
+| Réglage | Effet | Valeurs | Pour qui |
+| --- | --- | --- | --- |
+| Votes en temps réel | Les morts voient chaque vote dès qu'il est posé | Oui, non | Morts avec le mod |
+| Cacher le pet des morts | Un joueur mort ne laisse pas son pet derrière lui | Oui, non | Tout le lobby |
+| Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas | Oui, non | Tout le lobby |
+| Réacteurs Polus | Temps pour réparer les réacteurs | 15 à 120 s, par 0,5 s | Tout le lobby |
+| Bouclier anti T1 | Protège au début le premier tué de la partie d'avant. Son pseudo est cyan. | Oui, non | Tout le lobby |
+| Durée du bouclier | Temps de protection | 1 à 300 s, par 1 s | Tout le lobby |
+| Communes en non communes | Les tâches communes sont tirées parmi les courtes | Oui, non | Tout le lobby |
+| Fils en ordre aléatoire | L'ordre des panneaux de fils change | Oui, non | Joueurs avec le mod |
+| Scanner à plusieurs | Plusieurs joueurs passent au scanner en même temps | Oui, non | Tout le lobby |
+| Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs | Oui, non | Hôte |
 
-## Branches
+### Réglages des rôles
 
-`main` contient toujours la version à jour du mod, du site et de la base. Chaque tâche part de `main` sur une branche courte,
-supprimée une fois fusionnée. L'ancien mod, basé sur Endless Host Roles, est archivé sous le tag `ancien-mod`.
+L'onglet « Réglages des rôles » range les rôles par camp. La loupe d'un rôle ouvre ses réglages, détaillés sur
+[la page de chaque rôle](https://loropos-playground.github.io/evenmoreroles/#/roles).
+
+## Commandes du chat
+
+Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en privé.
+
+| Commande | Effet |
+| --- | --- |
+| `/cmd role` | Liste des rôles et add-ons actifs |
+| `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
+| `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
+| `/cmd recruit 4` | Pour le Solitaire : recruter le joueur 4 en réunion |
+
+**Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
+ou `/guess` suffit.
+
+## Autres fonctionnalités
+
+- « Démarrer » devient « Annuler » pendant le compte à rebours de l'hôte.
+- À l'arrivée d'un joueur, un message présente le mod, les rôles actifs et les commandes.
+- Chaque partie est enregistrée sur le PC de l'hôte. À partir de 10 joueurs, celles des hôtes autorisés comptent pour le
+  [classement](https://loropos-playground.github.io/evenmoreroles/). Chez les autres, le mod marche normalement et rien n'est envoyé.
+
+## Installer le mod
+
+Il faut Among Us sur PC, version Steam pour Windows, et le fichier `EvenMoreRoles.dll`. Il n'est pas en téléchargement : il faut le recevoir de l'hôte ou
+[le compiler](docs/DEVELOPPER.md#compiler).
+
+1. Dans Steam, fais un clic droit sur Among Us, puis **Gérer > Parcourir les fichiers locaux**. Copie ce dossier ailleurs pour garder un jeu
+   sans mod.
+2. Télécharge [BepInEx 6](https://builds.bepinex.dev/projects/bepinex_be), le fichier **BepInEx-Unity.IL2CPP-win-x64**, et décompresse-le dans le
+   dossier copié, à côté de `Among Us.exe`.
+3. Dans ce même dossier, crée un fichier `steam_appid.txt` qui contient seulement `945360`.
+4. Ouvre Steam, lance `Among Us.exe` depuis ce dossier, attends le menu, puis ferme le jeu. Le premier lancement prend quelques minutes.
+5. Mets `EvenMoreRoles.dll` dans `BepInEx/plugins/`. N'y laisse pas d'autre mod de rôles.
+6. Relance le jeu. L'écran d'accueil d'Even More Roles s'affiche.
+
+**Désinstaller :** retire `EvenMoreRoles.dll` de `BepInEx/plugins/`. **Rejoindre une partie sans le mod :** rien à installer, il suffit du code du lobby.
+
+## Origine du mod
+
+Le code des rôles, du chat, des statistiques, de l'écran d'accueil et du site est écrit pour ce projet, ainsi que les illustrations.
+
+- **Code adapté :** les réglages fins, le dézoom, le menu et les réglages de partie viennent de
+  [BetterVanilla](https://github.com/EnoPM/EnoPM.BetterVanilla) d'EnoPM, sous licence MIT.
+- **Idées de rôles :** beaucoup existent déjà dans d'autres mods, en particulier
+  [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) de Gurge44. Leur code n'est pas repris ici.
+- **Outils :** [BepInEx](https://github.com/BepInEx/BepInEx) et [Harmony](https://github.com/pardeike/Harmony). Titres en Amatic SC, sous licence SIL Open Font License.
+
+Les textes de licence sont dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Pour modifier le mod, voir [docs/DEVELOPPER.md](docs/DEVELOPPER.md).
 
 Ce mod n'est pas affilié à Among Us ni à Innersloth LLC, et son contenu n'est ni approuvé ni
 sponsorisé par Innersloth LLC. Certains éléments sont la propriété d'Innersloth LLC. © Innersloth LLC.
-
-Mentions des projets dont ce mod s'inspire : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
