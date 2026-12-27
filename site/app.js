@@ -128,7 +128,7 @@ function render() {
   if (last && !(last.a === a && last.b === b)) { window.scrollTo(0, 0); pane.focus({ preventScroll: true }); }
   else if (keep && last.c === c) pane.querySelector(".list")?.scrollTo(0, keep);
   last = { a, b, c };
-  if (a === "roles") fillRoles(); else if (!a && players && !error) fillLadder();
+  if (players && !error) { if (a === "roles") fillRoles(); else if (!a) fillLadder(); }
 }
 const chips = (cur, list) => `<div class="chips" role="group" aria-label="Filtrer par camp">${list.map(([id, l, c]) => `<button type="button" class="chip" data-chip="${id}" aria-pressed="${id === cur}">${dot(c)}${l}</button>`).join("")}</div>`;
 const search = (l, q) => `<label class="srch"><input type="search" id="q" aria-label="${l}" placeholder="${l}" value="${esc(q)}" autocomplete="off"></label>`;
@@ -300,10 +300,11 @@ function rolesView() {
 function fillRoles() {
   const q = S.rq.trim().toLowerCase(), vis = roles.filter(r => (S.team === "all" || r.team === S.team) && (!q || (r.name + " " + r.desc).toLowerCase().includes(q)));
   const s = vis.find(r => r.name === S.role) || vis[0];
-  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${esc(r.name)}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.props?.[0] ? `<small class="lg xl">${esc(r.props[0][0])} <b>${esc(r.props[0][1])}</b></small>` : ""}</li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
-  $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${slug(s.name)}">Ouvrir la fiche</a>${star("r", slug(s.name), s.name)}</div></div>${props(s)}` : "";
+  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${esc(r.name)}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.version === 2 ? `<small class="lg">Arrive en <b>V2</b></small>` : ""}</li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
+  $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${slug(s.name)}">Ouvrir la fiche</a>${star("r", slug(s.name), s.name)}</div></div>${props(s)}${s.options ? `<section class="sec"><h2>Réglages par défaut</h2><dl>${s.options.map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>` : ""}` : "";
 }
-const props = r => `<section class="sec"><h2>Propriétés</h2><dl><div class="kv"><dt>Camp</dt><dd style="color:${col(r.team)}">${TEAMS[r.team][0]}</dd></div>${(r.props || []).map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>`;
+const props = r => `<section class="sec"><h2>Propriétés</h2><dl><div class="kv"><dt>Camp</dt><dd style="color:${col(r.team)}">${TEAMS[r.team][0]}</dd></div><div class="kv"><dt>Version</dt><dd>${r.version === 2 ? "Arrive en V2" : "V1"}</dd></div></dl></section>`;
+const modes = m => !m ? "" : `<h2>À l’écran</h2><dl class="modes">${(m[0] === m[1] ? [["Avec ou sans le mod", m[0]]] : [["Avec le mod", m[0]], ["Sans le mod", m[1]]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
 function roleView(id) {
   const r = roles.find(v => slug(v.name) === id);
   if (!r) return ["Rôle introuvable", `<div class="msg"><p>Ce rôle n’existe pas.</p><p class="acts"><a class="btn" href="#/roles">Voir les rôles</a></p></div>`];
@@ -311,9 +312,9 @@ function roleView(id) {
   const top = players.map(p => { const m = p.rows.filter(has); return { p, n: m.length, w: m.filter(v => v.won).length }; }).filter(v => v.w).sort((a, b) => b.w - a.w || a.n - b.n).slice(0, 3);
   const same = roles.filter(v => v.team === r.team), at = same.indexOf(r);
   const near = r.near?.map(n => roles.find(v => v.name === n)).filter(Boolean) ?? [1, 2, 3, 4].map(i => same[(at + i) % same.length]).filter((v, i, l) => v !== r && l.indexOf(v) === i);
-  return [r.name, `<header class="head">${crumb("Rôles", "roles", r.name)}<div class="right">${star("r", id, r.name)}</div></header><div class="cols"><div class="list"><article class="art">${svg(r.icon, col(r.team), 56, 2)}<h1>${esc(r.name)}</h1><p class="lead">${esc(r.lead ?? r.desc)}</p>
-  ${r.steps ? `<h2>Comment ça se joue</h2><ol>${r.steps.map((s, i) => `<li><i>${i + 1}</i><span>${esc(s)}</span></li>`).join("")}</ol>` : ""}${r.win ? `<p class="win"><b>Pour gagner :</b> ${esc(r.win)}</p>` : ""}
-  ${r.options ? `<h2>Réglages du lobby</h2><div class="bx"><table class="t"><thead><tr><th scope="col">Réglage</th><th class="n" scope="col">Valeur</th><th class="n" scope="col">Possible</th></tr></thead><tbody>${r.options.map(o => `<tr><th scope="row">${esc(o[0])}</th><td class="n"><b>${esc(o[1])}</b></td><td class="n dim">${esc(o[2])}</td></tr>`).join("")}</tbody></table></div>` : ""}</article></div>
+  return [r.name, `<header class="head">${crumb("Rôles", "roles", r.name)}<div class="right">${star("r", id, r.name)}</div></header><div class="cols"><div class="list"><article class="art">${svg(r.icon, col(r.team), 56, 2)}<h1>${esc(r.name)}</h1><p class="lead">${esc(r.desc)}</p>
+  ${r.rules ? `<h2>Règles</h2><ul class="rules">${r.rules.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}${modes(r.modes)}${r.win ? `<p class="win"><b>Pour gagner :</b> ${esc(r.win)}</p>` : ""}
+  ${r.options ? `<h2>Réglages du lobby</h2><div class="bx"><table class="t"><thead><tr><th scope="col">Réglage</th><th class="n" scope="col">Par défaut</th><th class="n" scope="col">Possible</th></tr></thead><tbody>${r.options.map(o => `<tr><th scope="row">${esc(o[0])}</th><td class="n"><b>${esc(o[1])}</b></td><td class="n dim">${esc(o[2])}</td></tr>`).join("")}</tbody></table></div><p class="note">Comme tous les rôles, l’hôte choisit s’il est activé et sa chance d’être tiré dans une partie (50 % par défaut). Il règle tout dans le lobby, avant la partie.</p>` : ""}</article></div>
   <aside class="det" aria-label="Propriétés du rôle">${props(r)}${top.length ? `<section class="sec"><h2>Meilleurs joueurs</h2><ul class="near">${top.map(t => `<li><a href="#/joueur/${t.p.id}">${av(t.p.last_name)}<span style="flex:1">${esc(t.p.last_name)}</span><span class="dim">${t.w} sur ${t.n}</span></a></li>`).join("")}</ul><p class="note" style="margin-top:8px">Victoires sur parties jouées</p></section>` : ""}<section class="sec"><h2>Dans le même genre</h2><ul class="near">${near.map(v => `<li><a href="#/role/${slug(v.name)}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul></section></aside></div>`];
 }
 
