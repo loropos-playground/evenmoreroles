@@ -33,12 +33,14 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
       if (imp() * 2 >= live().length) { win = "impostor"; break; }
       const al = live(); pick(al).x[rnd() < 0.72 ? "reports" : "buzz"]++;
       for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; else if (q.t === "crewmate" && rnd() < 0.1 && al.some(o => o.role === "jester")) q.x.jester = true; } }
+      const gu = al.find(q => q.role === "nice-guesser"); if (gu && round > 1 && rnd() < 0.35) { gu.x.guess = (gu.x.guess || 0) + 1; gu.x.guessOk = (gu.x.guessOk || 0) + (rnd() < 0.6); }
       const ju = al.find(q => q.role === "judge"); let out = null;
       if (ju && round > 1 && !ju.x.judged && rnd() < 0.6) { ju.x.judged = 1; const bad = al.find(q => q.t !== "crewmate"); if (rnd() < 0.65) { ju.x.judgeOk = 1; out = bad; } else out = ju; }
       else if (rnd() < 0.62) out = rnd() < 0.56 ? shuffle(al.filter(q => q.t !== "crewmate"))[0] : pick(al);
       if (out) { out.alive = false; out.why = "Vote"; if (out.t === "crewmate" && !(ju && ju.x.judged)) al.filter(q => q.t === "impostor" && rnd() < 0.6).forEach(q => q.x.out++); out.x.round = round; out.x.lived = time; if (out.role === "jester") { win = "neutral"; break; } }
       if (!imp()) win = "crewmate"; else if (imp() * 2 >= live().length) win = "impostor"; else if (round >= 5) win = rnd() < 0.7 ? "crewmate" : "impostor";
     }
+    if (win !== "neutral" && live(q => q.t === "neutral" && q.role !== "jester").length && rnd() < 0.4) win = "neutral";
     for (const q of pl) {
       const won = q.t === win, x = q.x, crew = q.t === "crewmate", imp = q.t === "impostor";
       const tot = q.noTask ? 0 : 10, done = q.noTask ? 0 : q.alive && rnd() < 0.6 ? 10 : int(2, 9);
@@ -55,7 +57,7 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
       p.elo = Math.max(0, before + points); p.games++; p.wins += won;
       rows.push({ game_id: "ex" + g, player_id: p.id, season: 1, map_id: map, ended_at: new Date(+start + time * 1000).toISOString(), length: time, color: x.color, role: q.role, team: q.t, add_ons: q.add, won,
         death: q.alive ? null : q.why === "Vote" ? "vote" : "kill", killed_by: q.by || null, death_round: x.round || null, lived: q.alive ? time : Math.min(x.lived, time), first_death: !!x.first, kills: q.kills, tasks_done: done, tasks_total: tot, task_time: tot && done === tot ? int(250, 620) : null,
-        votes: x.votes, good_votes: crew ? x.good : 0, skips: x.skips, verdicts: x.judged, verdicts_ok: x.judgeOk, sheriff_kills: x.shots || 0, sheriff_ok: x.hits || 0, reports: x.reports, buzzes: x.buzz, placement, points, detail, streak_factor: streak, elo_before: before, elo_after: p.elo });
+        votes: x.votes, good_votes: crew ? x.good : 0, skips: x.skips, verdicts: x.judged, verdicts_ok: x.judgeOk, sheriff_kills: x.shots || 0, sheriff_ok: x.hits || 0, guesses: x.guess || 0, guesses_ok: x.guessOk || 0, reports: x.reports, buzzes: x.buzz, placement, points, detail, streak_factor: streak, elo_before: before, elo_after: p.elo });
     }
   }
   const placed = new Set(P.filter(p => p.games >= PLACEMENT).map(p => p.id));
