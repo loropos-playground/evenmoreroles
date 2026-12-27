@@ -16,13 +16,13 @@ internal static class Welcome
     private const float LoadingTime = 3f;
     private const float TimeBetweenMessages = 1.5f;
 
-    private const string Hello = "Bienvenue ! Ce lobby est moddé : il ajoute des rôles à la partie. " +
-        "Tu n'as rien à installer pour jouer.";
+    private const string Hello = "<b>Bienvenue !</b> Ce lobby est <b>moddé</b> : il ajoute des rôles à la partie. " +
+        "Tu n'as <b>rien à installer</b> pour jouer.";
 
     private const string Commands = "Écris dans le chat :\n" +
-        "/role : voir les rôles et add-ons actifs\n" +
-        "/role Conseillère ou /r conseillere : voir la description d'un rôle\n" +
-        "En réunion, écris plutôt /cmd role Conseillère : les autres joueurs ne verront pas ta question.";
+        "<b>/role</b> : voir les rôles et add-ons actifs\n" +
+        "<b>/role Conseillère</b> ou <b>/r conseillere</b> : voir la description d'un rôle\n" +
+        "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question.";
 
     // Joueurs déjà vus dans ce lobby, et l'heure de leur accueil. Un joueur qui revient a un nouveau numéro.
     private static readonly Dictionary<int, float> GreetAt = new();
@@ -58,14 +58,14 @@ internal static class Welcome
 
     private static void Greet(PlayerControl player)
     {
-        PrivateMessage.Send(player, Plugin.Name, Hello);
+        ModMessage.SendPrivate(player, Plugin.Name, Hello);
         Later.Run(TimeBetweenMessages, () => SendIfHere(player, "Rôles actifs", RoleGuide.Composition()));
         Later.Run(TimeBetweenMessages * 2f, () => SendIfHere(player, "Commandes", Commands));
     }
 
     private static void SendIfHere(PlayerControl player, string title, string text)
     {
-        if (IsReady(player)) PrivateMessage.Send(player, title, text);
+        if (IsReady(player)) ModMessage.SendPrivate(player, title, text);
     }
 
     private static bool IsReady(PlayerControl? player) =>

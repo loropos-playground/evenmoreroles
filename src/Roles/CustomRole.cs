@@ -57,7 +57,7 @@ internal abstract class CustomRole
     {
         Team.Impostor => Palette.ImpostorRed,
         Team.Crewmate => Palette.CrewmateBlue,
-        _ => Color.gray
+        _ => new Color32(255, 128, 0, 255) // Orange, comme dans les messages.
     };
 
     /// <summary>Oublie la partie précédente.</summary>

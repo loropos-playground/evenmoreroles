@@ -4,7 +4,7 @@ using HarmonyLib;
 namespace EvenMoreRoles.Chat;
 
 /// <summary>
-/// Commandes du chat, pour tous les joueurs. L'hôte les lit et répond en privé.
+/// Commandes du chat, pour tous les joueurs. L'hôte les lit et répond toujours en privé.
 /// Avec « /cmd » devant, les serveurs officiels n'envoient le message qu'à l'hôte. Sans cela, tout le monde voit la question.
 /// </summary>
 [HarmonyPatch]
@@ -45,7 +45,7 @@ internal static class ChatCommands
     {
         if (!TryParse(text, out var search)) return false;
         var (title, answer) = search == "" ? ("Rôles actifs", RoleGuide.Composition()) : RoleGuide.Describe(search);
-        PrivateMessage.Send(player, title, answer);
+        ModMessage.SendPrivate(player, title, answer);
         return true;
     }
 

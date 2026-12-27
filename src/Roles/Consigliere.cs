@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EvenMoreRoles.Chat;
 using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
@@ -44,7 +45,7 @@ internal sealed class Consigliere : CustomRole
         if (!_revealed.Add(target.PlayerId)) return false;
         _usedThisMeeting++;
 
-        var reveal = $"{PrivateMessage.PlainName(target)} est {CustomRoles.RoleName(target.Data)}.";
+        var reveal = $"{Highlight.Bold(ModMessage.PlainName(target))} est {Highlight.RoleOf(target.Data)}.";
         var left = (int)_perGame.Value - _revealed.Count;
         foreach (var player in PlayerControl.AllPlayerControls)
         {
@@ -52,8 +53,8 @@ internal sealed class Consigliere : CustomRole
             if (player.Data.Role == null || !player.Data.Role.IsImpostor) continue;
 
             Reveals.Send(player, target.PlayerId);
-            PrivateMessage.Send(player, Name, player.PlayerId == voter.PlayerId
-                ? $"{reveal} Ton vote est annulé : revote pour qu'il compte. Révélations restantes : {left}."
+            ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), player.PlayerId == voter.PlayerId
+                ? $"{reveal} {Highlight.Bold("Ton vote est annulé : revote")} pour qu'il compte. Révélations restantes : {Highlight.Bold($"{left}")}."
                 : reveal);
         }
 

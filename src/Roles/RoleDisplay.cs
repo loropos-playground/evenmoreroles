@@ -50,7 +50,7 @@ internal static class RoleDisplay
         Later.Run(0.5f, () =>
         {
             if (player != null && player.Data != null && !player.Data.Disconnected)
-                PrivateMessage.SendName(player, player, NameSeenBy(player, player));
+                Chat.ModMessage.SendName(player, player, NameSeenBy(player, player));
         });
     }
 }

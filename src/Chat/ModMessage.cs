@@ -4,13 +4,15 @@ using System.Text.RegularExpressions;
 using Hazel;
 using InnerNet;
 
-namespace EvenMoreRoles;
+namespace EvenMoreRoles.Chat;
 
 /// <summary>
-/// Messages de l'hôte qu'un seul joueur voit, même sans le mod. Le jeu n'a pas de message système :
+/// Messages du mod dans le chat, écrits par l'hôte et lisibles aussi sans le mod. Il y en a deux types :
+/// privé, pour un seul joueur (réponse à une commande, pouvoir), et public, pour toute la table, si la fiche du rôle le dit.
+/// Le jeu n'a pas de message système :
 /// un joueur vivant prend le titre du message comme pseudo, le temps de l'envoi, et seulement pour le destinataire.
 /// </summary>
-internal static class PrivateMessage
+internal static class ModMessage
 {
     private const byte GameDataTo = 6;
     private const byte RpcFlag = 2;
@@ -21,7 +23,16 @@ internal static class PrivateMessage
     /// <summary>Pseudo sans couleur ni mise en forme.</summary>
     public static string PlainName(PlayerControl player) => Regex.Replace(player.Data.PlayerName ?? "", "<[^>]*>", "");
 
-    public static void Send(PlayerControl receiver, string title, string text)
+    /// <summary>Message public, lu par tous les joueurs.</summary>
+    public static void SendPublic(string title, string text)
+    {
+        // Un envoi par joueur : chacun doit retrouver ensuite le pseudo qu'il voyait avant.
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.Data != null && !player.Data.Disconnected) SendPrivate(player, title, text);
+    }
+
+    /// <summary>Message privé, lu par un seul joueur.</summary>
+    public static void SendPrivate(PlayerControl receiver, string title, string text)
     {
         if (!GameState.AmHost) return;
         var sender = FindSender();

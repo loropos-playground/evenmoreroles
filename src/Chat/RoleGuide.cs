@@ -10,6 +10,8 @@ namespace EvenMoreRoles.Chat;
 /// <summary>Textes sur les rôles, envoyés dans le chat : la composition actuelle et la fiche d'un rôle.</summary>
 internal static class RoleGuide
 {
+    private const string Disabled = "\n<b>Désactivé</b> dans ce lobby.";
+
     private const string Accented = "àâäáãéèêëîïíìôöóòõûüúùçñ";
     private const string Plain = "aaaaaeeeeiiiiooooouuuucn";
 
@@ -29,7 +31,7 @@ internal static class RoleGuide
             var names = category.Roles.Where(IsActive).Select(role => role.Name)
                 .Concat(category.Kept.Where(role => KeptCount(role) > 0).Select(KeptNameAndCount))
                 .ToList();
-            if (names.Count > 0) lines.Add($"{category.Title} : {string.Join(", ", names)}");
+            if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
         return lines.Count == 0
@@ -41,30 +43,32 @@ internal static class RoleGuide
     public static (string Title, string Text) Describe(string search)
     {
         var matches = Find(search, Names());
-        if (matches.Count == 0) return ("Rôle inconnu", "Je ne connais pas ce rôle. Écris /role pour voir les rôles actifs.");
-        if (matches.Count > 1) return ("Plusieurs rôles", $"Précise le nom du rôle : {string.Join(", ", matches)}.");
+        if (matches.Count == 0) return ("Rôle inconnu", "Je ne connais pas ce rôle. Écris <b>/role</b> pour voir les rôles actifs.");
+        if (matches.Count > 1) return ("Plusieurs rôles", Highlight.PaintNames($"Précise le nom du rôle : {string.Join(", ", matches)}."));
 
         var name = matches[0];
+        var title = Highlight.PaintNames(name);
         foreach (var (baseName, text) in BaseRoles)
-            if (baseName == name) return (name, text);
+            if (baseName == name) return (title, Highlight.PaintNames(text));
 
         var role = CustomRoles.All.FirstOrDefault(r => r.Name == name);
-        if (role != null) return (name, DescribeCoded(role));
+        if (role != null) return (title, DescribeCoded(role));
 
         var planned = PlannedRole.All.First(r => r.Name == name);
-        if (planned != PlannedRole.Judge) return (name, $"{planned.Description}\nPas encore jouable, il arrive bientôt.");
+        if (planned != PlannedRole.Judge) return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
 
         var active = VanillaRoles.KeptRoles().Any(kept => KeptCount(kept) > 0);
-        return (name, planned.Description + (active ? "" : "\nDésactivé dans ce lobby."));
+        return (title, Highlight.PaintNames(planned.Description) + (active ? "" : Disabled));
     }
 
     private static string DescribeCoded(CustomRole role)
     {
-        if (!IsActive(role)) return $"{role.Description}\nDésactivé dans ce lobby.";
+        var text = new StringBuilder(Highlight.PaintNames(role.Description));
+        if (!IsActive(role)) return text.Append(Disabled).ToString();
 
-        var text = new StringBuilder(role.Description);
         foreach (var setting in role.Options)
-            text.Append('\n').Append(setting.Title).Append(" : ").Append(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText);
+            text.Append('\n').Append(setting.Title).Append(" : ")
+                .Append(Highlight.Bold(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText));
         return text.ToString();
     }
 

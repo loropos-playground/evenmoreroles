@@ -42,7 +42,8 @@ tirés, sauf le Juge (`VanillaRoles.cs`).
 | Conseillère | `Consigliere.cs` | Son vote est annulé et révèle le rôle visé aux Imposteurs, puis elle revote |
 
 Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`, et y répondre aux votes avec `UsesVote` si son
-pouvoir passe par le vote. `PrivateMessage` écrit dans le chat d'un seul joueur. Le tirage ne gère que les Imposteurs pour l'instant.
+pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
+joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Le tirage ne gère que les Imposteurs pour l'instant.
 Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.
 
 ## Messages et commandes
@@ -51,6 +52,7 @@ Tous les rôles activés sont dans la partie (compositions préréglées), sauf 
 
 - `Welcome.cs` : à l'arrivée d'un joueur, trois messages : le lobby est moddé, les rôles actifs, les commandes.
 - `ChatCommands.cs` : `/role` donne les rôles et add-ons actifs, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
+- `Highlight.cs` : gras et couleurs, rouge pour les Imposteurs, bleu pour les Coéquipiers, orange pour les Neutres.
 - `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.
 
 Sans le mod, tout le monde voit la commande écrite, mais pas la réponse. `/cmd role Conseillère` n'est envoyé qu'à l'hôte.
