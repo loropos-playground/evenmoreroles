@@ -10,19 +10,17 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches
-/// avant la fin du temps, ou rejoindre une salle s'il n'en a pas de vraie. Sinon, il meurt.
+/// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes
+/// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
 /// </summary>
 [HarmonyPatch]
 internal sealed class Foreman : CustomRole
 {
     private const float StayTime = 3f;
-    private const float TimeAfterMeeting = 5f;
     private static readonly string[] Arrows = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" };
 
     private readonly Setting _time = Setting.Seconds("deathtask.temps-finir-tache", "Temps pour finir la tâche", 40f, 10f, 120f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("deathtask.cooldown-pouvoir", "Cooldown du pouvoir", 45f, 1f, 120f, 0.5f);
-    private readonly Setting _pause = Setting.Toggle("deathtask.compte-rebours-pause-pendant-reunions", "Compte à rebours en pause pendant les réunions", true);
     private readonly Setting _delayMin = Setting.Seconds("deathtask.delay-min", "Délai minimum avant la tâche", 2f, 0f, 20f, 1f);
     private readonly Setting _delayMax = Setting.Seconds("deathtask.delay-max", "Délai maximum avant la tâche", 10f, 0f, 20f, 1f);
 
@@ -40,7 +38,6 @@ internal sealed class Foreman : CustomRole
     {
         Options.Add(_time);
         Options.Add(_cooldown);
-        Options.Add(_pause);
         Options.Add(_delayMin);
         Options.Add(_delayMax);
     }
@@ -49,8 +46,8 @@ internal sealed class Foreman : CustomRole
     public override string Name => "Contremaître";
     public override string Blurb => "Impose une tâche à un joueur : s'il échoue, il meurt";
 
-    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche tirée au hasard. " +
-        "Si ce joueur ne finit pas à temps, il meurt. Il ne se transforme jamais. En jeu, il tue normalement.";
+    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte tirée au hasard. " +
+        "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
 
     public override Team Team => Team.Impostor;
     public override RoleTypes BaseType => RoleTypes.Shapeshifter;
@@ -123,21 +120,17 @@ internal sealed class Foreman : CustomRole
     // La victime garde sa tâche même si le Contremaître meurt.
     public override void OnOwnerDied() => Tick();
 
-    public override void BeforeMeeting() => _stayed = 0f;
+    // Un report ou le bouton d'urgence sauve la victime.
+    public override void BeforeMeeting()
+    {
+        if (_victim != null) Stop("réunion");
+    }
 
     private void Tick()
     {
         if (_victim == null) return;
         var elapsed = Time.time - _lastTick;
         _lastTick = Time.time;
-
-        // Rien n'est appelé pendant une réunion : le premier écart est long. La victime garde un minimum de temps,
-        // car son écran d'éjection peut finir après celui de l'hôte.
-        if (elapsed > 1f)
-        {
-            _left = Mathf.Max(_pause.Enabled || _order == "" ? _left : _left - elapsed, TimeAfterMeeting);
-            elapsed = 0f;
-        }
 
         if (!KillPower.IsAlive(_victim))
         {
@@ -186,14 +179,11 @@ internal sealed class Foreman : CustomRole
         {
             var left = new System.Collections.Generic.List<(NetworkedPlayerInfo.TaskInfo Info, NormalPlayerTask Task)>();
             foreach (var info in victim.Data.Tasks)
-                if (!info.Complete && ship.GetTaskById(info.TypeId) is { } task) left.Add((info, task));
+                if (!info.Complete && ship.GetTaskById(info.TypeId) is { Length: NormalPlayerTask.TaskLength.Short } task) left.Add((info, task));
 
-            // Une tâche longue peut demander plus que le temps donné : on ne la prend que s'il ne reste rien d'autre.
-            var fair = left.Where(t => t.Task.Length == NormalPlayerTask.TaskLength.Short).ToList();
-            var choices = fair.Count > 0 ? fair : left;
-            if (choices.Count > 0)
+            if (left.Count > 0)
             {
-                var (info, task) = choices[Random.Range(0, choices.Count)];
+                var (info, task) = left[Random.Range(0, left.Count)];
                 _task = info;
                 _room = task.StartAt;
                 _order = $"{TranslationController.Instance.GetString(task.TaskType)} à {TranslationController.Instance.GetString(_room)}";

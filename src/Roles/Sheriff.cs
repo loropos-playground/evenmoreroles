@@ -17,14 +17,14 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal sealed class Sheriff : CustomRole
 {
-    // Les joueurs les plus lents finissent l'écran de début ou l'éjection après l'hôte. Un jeu qui ne voit plus aucun Imposteur
-    // à la fin d'une éjection attend l'écran de fin et reste noir : le masquage ne doit jamais arriver avant.
-    private const float ScreenMargin = 4f;
+    // Le jeu ne montre le Kill Button qu'à la fin de l'éjection, selon le rôle qu'il connaît à ce moment : il doit le recevoir avant,
+    // mais une fois le texte de l'éjection calculé chez les joueurs les plus lents.
+    private const float ExileMargin = 2f;
     private const float EndGameDelay = 0.5f;
 
     private readonly Setting _shots = Setting.Count("sheriff.kills-partie", "Kills par partie", 2f, 1f, 5f);
     private readonly Setting _cooldown = Setting.Seconds("sheriff.kill-cooldown", "Kill cooldown", 22.5f, 0f, 60f, 0.5f);
-    private readonly Setting _firstRound = Setting.Count("sheriff.first-round", "Premier round où il peut tuer", 2f, 1f, 5f);
+    private readonly Setting _firstRound = Setting.Count("sheriff.first-round", "Premier round où il peut tuer", 2f, 2f, 5f);
     private readonly Setting _neutrals = Setting.Toggle("sheriff.peut-tuer-neutres-sans-mourir", "Peut tuer les Neutres sans mourir", true);
     private readonly Setting _targetDies = Setting.Toggle("sheriff.cible-meurt-aussi-se-trompe", "La cible meurt aussi s'il se trompe", true);
 
@@ -109,24 +109,33 @@ internal sealed class Sheriff : CustomRole
         }
 
         var round = ++_round;
-        // Sans balle, il reste Coéquipier pour son jeu : rien à lui cacher.
-        if (_bullets > 0) Later.Run(ScreenMargin, () => { if (IsStillIn(round, player)) Disguise(player); });
-        if (_bullets > 0 && !_armed) Later.Run(ScreenMargin + 0.5f, () => { if (IsStillIn(round, player) && _bullets > 0) Arm(player); });
-        else if (player.AmOwner) RestartOwnTimer(player);
+        if (_bullets == 0) return; // Sans balle, il reste Coéquipier pour son jeu : rien à lui cacher.
+        Later.Run(ExileMargin, () => { if (IsStillIn(round, player)) Arm(player); });
+        // Après son propre rôle : un jeu qui ne voit aucun Imposteur en vie à la fin d'une éjection attend l'écran de fin et reste noir.
+        Later.Run(ExileMargin + 0.4f, () => { if (IsStillIn(round, player) && _armed) Disguise(player); });
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    private static void DuringEjection()
+    {
+        if (!GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null) return;
+        var exile = ExileController.Instance;
+        if (exile == null || Find() is not { } sheriff || CustomRoles.Of(sheriff.PlayerId) is not Sheriff { _roundStarted: false } role) return;
+        var isExiled = exile.initData?.networkedPlayer != null && exile.initData.networkedPlayer.PlayerId == sheriff.PlayerId;
+        if (!isExiled && KillPower.IsAlive(sheriff)) role.StartRound(sheriff);
     }
 
     // Une réunion a pu commencer pendant l'attente : la manche suivante s'en chargera.
     private bool IsStillIn(int round, PlayerControl player) =>
-        _round == round && KillPower.IsAlive(player) && !StatusLine.IsPaused && MeetingHud.Instance == null;
+        _round == round && KillPower.IsAlive(player) && MeetingHud.Instance == null;
 
     private void Arm(PlayerControl player)
     {
+        if (player.AmOwner) RestartOwnTimer(player);
         if (_armed) return;
         _armed = true;
-        KillPower.SendOptions(player);
+        KillPower.SendOptions(player); // La fin de l'éjection lance le cooldown avec ces réglages.
         SendRole(player, player, RoleTypes.Impostor);
-        // Le bouton arrive prêt à tirer : le bouclier qui se brise le remet en cooldown, et annonce la balle.
-        Later.Run(0.5f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, _cooldown.Value); });
     }
 
     private void RestartOwnTimer(PlayerControl player)
@@ -153,7 +162,7 @@ internal sealed class Sheriff : CustomRole
 
         // Après l'animation du premier kill, qui déplace le tueur.
         if (!isGood) Later.Run(0.5f, () => { if (KillPower.IsAlive(killer)) KillPower.KillFromAfar(killer.PlayerId, killer); });
-        else if (_bullets == 0) Later.Run(1f, () => { if (KillPower.IsAlive(killer) && _bullets == 0) Disarm(killer); });
+        else if (_bullets == 0) Later.Run(1f, () => { if (KillPower.IsAlive(killer) && _bullets == 0) TellTruth(killer); });
     }
 
     private void Disarm(PlayerControl player)
@@ -230,7 +239,7 @@ internal sealed class Sheriff : CustomRole
         return null;
     }
 
-    // Dès que le résultat du vote s'affiche. Le déguisement revient au début de la manche suivante.
+    // Dès que le résultat du vote s'affiche. Le déguisement revient pendant l'éjection.
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]
     private static void BeforeEjection(MeetingHud __instance)
     {

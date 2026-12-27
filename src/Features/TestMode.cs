@@ -13,6 +13,7 @@ namespace EvenMoreRoles.Features;
 internal static class TestMode
 {
     private static int? _normalMinPlayers;
+    private static bool _endLogged;
 
     // Le nombre de joueurs qu'il faut au jeu normal pour démarrer.
     private const int NormalGamePlayers = 4;
@@ -27,11 +28,17 @@ internal static class TestMode
     {
         var players = Roles.CustomRoles.CountPlayers();
         IsRunning = Chosen && players < NormalGamePlayers;
+        _endLogged = false;
         if (GameState.AmHost) Plugin.Logger.LogInfo($"Partie lancée à {players} joueur(s), mode test : {(IsRunning ? "oui" : "non")}");
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
-    private static void OnGameEnd(GameOverReason endReason) => Plugin.Logger.LogInfo($"Fin de partie : {endReason}");
+    private static void OnGameEnd(GameOverReason endReason)
+    {
+        if (_endLogged) return; // Le jeu redemande la fin à chaque image.
+        _endLogged = true;
+        Plugin.Logger.LogInfo($"Fin de partie : {endReason}");
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
     private static void AllowStartAlone(GameStartManager __instance)
