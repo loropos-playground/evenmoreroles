@@ -13,6 +13,13 @@ internal static class RoleGuide
     private const string Accented = "àâäáãéèêëîïíìôöóòõûüúùçñ";
     private const string Plain = "aaaaaeeeeiiiiooooouuuucn";
 
+    /// <summary>Rôles sans pouvoir, donnés aux joueurs qui n'ont pas de rôle spécial.</summary>
+    private static readonly (string Name, string Text)[] BaseRoles =
+    {
+        ("Coéquipier", "Il n'a pas de pouvoir. Il termine ses tâches, observe les autres et cherche les Imposteurs avec son équipe."),
+        ("Imposteur", "Il n'a pas de pouvoir en plus. Il tue, sabote et utilise les vents, sans se faire éjecter.")
+    };
+
     /// <summary>Rôles et add-ons que l'hôte a activés, une ligne par catégorie.</summary>
     public static string Composition()
     {
@@ -38,6 +45,9 @@ internal static class RoleGuide
         if (matches.Count > 1) return ("Plusieurs rôles", $"Précise le nom du rôle : {string.Join(", ", matches)}.");
 
         var name = matches[0];
+        foreach (var (baseName, text) in BaseRoles)
+            if (baseName == name) return (name, text);
+
         var role = CustomRoles.All.FirstOrDefault(r => r.Name == name);
         if (role != null) return (name, DescribeCoded(role));
 
@@ -72,24 +82,25 @@ internal static class RoleGuide
         return count > 1 ? $"{role.NiceName} x{count}" : role.NiceName;
     }
 
-    private static IEnumerable<string> Names() => CustomRoles.All.Select(role => role.Name).Concat(PlannedRole.All.Select(role => role.Name));
+    private static IEnumerable<string> Names() => CustomRoles.All.Select(role => role.Name).Concat(PlannedRole.All.Select(role => role.Name))
+        .Concat(BaseRoles.Select(role => role.Name));
 
     // ---------------------------------------------------------------- recherche
 
-    /// <summary>Le nom exact, sinon ceux qui commencent ainsi, sinon ceux qui le contiennent, sinon ceux à une ou deux fautes près.</summary>
+    /// <summary>Le nom exact, sinon ceux qui commencent ainsi, à une faute près, qui le contiennent, ou à deux fautes près.</summary>
     internal static List<string> Find(string search, IEnumerable<string> names)
     {
         var wanted = Simplify(search);
         if (wanted == "") return new List<string>();
 
         var candidates = names.Select(name => (Name: name, Key: Simplify(name))).ToList();
-        var typos = wanted.Length < 4 ? 0 : wanted.Length < 8 ? 1 : 2;
         var tests = new Func<string, bool>[]
         {
             key => key == wanted,
             key => key.StartsWith(wanted, StringComparison.Ordinal),
+            key => wanted.Length > 2 && Distance(key, wanted) <= 1,
             key => wanted.Length > 2 && key.Contains(wanted, StringComparison.Ordinal),
-            key => Distance(key, wanted) <= typos
+            key => wanted.Length > 5 && Distance(key, wanted) <= 2
         };
 
         foreach (var test in tests)
@@ -115,22 +126,22 @@ internal static class RoleGuide
         return result.ToString();
     }
 
-    /// <summary>Nombre de lettres à ajouter, retirer ou changer pour passer d'un mot à l'autre.</summary>
+    /// <summary>Nombre de fautes entre deux mots : une lettre en trop, oubliée ou changée, ou deux lettres voisines inversées.</summary>
     private static int Distance(string a, string b)
     {
-        var row = Enumerable.Range(0, b.Length + 1).ToArray();
+        var distance = new int[a.Length + 1, b.Length + 1];
+        for (var i = 0; i <= a.Length; i++) distance[i, 0] = i;
+        for (var j = 0; j <= b.Length; j++) distance[0, j] = j;
+
         for (var i = 1; i <= a.Length; i++)
+        for (var j = 1; j <= b.Length; j++)
         {
-            var diagonal = row[0];
-            row[0] = i;
-            for (var j = 1; j <= b.Length; j++)
-            {
-                var above = row[j];
-                row[j] = Math.Min(Math.Min(row[j] + 1, row[j - 1] + 1), diagonal + (a[i - 1] == b[j - 1] ? 0 : 1));
-                diagonal = above;
-            }
+            var changed = distance[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+            distance[i, j] = Math.Min(changed, Math.Min(distance[i - 1, j], distance[i, j - 1]) + 1);
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                distance[i, j] = Math.Min(distance[i, j], distance[i - 2, j - 2] + 1);
         }
 
-        return row[b.Length];
+        return distance[a.Length, b.Length];
     }
 }

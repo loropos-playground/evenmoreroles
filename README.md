@@ -50,7 +50,7 @@ pouvoir passe par le vote. `PrivateMessage` écrit dans le chat d'un seul joueur
 
 - `Welcome.cs` : à l'arrivée d'un joueur, trois messages : le lobby est moddé, les rôles actifs, les commandes.
 - `ChatCommands.cs` : `/role` donne les rôles et add-ons actifs, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
-- `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, à une ou deux fautes près.
+- `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.
 
 Sans le mod, tout le monde voit la commande écrite, mais pas la réponse. `/cmd role Conseillère` n'est envoyé qu'à l'hôte.
 
