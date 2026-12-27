@@ -7,8 +7,8 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Journaliste : il note tout seul les duos qu'il voit arrêtés devant une même tâche. À chaque réunion, il relit ses notes en privé,
-/// et un de ces duos est révélé à tous. Un Imposteur qui fait semblant est noté comme les autres.
+/// Journaliste : il note tout seul les duos qu'il voit arrêtés devant une même tâche. À chaque réunion,
+/// un de ces duos est révélé à tous. Il ne peut pas lire ses notes. Un Imposteur qui fait semblant est noté comme les autres.
 /// </summary>
 internal sealed class Journalist : CustomRole
 {
@@ -72,36 +72,10 @@ internal sealed class Journalist : CustomRole
                 for (var j = i + 1; j < duo.Count; j++)
                     if (_notes.Count < (int)_perRound.Value && _known.Add((duo[i].PlayerId, duo[j].PlayerId)))
                     {
-                        _notes.Add($"{Highlight.Bold(ModMessage.PlainName(duo[i]))} et {Highlight.Bold(ModMessage.PlainName(duo[j]))} à la quête « {TaskName(console, duo[i], duo[j])} »");
+                        _notes.Add($"{Highlight.Bold(ModMessage.PlainName(duo[i]))} et {Highlight.Bold(ModMessage.PlainName(duo[j]))}");
                         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} note {duo[i].PlayerId} et {duo[j].PlayerId}");
                     }
         }
-    }
-
-    // Une même console peut servir à plusieurs quêtes : celle que l'un des deux a dans sa liste d'abord.
-    private static string TaskName(Console console, params PlayerControl[] players)
-    {
-        var name = console.TaskTypes[0];
-        foreach (var type in console.TaskTypes)
-            if (players.Any(player => HasTask(player, type)))
-            {
-                name = type;
-                break;
-            }
-
-        return TranslationController.Instance.GetString(name);
-    }
-
-    private static bool HasTask(PlayerControl player, TaskTypes type)
-    {
-        if (player.Data.Tasks == null) return false;
-        foreach (var info in player.Data.Tasks)
-        {
-            var task = ShipStatus.Instance.GetTaskById(info.TypeId);
-            if (task != null && task.TaskType == type) return true;
-        }
-
-        return false;
     }
 
     private bool IsStill(PlayerControl player)
@@ -130,13 +104,8 @@ internal sealed class Journalist : CustomRole
         _notes.Clear();
         _still.Clear();
         var title = Highlight.Paint(Name, Team);
-        Later.Run(RoleBriefing.Duration, () =>
-        {
-            if (player != null && player.Data != null && !player.Data.Disconnected)
-                ModMessage.SendPrivate(player, title, notes.Count == 0 ? "Tu n'as croisé aucun duo pendant ce round." : $"Dans ton carnet pendant ce round : {string.Join(", ", notes)}.");
-        });
         if (notes.Count == 0) return;
-        Later.Run(RoleBriefing.Duration + 1f, () => ModMessage.SendPublic(title,
-            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"J'ai croisé {duo} pendant ce round."))));
+        Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(title,
+            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"J'ai croisé {duo} devant une tâche pendant ce round."))));
     }
 }
