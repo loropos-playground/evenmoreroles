@@ -102,9 +102,9 @@ internal sealed class NiceGuesser : Guesser
     public override string Name => "Gentil Devin";
     public override Team Team => Team.Crewmate;
 
-    // Avec un Solitaire, la vraie liste des Imposteurs le trahirait : tous les rôles Imposteur sont alors possibles.
+    // Tous les rôles Imposteur, même désactivés : une liste plus longue seulement avec un Solitaire le trahirait.
     protected override IEnumerable<(string Name, Team Team)> Guessable() =>
-        CustomRoles.All.Where(role => role.Team == Team.Impostor && (role.Enabled.Enabled || Loner.IsChosen)).Select(role => (role.Name, role.Team))
+        CustomRoles.All.Where(role => role.Team == Team.Impostor).Select(role => (role.Name, role.Team))
             .Append((BaseRole.Impostor.Name, Team.Impostor))
             .Concat(ActiveNeutrals())
             .Concat(_crewmates.Enabled ? ActiveCrewmates() : Enumerable.Empty<(string, Team)>());
