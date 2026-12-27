@@ -31,9 +31,10 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
       const imp = () => live(q => q.t === "impostor").length;
       if (!imp()) { win = "crewmate"; break; }
       if (imp() * 2 >= live().length) { win = "impostor"; break; }
+      const gu = live(q => q.role === "nice-guesser")[0];
+      if (gu && round > 1 && rnd() < 0.35) { const ok = rnd() < 0.6, v = ok ? live(q => q.t !== "crewmate")[0] : gu; gu.x.guess = (gu.x.guess || 0) + 1; gu.x.guessOk = (gu.x.guessOk || 0) + ok; kill(gu, v); if (!ok) gu.kills--; if (!imp()) { win = "crewmate"; break; } }
       const al = live(); pick(al).x[rnd() < 0.72 ? "reports" : "buzz"]++;
       for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; else if (q.t === "crewmate" && rnd() < 0.1 && al.some(o => o.role === "jester")) q.x.jester = true; } }
-      const gu = al.find(q => q.role === "nice-guesser"); if (gu && round > 1 && rnd() < 0.35) { gu.x.guess = (gu.x.guess || 0) + 1; gu.x.guessOk = (gu.x.guessOk || 0) + (rnd() < 0.6); }
       const ju = al.find(q => q.role === "judge"); let out = null;
       if (ju && round > 1 && !ju.x.judged && rnd() < 0.6) { ju.x.judged = 1; const bad = al.find(q => q.t !== "crewmate"); if (rnd() < 0.65) { ju.x.judgeOk = 1; out = bad; } else out = ju; }
       else if (rnd() < 0.62) out = rnd() < 0.56 ? shuffle(al.filter(q => q.t !== "crewmate"))[0] : pick(al);
@@ -48,6 +49,7 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
         [won ? "win" : "loss", q.t === "neutral" ? won ? 40 : -10 : won ? 20 : -20],
         ["votes", crew ? Math.min(6, 2 * x.good) : 0], ["jester", crew && x.jester ? -5 : 0], ["ejections", imp ? 3 * x.out : 0], ["kills", imp ? Math.min(8, 2 * q.kills) : 0],
         ["judge_ok", 3 * x.judgeOk], ["judge_bad", -3 * (x.judged - x.judgeOk)], ["sheriff_ok", 4 * (x.hits || 0)], ["sheriff_bad", -4 * ((x.shots || 0) - (x.hits || 0))],
+        ["guess_ok", 4 * (x.guessOk || 0)], ["guess_bad", -4 * ((x.guess || 0) - (x.guessOk || 0))],
         ["tasks_all", tot && done === tot ? 10 : 0], ["tasks_half", tot && done < tot && 2 * done >= tot ? 5 : 0], ["alive", q.alive ? 3 : 0]
       ].filter(d => d[1]);
       const p = q.p, total = detail.reduce((t, d) => t + d[1], 0), before = p.elo, placement = p.games < PLACEMENT;
