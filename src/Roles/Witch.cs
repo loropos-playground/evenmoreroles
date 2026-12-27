@@ -126,16 +126,16 @@ internal sealed class Witch : CustomRole
 
         _meetingPassed = true;
         var victims = _marked.ToList();
+        var when = _diedBefore ? "à la fin de cette réunion" : "à la fin de cette réunion si la Sorcière est encore en vie";
         ShowMarks(victims);
         Later.Run(RoleBriefing.Duration, () =>
         {
             var title = Highlight.Paint(Name, Team);
             var players = victims.Select(VotePower.FindAlive).Where(player => player != null).Select(player => player!).ToList();
             foreach (var player in players)
-                ModMessage.SendPrivate(player, title, $"{Highlight.Bold("Tu es marqué")}. Si la Sorcière est encore en vie à la fin de cette réunion, tu meurs.");
+                ModMessage.SendPrivate(player, title, $"{Highlight.Bold("Tu es marqué")}. Tu meurs {when}.");
             if (_public.Enabled && players.Count > 0)
-                Later.Run(1f, () => ModMessage.SendPublic(title, $"Joueurs marqués : {string.Join(", ", players.Select(player => Highlight.Bold(ModMessage.PlainName(player))))}. " +
-                    "Ils meurent à la fin de la réunion si la Sorcière est encore en vie."));
+                Later.Run(1f, () => ModMessage.SendPublic(title, $"Joueurs marqués : {string.Join(", ", players.Select(player => Highlight.Bold(ModMessage.PlainName(player))))}. Ils meurent {when}."));
         });
     }
 

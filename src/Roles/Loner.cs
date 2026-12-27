@@ -139,6 +139,7 @@ internal sealed class Loner : MeetingCommandRole
         if (VotePower.FindAlive(id) is not { } recruit) return;
         CustomRoles.Remove(id);
         _hasRecruited = true;
+        KillPower.SendOptions(recruit); // Son ancien rôle avait peut-être son propre cooldown ou sa propre vision.
         recruit.RpcSetRole(RoleTypes.Impostor, true);
         KillPower.SetLabel(recruit, "");
         GameData.Instance.RecomputeTaskCounts(); // Ses tâches ne comptent plus.

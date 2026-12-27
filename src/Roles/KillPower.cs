@@ -159,10 +159,11 @@ internal static class KillPower
         Later.Run(0.8f, () => { if (IsAlive(killer)) SendOptions(killer); });
     }
 
-    /// <summary>Envoie à un seul joueur les réglages de la partie, avec le cooldown et la vision de son rôle.</summary>
+    /// <summary>Envoie à un seul joueur les réglages de la partie, avec le cooldown et la vision de son rôle s'il en a un.</summary>
     public static void SendOptions(PlayerControl player, float? cooldown = null)
     {
-        if (player.AmOwner || CustomRoles.Of(player.PlayerId) is not { } role) return; // Pour l'hôte, voir UseOwnCooldown.
+        if (player.AmOwner) return; // Pour l'hôte, voir UseOwnCooldown.
+        var role = CustomRoles.Of(player.PlayerId);
         var manager = GameManager.Instance;
         var logic = manager.LogicOptions;
         var index = -1;
@@ -174,7 +175,7 @@ internal static class KillPower
             return;
         }
 
-        Plugin.Logger.LogInfo($"{Time.time:0.0} s : réglages de {role.Id} envoyés à {player.PlayerId}");
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : réglages de {role?.Id ?? "la partie"} envoyés à {player.PlayerId}");
         var writer = MessageWriter.Get(SendOption.Reliable);
         writer.StartMessage(6); // Données de jeu pour un seul joueur.
         writer.Write(AmongUsClient.Instance.GameId);
@@ -186,10 +187,10 @@ internal static class KillPower
         var options = logic.currentGameOptions;
         var shared = options.GetFloat(FloatOptionNames.KillCooldown);
         var sharedVision = options.GetFloat(FloatOptionNames.ImpostorLightMod);
-        options.SetFloat(FloatOptionNames.KillCooldown, cooldown ?? role.KillCooldown ?? shared);
+        options.SetFloat(FloatOptionNames.KillCooldown, cooldown ?? role?.KillCooldown ?? shared);
         var sharedShapeshift = options.GetFloat(FloatOptionNames.ShapeshifterCooldown);
-        options.SetFloat(FloatOptionNames.ShapeshifterCooldown, role.ShapeshiftCooldown ?? sharedShapeshift);
-        options.SetFloat(FloatOptionNames.ImpostorLightMod, role.ImpostorVision ?? sharedVision);
+        options.SetFloat(FloatOptionNames.ShapeshifterCooldown, role?.ShapeshiftCooldown ?? sharedShapeshift);
+        options.SetFloat(FloatOptionNames.ImpostorLightMod, role?.ImpostorVision ?? sharedVision);
         try { logic.Serialize(writer); }
         finally
         {
