@@ -121,6 +121,7 @@ internal static class SettingsMenu
             number.Increment = setting.Step;
             number.ValidRange = new FloatRange(setting.Min, setting.Max);
             number.FormatString = setting.Format;
+            number.ZeroIsInfinity = setting.ZeroIsInfinity;
             number.SuffixType = NumberSuffixes.None;
             data = number;
         }
@@ -135,7 +136,7 @@ internal static class SettingsMenu
     {
         var name = option.name;
         if (!name.StartsWith(NamePrefix)) return null;
-        foreach (var setting in GameSettings.All)
+        foreach (var setting in GameSettings.Saved)
             if (name == NamePrefix + setting.Key) return setting;
         return null;
     }

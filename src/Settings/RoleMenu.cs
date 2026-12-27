@@ -13,7 +13,8 @@ namespace EvenMoreRoles.Settings;
 
 /// <summary>
 /// Menu « Réglages des rôles » de l'hôte : une rangée de quatre catégories, puis les rôles au format du jeu
-/// (nombre et chance). Le bouton « ... » d'un rôle ouvre ses réglages, et son onglet ramène à la liste.
+/// (nombre et chance). La loupe d'un rôle ouvre ses réglages, et son onglet ramène à la liste.
+/// Les rôles pas encore codés sont en sombre : leurs réglages s'enregistrent, mais ils ne peuvent pas être activés.
 /// On laisse le jeu construire son menu, puis on le range : les positions restent donc les siennes.
 /// </summary>
 [HarmonyPatch]
@@ -25,6 +26,8 @@ internal static class RoleMenu
     private const float FirstTabShift = 0.31f;
     private const float RowHeight = 0.43f;
     private const float DefaultChance = 50f;
+    private const float OptionHeight = 0.45f;
+    private const float IconPixels = 256f;
 
     private sealed class Page
     {
@@ -97,11 +100,11 @@ internal static class RoleMenu
                 {
                     Place(row);
                     var role = row.Role;
-                    AddDetailsButton(row, () => __instance.ChangeTab(role, page.Tab));
+                    AddDetailsButton(row, () => ShowVanillaDetails(__instance, role, page.Tab));
                 }
             }
 
-            if (page.Rows == 0) Place(CreateEmptyRow(__instance, model, category));
+            foreach (var role in category.Planned) Place(CreatePlannedRow(__instance, model, category, role, page.Tab));
             Pages.Add(page);
             page.Root.SetActive(i == _open);
         }
@@ -222,17 +225,26 @@ internal static class RoleMenu
         OnClick(row.CountMinusBtn, () => Set(false, role.Chance.Value));
         OnClick(row.ChancePlusBtn, () => Set(true, Shown() + role.Chance.Step));
         OnClick(row.ChanceMinusBtn, () => Set(true, Mathf.Max(0f, Shown() - role.Chance.Step)));
-        AddDetailsButton(row, () => ShowDetails(menu, model.Role, role, tab));
+        AddDetailsButton(row, () => ShowDetails(menu, model.Role, tab, role.Id, role.Name, role.Description, role.Options));
         Refresh();
         return row;
     }
 
-    private static RoleOptionSetting CreateEmptyRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category)
+    private static RoleOptionSetting CreatePlannedRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, PlannedRole role, PassiveButton tab)
     {
-        var row = CopyRow(menu, model, category, "EMR_Empty", "Bientôt");
-        foreach (var button in new[] { row.CountPlusBtn, row.CountMinusBtn, row.ChancePlusBtn, row.ChanceMinusBtn }) button.gameObject.SetActive(false);
-        row.countText.SetText("-");
-        row.chanceText.SetText("-");
+        var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
+        row.labelSprite.color = Color.Lerp(row.labelSprite.color, Color.black, 0.6f);
+        row.titleText.color = new Color(1f, 1f, 1f, 0.7f);
+        row.countText.SetText("0");
+        row.chanceText.SetText("0");
+        foreach (var button in new[] { row.CountPlusBtn, row.CountMinusBtn, row.ChancePlusBtn, row.ChanceMinusBtn })
+        {
+            button.SetInteractable(false);
+            OnClick(button, () => { });
+        }
+
+        AddDetailsButton(row, () => ShowDetails(menu, model.Role, tab, role.Id, role.Name,
+            $"<b>Bientôt jouable (V{role.Version}).</b> {role.Description}", role.Options));
         return row;
     }
 
@@ -255,53 +267,92 @@ internal static class RoleMenu
         button.name = "EMR_Details";
         button.transform.localPosition = row.CountMinusBtn.transform.localPosition + Vector3.left * 2.4f;
         button.SetInteractable(true);
-        var text = button.GetComponentInChildren<TextMeshPro>(true);
-        if (text != null)
-        {
-            StopTranslation(text);
-            text.SetText("...");
-        }
+        foreach (var text in button.GetComponentsInChildren<TextMeshPro>(true)) text.gameObject.SetActive(false);
+
+        // La loupe reprend le matériau du bouton, sinon elle dépasserait de la liste en défilant.
+        var square = button.buttonSprite;
+        var bounds = square.localBounds;
+        var icon = new GameObject("EMR_Magnifier") { layer = square.gameObject.layer }.AddComponent<SpriteRenderer>();
+        icon.transform.SetParent(square.transform, false);
+        icon.transform.localPosition = new Vector3(bounds.center.x, bounds.center.y, -0.1f);
+        icon.sprite = EmbeddedImages.Load("menu/magnifier.png", new Vector2(0.5f, 0.5f), IconPixels / (bounds.size.y * 0.7f));
+        icon.material = square.material;
+        icon.maskInteraction = square.maskInteraction;
+        icon.sortingLayerID = square.sortingLayerID;
+        icon.sortingOrder = square.sortingOrder + 1;
+        icon.color = Color.black;
 
         OnClick(button, open);
     }
 
     // ---------------------------------------------------------------- réglages d'un rôle
 
-    /// <summary>Ouvre la page d'un rôle du jeu du même camp, puis y met le texte et les réglages du nôtre.</summary>
-    private static void ShowDetails(RolesSettingsMenu menu, RoleBehaviour model, CustomRole role, PassiveButton tab)
+    /// <summary>Page d'origine du Juge, suivie des réglages que le mod lui ajoutera.</summary>
+    private static void ShowVanillaDetails(RolesSettingsMenu menu, RoleBehaviour role, PassiveButton tab)
+    {
+        menu.ChangeTab(role, tab);
+        if (role.Role != RoleTypes.Judge) return;
+
+        var (first, showLabel) = ReadLayout(menu);
+        AddOptions(menu, PlannedRole.Judge.Options, first + Vector3.down * (OptionHeight * menu.advancedSettingChildren.Count), showLabel, " (à venir)");
+    }
+
+    /// <summary>Ouvre la page d'un rôle du jeu du même camp, puis y met le texte, l'image et les réglages du nôtre.</summary>
+    private static void ShowDetails(RolesSettingsMenu menu, RoleBehaviour model, PassiveButton tab, string id, string name,
+        string description, IReadOnlyList<Setting> options)
     {
         menu.ChangeTab(model, tab);
+        var (first, showLabel) = ReadLayout(menu);
 
-        var first = new Vector3(2.17f, -0.872f, -2f);
-        var showLabel = false;
-        var old = menu.advancedSettingChildren;
-        if (old.Count > 0)
-        {
-            first = old[0].transform.localPosition;
-            showLabel = old[0].LabelBackground != null && old[0].LabelBackground.enabled;
-        }
-
-        foreach (var option in old) Object.Destroy(option.gameObject);
-        old.Clear();
+        foreach (var option in menu.advancedSettingChildren) Object.Destroy(option.gameObject);
+        menu.advancedSettingChildren.Clear();
         menu.ControllerSelectable.Clear();
 
-        menu.roleTitleText.SetText(role.Name);
-        menu.roleHeaderText.SetText(role.Name);
-        menu.roleDescriptionText.SetText(role.Description);
-        menu.roleScreenshot.sprite = null;
+        menu.roleTitleText.SetText(name);
+        menu.roleHeaderText.SetText(name);
+        ShrinkToFit(menu.roleDescriptionText);
+        menu.roleDescriptionText.SetText(description);
 
-        for (var i = 0; i < role.Options.Count; i++)
+        menu.roleScreenshot.sprite = RoleImage(id, menu.roleScreenshot.sprite);
+
+        AddOptions(menu, options, first, showLabel, "");
+    }
+
+    /// <summary>Illustration du rôle, à la taille de l'image d'origine. Le cadre reste vide si elle n'existe pas encore.</summary>
+    private static Sprite? RoleImage(string id, Sprite? original)
+    {
+        var path = $"roles/{id}.jpg";
+        if (original == null || !EmbeddedImages.Exists(path)) return null;
+        return EmbeddedImages.LoadToFit(path, original.bounds);
+    }
+
+    /// <summary>Place du premier réglage de la page ouverte, et s'il a un fond.</summary>
+    private static (Vector3 First, bool ShowLabel) ReadLayout(RolesSettingsMenu menu)
+    {
+        if (menu.advancedSettingChildren.Count == 0) return (new Vector3(2.17f, -0.872f, -2f), false);
+        var option = menu.advancedSettingChildren[0];
+        return (option.transform.localPosition, option.LabelBackground != null && option.LabelBackground.enabled);
+    }
+
+    private static void AddOptions(RolesSettingsMenu menu, IReadOnlyList<Setting> options, Vector3 first, bool showLabel, string titleSuffix)
+    {
+        for (var i = 0; i < options.Count; i++)
         {
-            var option = SettingsMenu.CreateOption(role.Options[i], menu.AdvancedRolesSettings.transform, menu.ButtonClickMask,
+            var option = SettingsMenu.CreateOption(options[i], menu.AdvancedRolesSettings.transform, menu.ButtonClickMask,
                 menu.checkboxOrigin, menu.numberOptionOrigin);
-            option.transform.localPosition = first + Vector3.down * (0.45f * i);
+            option.transform.localPosition = first + Vector3.down * (OptionHeight * i);
             if (option.LabelBackground != null) option.LabelBackground.enabled = showLabel;
+
+            var title = options[i].IsToggle ? option.Cast<ToggleOption>().TitleText : option.Cast<NumberOption>().TitleText;
+            ShrinkToFit(title);
+            title.SetText(options[i].Title + titleSuffix);
+
             option.OnValueChanged = (Action<OptionBehaviour>)SettingsMenu.Save;
-            old.Add(option);
+            menu.advancedSettingChildren.Add(option);
             foreach (var element in option.GetComponentsInChildren<UiElement>()) menu.ControllerSelectable.Add(element);
         }
 
-        menu.scrollBar.CalculateAndSetYBounds(role.Options.Count + 3, 1f, 6f, 0.45f);
+        menu.scrollBar.CalculateAndSetYBounds(menu.advancedSettingChildren.Count + 3, 1f, 6f, OptionHeight);
         menu.scrollBar.ScrollToTop();
     }
 
@@ -311,6 +362,16 @@ internal static class RoleMenu
     {
         button.OnClick = new Button.ButtonClickedEvent();
         button.OnClick.AddListener(action);
+    }
+
+    // Nos textes peuvent être plus longs que ceux du jeu : ils passent à la ligne, puis rétrécissent.
+    private static void ShrinkToFit(TextMeshPro text)
+    {
+        if (text.enableAutoSizing) return;
+        text.enableWordWrapping = true;
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = text.fontSize * 0.5f;
+        text.enableAutoSizing = true;
     }
 
     // Le jeu réécrirait sinon le texte du modèle copié.

@@ -26,11 +26,15 @@ internal static class GameSettings
         LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
     };
 
+    /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>
     public static readonly Setting[] All = General.Concat(CustomRoles.All.SelectMany(role => role.Settings)).ToArray();
+
+    /// <summary>Tous les réglages du menu, avec ceux des rôles pas encore codés : ils sont seulement enregistrés chez l'hôte.</summary>
+    public static readonly Setting[] Saved = All.Concat(PlannedRole.All.SelectMany(role => role.Options)).ToArray();
 
     public static void Bind(ConfigFile config)
     {
-        foreach (var setting in All) setting.Bind(config);
+        foreach (var setting in Saved) setting.Bind(config);
     }
 
     public static void Send()

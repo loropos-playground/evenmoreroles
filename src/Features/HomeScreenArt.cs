@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using UnityEngine;
 
 namespace EvenMoreRoles.Features;
@@ -44,19 +42,7 @@ internal static class HomeScreenArt
     private static Sprite Get(string file, Vector2 pivot, float pixelsPerUnit)
     {
         if (Cache.TryGetValue(file, out var cached) && cached != null) return cached;
-
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"home/{file}")
-                           ?? throw new FileNotFoundException(file);
-        using var memory = new MemoryStream();
-        stream.CopyTo(memory);
-
-        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
-        if (!ImageConversion.LoadImage(texture, memory.ToArray(), true)) throw new InvalidDataException(file);
-        // Sans cela, Unity libère les images à chaque changement de scène.
-        texture.hideFlags |= HideFlags.HideAndDontSave;
-
-        var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, pixelsPerUnit);
-        sprite.hideFlags |= HideFlags.HideAndDontSave;
+        var sprite = EmbeddedImages.Load($"home/{file}", pivot, pixelsPerUnit);
         return Cache[file] = sprite;
     }
 }
