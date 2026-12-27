@@ -21,7 +21,7 @@ internal static class RoleMenu
 {
     private const int Mask = 20;
     private const float TabWidth = 1.85f; // Par rapport à l'onglet « Tout ».
-    private const float TabSpacing = 1.42f;
+    private const float TabSpacing = 1.38f;
     private const float FirstTabShift = 0.31f;
     private const float RowHeight = 0.43f;
     private const float DefaultChance = 50f;
@@ -149,10 +149,12 @@ internal static class RoleMenu
         Tint(tab.inactiveSprites, Color.Lerp(category.Color, Color.black, 0.35f));
         Tint(tab.activeSprites, category.Color);
         Tint(tab.selectedSprites, Color.Lerp(category.Color, Color.white, 0.35f));
+        tab.inactiveTextColor = tab.selectedTextColor = tab.selectedInactiveTextColor = Color.white; // Noir sinon, illisible sur ces couleurs.
 
         // On élargit l'onglet, pas ses lettres.
         var text = tab.GetComponentInChildren<TextMeshPro>(true);
         StopTranslation(text);
+        text.color = Color.white;
         var textScale = text.transform.localScale;
         text.transform.localScale = new Vector3(textScale.x / TabWidth, textScale.y, textScale.z);
         var size = text.rectTransform.sizeDelta;
