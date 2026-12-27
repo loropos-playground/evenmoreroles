@@ -10,7 +10,7 @@ const COLORS = { Rouge: "#d8434a", Bleu: "#4a6cf0", Vert: "#2f9e57", Rose: "#e58
 // Le barème affiché ici doit rester le même que celui de supabase/schema.sql.
 const START = 300, PLACEMENT = 5, PLACEMENT_FACTOR = 2.5, MIN_PLAYERS = 10;
 const DIVISIONS = [["Fer", 0, "#8d8580"], ["Bronze", 100, "#c08457"], ["Argent", 250, "#b4bfcc"], ["Or", 450, "#e3b341"], ["Platine", 700, "#4fc3b0"], ["Diamant", 1000, "#7aa5ff"], ["Maître", 1350, "#b98cf0"], ["Grand Maître", 1750, "#f0716f"], ["Challenger", 2250, "#f7e08a"]];
-const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
+const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", guess_ok: v => v.guesses_ok > 1 ? `${v.guesses_ok} rôles devinés` : "Rôle deviné", guess_bad: () => "Mauvaise réponse (Devin)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
 const UI = {
   stats: "M16 4a12 12 0 1 0 12 12H16zM21 3a11 11 0 0 1 8 8h-8z", ladder: "M4 28V17h7v11M12.5 28V6h7v22M21 28V12h7v16", roles: "M4 5h10v10H4zM18 5h10v10H18zM4 19h10v9H4zM18 19h10v9H18z",
   user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z"
@@ -307,6 +307,7 @@ function pointsView() {
   ${group("Imposteur", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Coéquipier", P(3), "À chaque éjection, si tu as voté pour lui.")])}
   ${group("Juge", col("crewmate"), [act("Juger un Imposteur ou un Neutre", P(3)), act("Juger un Coéquipier", P(-3))])}
   ${group("Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))])}
+  ${group("Gentil Devin", col("crewmate"), [act("Deviner le bon rôle", P(4)), act("Se tromper de rôle", P(-4))])}
 
   <h2>3. Les séries</h2><p>Le total de la partie est multiplié selon ta série en cours.</p>
   ${table([["Parties de suite"], ...["1", "2", "3", "4", "5", "6 et +"].map(n => [n, 1])], [["Victoires", [1, 1.1, 1.2, 1.2, 1.2, 1.2]], ["Défaites", [1, 1.1, 1.2, 1.3, 1.4, 1.5]]].map(([n, l]) => `<tr><th scope="row">${n}</th>${l.map(v => `<td class="n">${factor(v)}</td>`).join("")}</tr>`))}

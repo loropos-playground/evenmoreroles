@@ -115,11 +115,14 @@ language sql immutable set search_path = public as $$
         (7, 'judge_bad',   case when r.death is distinct from 'left' then -3 * (r.verdicts - r.verdicts_ok) end),
         (8, 'sheriff_ok',  case when r.death is distinct from 'left' then 4 * r.sheriff_ok end),
         (9, 'sheriff_bad', case when r.death is distinct from 'left' then -4 * (r.sheriff_kills - r.sheriff_ok) end),
-        (10, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        -- Le Méchant Devin n'est pas compté ici : ses bonnes réponses sont déjà des kills d'Imposteur.
+        (10, 'guess_ok',   case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then 4 * r.guesses_ok end),
+        (11, 'guess_bad',  case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then -4 * (r.guesses - r.guesses_ok) end),
+        (12, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
                                  and r.tasks_done >= r.tasks_total then 10 end),
-        (11, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        (13, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
                                  and r.tasks_done < r.tasks_total and 2 * r.tasks_done >= r.tasks_total then 5 end),
-        (12, 'alive',      case when r.death is null then 3 end)
+        (14, 'alive',      case when r.death is null then 3 end)
     ) v(i, k, p) where p <> 0
 $$;
 
