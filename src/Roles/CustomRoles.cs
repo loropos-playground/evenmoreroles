@@ -133,8 +133,9 @@ internal static class CustomRoles
 
         var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled));
         var slots = Shuffle(Enumerable.Range(0, impostors));
-        // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur.
-        if (drawn.Take(impostors).FirstOrDefault(role => role is Loner) is { } loner)
+        // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur. Activé, il est toujours là : la composition annonce deux
+        // autres rôles à sa place, et ils seraient faux sans lui.
+        if (drawn.FirstOrDefault(role => role is Loner) is { } loner)
         {
             VanillaRoles.DrawOneImpostor();
             ImpostorSlots[0] = loner;

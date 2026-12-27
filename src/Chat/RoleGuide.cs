@@ -58,7 +58,8 @@ internal static class RoleGuide
         return roles;
     }
 
-    private static bool IsAnnounced(ILobbyRole role) =>
+    /// <summary>Vrai si la composition montrée à tous contient ce rôle.</summary>
+    public static bool IsAnnounced(ILobbyRole role) =>
         role is CustomRole { Team: Team.Impostor } && Loner.IsChosen ? Loner.ShownImpostors().Contains(role.Name) : role.Enabled.Enabled;
 
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>

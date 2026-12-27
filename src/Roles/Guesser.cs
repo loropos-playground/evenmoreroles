@@ -30,7 +30,10 @@ internal abstract class Guesser : MeetingCommandRole
     protected override bool HasUsesLeft => !_perGame.Enabled || _used < (int)_perGame.Value;
     protected override string Example => $"Exemple : {Highlight.Bold("/cmd guess 4 " + (Team == Team.Impostor ? "voyante" : "vampire"))}.";
 
-    /// <summary>Les rôles qu'il peut deviner, avec ceux que l'hôte a activés.</summary>
+    /// <summary>Précision ajoutée sous la liste des rôles possibles.</summary>
+    protected virtual string Note => "";
+
+    /// <summary>Les rôles qu'il peut deviner. Un autre rôle est refusé, sans perdre de tentative.</summary>
     protected abstract IEnumerable<(string Name, Team Team)> Guessable();
 
     /// <summary>Coéquipiers activés, Juge compris.</summary>
@@ -58,7 +61,7 @@ internal abstract class Guesser : MeetingCommandRole
         {
             if (!KillPower.IsAlive(player)) return;
             ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), $"Écris /cmd guess, le numéro du joueur, puis son rôle. {Example}{left}\n" +
-                $"Rôles possibles : {string.Join(", ", Guessable().Select(role => Highlight.Paint(role.Name, role.Team)))}.");
+                $"Rôles possibles : {string.Join(", ", Guessable().Select(role => Highlight.Paint(role.Name, role.Team)))}.{Note}");
         });
     }
 
@@ -102,9 +105,12 @@ internal sealed class NiceGuesser : Guesser
     public override string Name => "Gentil Devin";
     public override Team Team => Team.Crewmate;
 
-    // Tous les rôles Imposteur, même désactivés : une liste plus longue seulement avec un Solitaire le trahirait.
+    // Le Solitaire est toujours possible, présent ou non : le refuser ou l'accepter selon la partie le trahirait.
+    protected override string Note => $"\n{Highlight.PaintNames("Solitaire")} est toujours possible, même s'il n'est pas dans la partie.";
+
+    // Les autres rôles Imposteur sont ceux de la composition annoncée, avec les deux qui cachent un Solitaire.
     protected override IEnumerable<(string Name, Team Team)> Guessable() =>
-        CustomRoles.All.Where(role => role.Team == Team.Impostor).Select(role => (role.Name, role.Team))
+        CustomRoles.All.Where(role => role is Loner || role.Team == Team.Impostor && RoleGuide.IsAnnounced(role)).Select(role => (role.Name, role.Team))
             .Append((BaseRole.Impostor.Name, Team.Impostor))
             .Concat(ActiveNeutrals())
             .Concat(_crewmates.Enabled ? ActiveCrewmates() : Enumerable.Empty<(string, Team)>());
