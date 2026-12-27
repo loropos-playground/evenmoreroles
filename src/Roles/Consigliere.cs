@@ -41,7 +41,8 @@ internal sealed class Consigliere : CustomRole
 
     public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
-        if (target.Data.Role.IsImpostor) return false; // Elle-même, ou un allié dont elle connaît déjà le rôle.
+        // Elle-même, ou un allié dont elle connaît déjà le rôle. Une révélation sur l'Agent double le trahirait : il compte comme un allié.
+        if (target.Data.Role.IsImpostor || DoubleAgent.Fools(target.Data, voter.Data)) return false;
         if (_revealed.Count >= (int)_perGame.Value || _usedThisMeeting >= (int)_perMeeting.Value) return false;
         if (!_revealed.Add(target.PlayerId)) return false;
         _usedThisMeeting++;

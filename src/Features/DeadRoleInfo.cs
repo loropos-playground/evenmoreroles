@@ -44,8 +44,9 @@ internal static class DeadRoleInfo
             if (name == null) continue;
 
             // L'hôte envoie des rôles à côté des pseudos (RoleDisplay). Avec le mod, notre étiquette les remplace.
-            SetText(name, RoleDisplay.WithoutRole(name.text));
-            UpdateLabel(player, name, inGame && (dead || IsKnown(player.Data)), dead);
+            var plainName = RoleDisplay.WithoutRole(name.text);
+            SetText(name, IsFooledBy(player.Data) ? DoubleAgent.PaintRed(plainName) : plainName);
+            UpdateLabel(player, name, inGame ? RoleToShow(player.Data, dead) : null, dead);
         }
     }
 
@@ -61,8 +62,8 @@ internal static class DeadRoleInfo
             if (data == null) continue;
 
             var name = RoleDisplay.WithoutRole(area.NameText.text);
-            var visible = dead || IsKnown(data);
-            if (visible && RolesWhenAlive.TryGetValue(id, out var role))
+            if (IsFooledBy(data)) name = DoubleAgent.PaintRed(name);
+            if (RoleToShow(data, dead) is { } role)
             {
                 name = RoleDisplay.WithRole(name, Describe(role, data, dead), role.Team);
                 FitOnOneLine(area.NameText);
@@ -77,13 +78,26 @@ internal static class DeadRoleInfo
         }
     }
 
-    /// <summary>Son propre rôle du mod, et celui des autres Imposteurs si on en est un.</summary>
-    private static bool IsKnown(NetworkedPlayerInfo data)
+    /// <summary>Mort, tous les rôles. Vivant, son propre rôle du mod et celui des autres Imposteurs si on en est un.</summary>
+    private static KnownRole? RoleToShow(NetworkedPlayerInfo data, bool dead)
     {
         var me = PlayerControl.LocalPlayer;
-        if (me == null || me.Data == null) return false;
-        return me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null : RoleDisplay.AreAllies(data, me.Data);
+        if (me == null || me.Data == null) return null;
+        if (!dead && IsFooledBy(data)) return new KnownRole(DoubleAgent.FakeRole(data.PlayerId, me.PlayerId), Team.Impostor);
+
+        var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null : RoleDisplay.AreAllies(data, me.Data));
+        return known && RolesWhenAlive.TryGetValue(data.PlayerId, out var role) ? role : null;
     }
+
+    private static bool IsFooledBy(NetworkedPlayerInfo data)
+    {
+        var me = PlayerControl.LocalPlayer;
+        return me != null && me.Data != null && DoubleAgent.Fools(data, me.Data);
+    }
+
+    /// <summary>Rôles de tous les Imposteurs de la partie, morts compris, sauf celui d'un joueur.</summary>
+    public static List<string> ImpostorRoles(byte except) => RolesWhenAlive.Where(known => known.Key != except && known.Value.Team == Team.Impostor)
+        .OrderBy(known => known.Key).Select(known => known.Value.Name).ToList();
 
     /// <summary>Le dernier rôle connu d'un joueur de son vivant, rôles du jeu compris.</summary>
     public static string? KnownName(byte id) => RolesWhenAlive.TryGetValue(id, out var role) ? role.Name : null;
@@ -98,11 +112,11 @@ internal static class DeadRoleInfo
         RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
     }
 
-    private static void UpdateLabel(PlayerControl player, TextMeshPro name, bool visible, bool showTasks)
+    private static void UpdateLabel(PlayerControl player, TextMeshPro name, KnownRole? shown, bool showTasks)
     {
         var id = player.PlayerId;
         PlayerLabels.TryGetValue(id, out var label);
-        if (!visible || !RolesWhenAlive.TryGetValue(id, out var role))
+        if (shown is not { } role)
         {
             if (label != null && label.gameObject.activeSelf) label.gameObject.SetActive(false);
             return;

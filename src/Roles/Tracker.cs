@@ -75,7 +75,7 @@ internal sealed class Tracker : CustomRole
             MapPoints.Send(player, target);
         }
 
-        StatusLine.Set(player, string.Join("\n", _tracked.Where(tracked => tracked.Room != "").Select(tracked => $"{tracked.Color} : {tracked.Room}")));
+        StatusLine.Set(player, string.Join("\n", _tracked.Where(tracked => tracked.Room != "").Select(tracked => $"{tracked.Color} : {tracked.Room}")), onScreen: false);
     }
 
     private static string RoomOf(PlayerControl player)

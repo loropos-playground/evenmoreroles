@@ -40,6 +40,8 @@ internal static class RoleDisplay
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
         }
 
+        if (DoubleAgent.Fools(player.Data, viewer.Data))
+            return WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
         return AreAllies(player.Data, viewer.Data) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
 
@@ -52,7 +54,8 @@ internal static class RoleDisplay
 
     /// <summary>Vrai pour deux Imposteurs différents : ils connaissent leurs rôles.</summary>
     public static bool AreAllies(NetworkedPlayerInfo a, NetworkedPlayerInfo b) =>
-        GameState.InGame && a.PlayerId != b.PlayerId && a.Role != null && b.Role != null && a.Role.IsImpostor && b.Role.IsImpostor;
+        GameState.InGame && a.PlayerId != b.PlayerId && a.Role != null && b.Role != null
+        && CustomRoles.TeamOf(a) == Team.Impostor && CustomRoles.TeamOf(b) == Team.Impostor;
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void UpdateIntro()

@@ -17,7 +17,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Sniffeur() };
+    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Sniffeur(), new Mayor(), new DoubleAgent() };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
@@ -97,6 +97,7 @@ internal static class CustomRoles
         AssignCrewmates();
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
+        DoubleAgent.JoinImpostorIntro();
     }
 
     // Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
