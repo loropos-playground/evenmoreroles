@@ -43,7 +43,7 @@ internal sealed class Foreman : MenuRole
     public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
         "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
 
-    public override float? ShapeshiftCooldown => _cooldown.Value;
+    public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Désigner";
 
     public override void OnGameStart()

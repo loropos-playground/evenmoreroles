@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Roles;
 /// Un corps garde l'apparence du moment de la mort, donc il reste gris jusqu'au report.
 /// </summary>
 [HarmonyPatch]
-internal sealed class Camouflager : MenuRole
+internal sealed class Camouflager : VanishRole
 {
     /// <summary>Pseudo caché. Un texte vide serait remplacé par « ??? ».</summary>
     public const string HiddenName = " ";
@@ -40,10 +40,10 @@ internal sealed class Camouflager : MenuRole
     public override string Name => "Camoufleur";
     public override string Blurb => "Rends tous les joueurs gris";
 
-    public override string Description => "Avec le bouton du Métamorphe, il choisit n'importe quel joueur et tout le monde devient gris pendant quelques secondes : " +
-        "plus personne ne sait qui est qui. Son pouvoir compte comme un sabotage. Il ne se transforme jamais.";
+    public override string Description => "Avec le bouton Disparaître, il rend tout le monde gris pendant quelques secondes : " +
+        "plus personne ne sait qui est qui. Son pouvoir compte comme un sabotage. Lui-même reste visible.";
 
-    public override float? ShapeshiftCooldown => _cooldown.Value;
+    public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Camoufler";
 
     /// <summary>Vrai chez l'hôte quand les pseudos des autres joueurs sont cachés.</summary>
@@ -57,7 +57,7 @@ internal sealed class Camouflager : MenuRole
         _use++;
     }
 
-    protected override bool Choose(PlayerControl player, PlayerControl target)
+    protected override bool Press(PlayerControl player)
     {
         if (_active || Sabotages.IsAnyActive()) return false;
         _active = true;

@@ -12,10 +12,13 @@ namespace EvenMoreRoles.Roles;
 /// </summary>
 internal sealed class Journalist : CustomRole
 {
-    private const float ViewDistance = 5f;
+    // Plus longues que celles d'un kill : il doit voir les deux joueurs, pas les toucher.
+    private static readonly float[] Distances = { 1.5f, 3f, 5f };
+
     private const float StillTime = 1f; // Un joueur qui passe devant une tâche n'est pas dessus.
 
     private readonly Setting _perRound = Setting.Count("journalist.duos-notes-manche-maximum", "Duos notés par manche, au maximum", 3f, 1f, 3f);
+    private readonly Setting _distance = Setting.Count("journalist.distance", "Distance pour croiser un duo (1 courte, 3 longue)", 3f, 1f, 3f);
     private readonly Setting _revealed = Setting.Count("journalist.duos-reveles-reunion", "Duos révélés par réunion", 1f, 1f, 3f);
 
     private readonly HashSet<(byte, byte)> _known = new(); // Toute la partie.
@@ -26,6 +29,7 @@ internal sealed class Journalist : CustomRole
     {
         Options.Add(_perRound);
         Options.Add(_revealed);
+        Options.Add(_distance);
     }
 
     public override string Id => "journalist";
@@ -81,11 +85,11 @@ internal sealed class Journalist : CustomRole
         return Time.time - last.Since >= StillTime;
     }
 
-    private static bool Sees(PlayerControl viewer, PlayerControl other)
+    private bool Sees(PlayerControl viewer, PlayerControl other)
     {
         var from = viewer.GetTruePosition();
         var to = other.GetTruePosition();
-        return Vector2.Distance(from, to) <= ViewDistance && !PhysicsHelpers.AnythingBetween(from, to, Constants.ShipAndObjectsMask, false);
+        return Vector2.Distance(from, to) <= Distances[(int)_distance.Value - 1] && !PhysicsHelpers.AnythingBetween(from, to, Constants.ShipAndObjectsMask, false);
     }
 
     public override void OnMeetingStart(PlayerControl player)

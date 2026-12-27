@@ -21,6 +21,9 @@ internal abstract class AddOn : ILobbyRole
     public abstract string Name { get; }
     public abstract string Description { get; }
     public Setting Enabled { get; }
+
+    /// <summary>Vrai si un Imposteur peut le recevoir.</summary>
+    public virtual bool AllowsImpostors => false;
     public List<Setting> Options { get; } = new();
 }
 
@@ -57,17 +60,21 @@ internal static class AddOns
         if (!GameState.AmHost) Owners.Clear(); // L'hôte le fait pendant son tirage.
     }
 
-    /// <summary>Après les rôles : un Imposteur n'en reçoit jamais.</summary>
+    /// <summary>Après les rôles. Un joueur n'en reçoit deux que s'il n'y a pas d'autre choix.</summary>
     public static void Draw(HashSet<byte> impostors)
     {
         Owners.Clear();
         var players = new List<byte>();
         foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && !impostors.Contains(data.PlayerId)) players.Add(data.PlayerId);
+            if (data != null && !data.Disconnected) players.Add(data.PlayerId);
 
-        var free = players.OrderBy(_ => UnityEngine.Random.value).ToList();
-        var drawn = All.Where(addOn => addOn.Enabled.Enabled).ToList();
-        for (var i = 0; i < drawn.Count && free.Count > 0; i++) Owners[drawn[i]] = free[i % free.Count];
+        // Le plus restrictif d'abord : l'Arbitre ouvert aux Imposteurs trouve toujours une autre place.
+        foreach (var addOn in All.Where(addOn => addOn.Enabled.Enabled).OrderBy(addOn => addOn.AllowsImpostors))
+        {
+            var choices = players.Where(id => addOn.AllowsImpostors || !impostors.Contains(id))
+                .OrderBy(id => Owners.ContainsValue(id)).ThenBy(_ => UnityEngine.Random.value).ToList();
+            if (choices.Count > 0) Owners[addOn] = choices[0];
+        }
 
         ModRpc.SendFromHost(ModRpc.Kind.AddOns, writer =>
         {
@@ -98,16 +105,20 @@ internal sealed class Tiebreaker : AddOn
 {
     private readonly Setting _announced = Setting.Toggle("tiebreaker.egalite-tranchee-annoncee-tous", "Égalité tranchée annoncée à tous", true);
     private readonly Setting _mustBeTied = Setting.Toggle("tiebreaker.doit-vote-joueur-egalite", "Doit avoir voté pour un joueur à égalité", true);
+    private readonly Setting _impostors = Setting.Toggle("tiebreaker.autoriser-imposteurs", "Autoriser les Imposteurs");
 
     public Tiebreaker()
     {
         Options.Add(_announced);
         Options.Add(_mustBeTied);
+        Options.Add(_impostors);
     }
 
     public override string Id => "tiebreaker";
     public override string Name => "Arbitre";
     public override string Description => "Quand un vote se termine sur une égalité, c'est sa voix qui tranche. Le joueur pour lequel il a voté est éjecté.";
+
+    public override bool AllowsImpostors => _impostors.Enabled;
 
     public bool MustBeTied => _mustBeTied.Enabled;
     public bool IsAnnounced => _announced.Enabled;
@@ -117,12 +128,14 @@ internal sealed class Tiebreaker : AddOn
 [HarmonyPatch]
 internal sealed class Bait : AddOn
 {
-    private readonly Setting _delay = Setting.Seconds("bait.delai-signalement-automatique", "Délai avant le signalement automatique", 3f, 0f, 15f, 1f);
+    private readonly Setting _delayMin = Setting.Seconds("bait.delai-min", "Délai minimum avant le signalement automatique", 1f, 0f, 15f, 1f);
+    private readonly Setting _delayMax = Setting.Seconds("bait.delai-max", "Délai maximum avant le signalement automatique", 5f, 0f, 15f, 1f);
     private readonly Setting _warned = Setting.Toggle("bait.tueur-prevenu-kill", "Tueur prévenu dès le kill");
 
     public Bait()
     {
-        Options.Add(_delay);
+        Options.Add(_delayMin);
+        Options.Add(_delayMax);
         Options.Add(_warned);
     }
 
@@ -139,9 +152,10 @@ internal sealed class Bait : AddOn
         var killerId = KillPower.KillerId(__instance);
         if (killerId == target.PlayerId || VotePower.FindAlive(killerId) is not { } killer) return;
 
-        var delay = bait._delay.Value;
-        Plugin.Logger.LogInfo($"Add-on : {killerId} signalera le corps de {target.PlayerId} dans {delay:0} s");
-        if (bait._warned.Enabled) StatusLine.SetAlert(killer, $"Appât ! Report dans {delay:0} s", bait.Id);
+        var delay = UnityEngine.Random.Range(bait._delayMin.Value, UnityEngine.Mathf.Max(bait._delayMin.Value, bait._delayMax.Value));
+        Plugin.Logger.LogInfo($"Add-on : {killerId} signalera le corps de {target.PlayerId} dans {delay:0.0} s");
+        // Sans le délai : le connaître lui laisserait le temps de s'organiser.
+        if (bait._warned.Enabled) StatusLine.SetAlert(killer, "Appât ! Tu vas signaler le corps", bait.Id);
         Later.Run(UnityEngine.Mathf.Max(delay, 0.5f), () =>
         {
             StatusLine.SetAlert(killer, "", bait.Id);

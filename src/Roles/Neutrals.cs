@@ -81,14 +81,14 @@ internal sealed class Taskito : NeutralRole
     }
 }
 
-/// <summary>Pyromane : il huile un joueur en restant collé à lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
+/// <summary>Pyromane : il huile un joueur en restant près de lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
 internal sealed class Arsonist : NeutralRole
 {
-    private const float Reach = 1.2f;
     private const float ShownTime = 3f;
 
     private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("arsonist.cooldown-huilage", "Cooldown de l'huilage", 10f, 0f, 60f, 0.5f);
+    private readonly Setting _distance = Setting.Count("arsonist.distance", "Distance pour huiler un joueur (1 courte, 3 longue)", 1f, 1f, 3f);
 
     private readonly HashSet<byte> _oiled = new();
     private byte? _target;
@@ -101,12 +101,13 @@ internal sealed class Arsonist : NeutralRole
     {
         Options.Add(_duration);
         Options.Add(_cooldown);
+        Options.Add(_distance);
     }
 
     public override string Id => "arsonist";
     public override string Name => "Pyromane";
-    public override string Blurb => "Reste collé aux joueurs pour les huiler tous";
-    public override string Description => "Il doit huiler tous les joueurs vivants en restant collé à eux quelques secondes. Quand le dernier est huilé, il gagne seul.";
+    public override string Blurb => "Reste près des joueurs pour les huiler tous";
+    public override string Description => "Il doit huiler tous les joueurs vivants en restant près d'eux quelques secondes. Quand le dernier est huilé, il gagne seul.";
 
     public override void OnGameStart()
     {
@@ -155,7 +156,8 @@ internal sealed class Arsonist : NeutralRole
     private void Oil(PlayerControl player, List<PlayerControl> others)
     {
         var position = player.GetTruePosition();
-        bool IsClose(PlayerControl other) => !other.inVent && Vector2.Distance(position, other.GetTruePosition()) <= Reach
+        var reach = KillPower.DistanceOf(_distance);
+        bool IsClose(PlayerControl other) => !other.inVent && Vector2.Distance(position, other.GetTruePosition()) <= reach
             && !PhysicsHelpers.AnythingBetween(position, other.GetTruePosition(), Constants.ShipAndObjectsMask, false);
 
         var target = _target is { } id ? VotePower.FindAlive(id) : null;

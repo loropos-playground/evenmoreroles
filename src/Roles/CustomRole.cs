@@ -82,8 +82,8 @@ internal abstract class CustomRole : ILobbyRole
     /// <summary>Vision d'Imposteur envoyée à lui seul, ou null pour garder celle de la partie.</summary>
     public virtual float? ImpostorVision => null;
 
-    /// <summary>Cooldown du menu du Métamorphe, pour un rôle qui l'utilise.</summary>
-    public virtual float? ShapeshiftCooldown => null;
+    /// <summary>Cooldown du bouton de pouvoir du jeu, Métamorphe ou Fantôme, pour un rôle qui l'utilise.</summary>
+    public virtual float? AbilityCooldown => null;
 
     /// <summary>Rôle du jeu donné à un Imposteur du mod : c'est ce que voient les joueurs sans mod.</summary>
     public virtual RoleTypes BaseType => RoleTypes.Impostor;
@@ -92,7 +92,7 @@ internal abstract class CustomRole : ILobbyRole
     public virtual bool HasTasks => true;
 
     /// <summary>Vrai si son cooldown et sa vision lui sont envoyés dès la fin de l'écran de début.</summary>
-    public virtual bool SendsOptionsAtStart => KillCooldown != null || ShapeshiftCooldown != null;
+    public virtual bool SendsOptionsAtStart => KillCooldown != null || AbilityCooldown != null;
 
     /// <summary>Faux quand il ne peut pas utiliser les vents : l'hôte l'en fait sortir.</summary>
     public virtual bool CanVent => true;

@@ -11,8 +11,6 @@ namespace EvenMoreRoles.Roles;
 /// </summary>
 internal sealed class Sniffeur : CustomRole
 {
-    // Distances de kill du jeu : courte, moyenne et longue.
-    private static readonly float[] Distances = { 1f, 1.8f, 2.5f };
 
     private readonly Setting _distance = Setting.Count("sniffeur.distance", "Distance pour croiser un Imposteur (1 courte, 3 longue)", 3f, 1f, 3f);
     private readonly Setting _tellCount = Setting.Toggle("sniffeur.dire-aussi-combien-imposteurs-croises", "Dire aussi combien d'Imposteurs il a croisés");
@@ -46,7 +44,7 @@ internal sealed class Sniffeur : CustomRole
         if (Time.time < _startsAt) return;
 
         var position = player.GetTruePosition();
-        var distance = Distances[(int)_distance.Value - 1];
+        var distance = KillPower.DistanceOf(_distance);
         foreach (var other in PlayerControl.AllPlayerControls)
         {
             // Un Imposteur caché dans un vent n'est pas croisé.
