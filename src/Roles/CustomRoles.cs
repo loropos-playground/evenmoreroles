@@ -10,7 +10,8 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Liste des rôles du mod, leur tirage chez l'hôte et leur envoi aux joueurs qui ont aussi le mod.
-/// Un rôle tiré prend la place d'un joueur de son camp, qui reçoit alors le rôle de base du jeu.
+/// Les compositions sont préréglées : tous les rôles activés sont dans la partie, tant qu'il y a assez de joueurs de leur camp.
+/// Un rôle prend la place d'un joueur de son camp, qui reçoit alors le rôle de base du jeu.
 /// </summary>
 [HarmonyPatch]
 internal static class CustomRoles
@@ -52,7 +53,7 @@ internal static class CustomRoles
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
-        VanillaRoles.HideFromDraw();
+        VanillaRoles.PrepareDraw();
         foreach (var role in All) role.OnGameStart();
 
         var players = 0;
@@ -60,7 +61,7 @@ internal static class CustomRoles
             if (data != null && !data.Disconnected && !data.IsDead) players++;
         var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
 
-        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled && UnityEngine.Random.value * 100f < r.Chance.Value));
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled));
         var slots = Shuffle(Enumerable.Range(0, impostors));
         for (var i = 0; i < drawn.Count && i < slots.Count; i++) ImpostorSlots[slots[i]] = drawn[i];
         _selecting = true;

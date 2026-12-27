@@ -13,7 +13,7 @@ internal static class VanillaRoles
 {
     private static readonly HashSet<RoleTypes> Kept = new() { RoleTypes.Judge };
 
-    private static readonly List<(RoleTypes Role, int Count, int Chance)> Hidden = new();
+    private static readonly List<(RoleTypes Role, int Count, int Chance)> Changed = new();
 
     public static bool IsKept(RoleTypes role) => Kept.Contains(role);
 
@@ -26,27 +26,28 @@ internal static class VanillaRoles
         return kept;
     }
 
-    /// <summary>Met à zéro les rôles masqués, le temps du tirage.</summary>
-    public static void HideFromDraw()
+    /// <summary>Le temps du tirage, retire les rôles masqués et met à 100 % les rôles gardés que l'hôte a choisis.</summary>
+    public static void PrepareDraw()
     {
         RestoreAfterDraw();
         var options = GameOptionsManager.Instance.CurrentGameOptions.RoleOptions;
         foreach (var role in RoleManager.Instance.AllRoles)
         {
-            if (role == null || IsKept(role.Role)) continue;
+            if (role == null) continue;
             var count = options.GetNumPerGame(role.Role);
             var chance = options.GetChancePerGame(role.Role);
-            if (count == 0 || chance == 0) continue;
-            Hidden.Add((role.Role, count, chance));
-            options.SetRoleRate(role.Role, 0, 0);
+            if (count == 0) continue;
+            Changed.Add((role.Role, count, chance));
+            if (IsKept(role.Role)) options.SetRoleRate(role.Role, count, 100);
+            else options.SetRoleRate(role.Role, 0, 0);
         }
     }
 
     public static void RestoreAfterDraw()
     {
         var options = GameOptionsManager.Instance.CurrentGameOptions.RoleOptions;
-        foreach (var (role, count, chance) in Hidden) options.SetRoleRate(role, count, chance);
-        Hidden.Clear();
+        foreach (var (role, count, chance) in Changed) options.SetRoleRate(role, count, chance);
+        Changed.Clear();
     }
 
     // Les rôles de fantôme, comme l'Ange gardien, sont tirés à la mort du joueur.

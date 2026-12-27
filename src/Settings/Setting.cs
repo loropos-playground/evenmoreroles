@@ -28,9 +28,6 @@ internal sealed class Setting
     public static Setting Count(string key, string title, float defaultValue, float min, float max) =>
         Number(key, title, defaultValue, min, max, 1f, "");
 
-    public static Setting Percent(string key, string title, float defaultValue) =>
-        Number(key, title, defaultValue, 0f, 100f, 10f, " %");
-
     public static Setting Number(string key, string title, float defaultValue, float min, float max, float step, string suffix) =>
         new(key, title, defaultValue) { Min = min, Max = max, Step = step, Suffix = suffix };
 

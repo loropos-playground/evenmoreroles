@@ -28,7 +28,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 
 ## Rôles
 
-Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte tire les rôles et fait tourner les pouvoirs, donc les
+Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte attribue les rôles et fait tourner les pouvoirs, donc les
 joueurs sans mod les ont aussi.
 
 L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
@@ -43,6 +43,7 @@ tirés, sauf le Juge (`VanillaRoles.cs`).
 
 Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`, et y répondre aux votes avec `UsesVote` si son
 pouvoir passe par le vote. `PrivateMessage` écrit dans le chat d'un seul joueur. Le tirage ne gère que les Imposteurs pour l'instant.
+Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.
 
 ## Messages et commandes
 

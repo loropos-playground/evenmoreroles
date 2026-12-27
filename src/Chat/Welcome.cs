@@ -16,7 +16,7 @@ internal static class Welcome
     private const float LoadingTime = 3f;
     private const float TimeBetweenMessages = 1.5f;
 
-    private const string Hello = "Bienvenue ! Ce lobby est moddé : des rôles en plus peuvent être tirés pendant la partie. " +
+    private const string Hello = "Bienvenue ! Ce lobby est moddé : il ajoute des rôles à la partie. " +
         "Tu n'as rien à installer pour jouer.";
 
     private const string Commands = "Écris dans le chat :\n" +

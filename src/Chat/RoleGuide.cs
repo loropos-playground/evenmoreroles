@@ -34,7 +34,7 @@ internal static class RoleGuide
 
         return lines.Count == 0
             ? "Aucun rôle ni add-on n'est activé pour l'instant."
-            : string.Join("\n", lines) + "\nChaque rôle a une chance d'être tiré, il peut donc manquer.";
+            : string.Join("\n", lines) + "\nTous ces rôles seront dans la partie.";
     }
 
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>
@@ -63,18 +63,14 @@ internal static class RoleGuide
         if (!IsActive(role)) return $"{role.Description}\nDésactivé dans ce lobby.";
 
         var text = new StringBuilder(role.Description);
-        foreach (var setting in role.Options.Prepend(role.Chance))
+        foreach (var setting in role.Options)
             text.Append('\n').Append(setting.Title).Append(" : ").Append(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText);
         return text.ToString();
     }
 
-    private static bool IsActive(CustomRole role) => role.Enabled.Enabled && role.Chance.Value > 0f;
+    private static bool IsActive(CustomRole role) => role.Enabled.Enabled;
 
-    private static int KeptCount(RoleBehaviour role)
-    {
-        var options = GameOptionsManager.Instance.CurrentGameOptions.RoleOptions;
-        return options.GetChancePerGame(role.Role) > 0 ? options.GetNumPerGame(role.Role) : 0;
-    }
+    private static int KeptCount(RoleBehaviour role) => GameOptionsManager.Instance.CurrentGameOptions.RoleOptions.GetNumPerGame(role.Role);
 
     private static string KeptNameAndCount(RoleBehaviour role)
     {

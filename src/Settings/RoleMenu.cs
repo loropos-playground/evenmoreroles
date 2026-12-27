@@ -13,7 +13,7 @@ namespace EvenMoreRoles.Settings;
 
 /// <summary>
 /// Menu « Réglages des rôles » de l'hôte : une rangée de quatre catégories, puis les rôles au format du jeu
-/// (nombre et chance). La loupe d'un rôle ouvre ses réglages, et son onglet ramène à la liste.
+/// (nombre et chance, toujours 100 % pour un rôle choisi). La loupe d'un rôle ouvre ses réglages, et son onglet ramène à la liste.
 /// Les rôles pas encore codés sont en sombre : leurs réglages s'enregistrent, mais ils ne peuvent pas être activés.
 /// On laisse le jeu construire son menu, puis on le range : les positions restent donc les siennes.
 /// </summary>
@@ -25,7 +25,6 @@ internal static class RoleMenu
     private const float TabSpacing = 1.38f;
     private const float FirstTabShift = 0.31f;
     private const float RowHeight = 0.43f;
-    private const float DefaultChance = 50f;
     private const float OptionHeight = 0.45f;
     private const float IconPixels = 256f;
 
@@ -99,6 +98,7 @@ internal static class RoleMenu
                 foreach (var row in rows.Where(r => VanillaRoles.IsKept(r.Role.Role) && (r.Role.TeamType == RoleTeamTypes.Impostor) == isImpostor))
                 {
                     Place(row);
+                    LockKeptRow(row);
                     var role = row.Role;
                     AddDetailsButton(row, () => ShowVanillaDetails(__instance, role, page.Tab));
                 }
@@ -202,32 +202,59 @@ internal static class RoleMenu
         void Refresh()
         {
             var enabled = role.Enabled.Enabled;
-            var chance = enabled ? role.Chance.Value : 0f;
             row.countText.SetText(enabled ? "1" : "0");
-            row.chanceText.SetText($"{chance:0}");
             row.CountPlusBtn.SetInteractable(!enabled);
             row.CountMinusBtn.SetInteractable(enabled);
-            row.ChancePlusBtn.SetInteractable(chance < 100f);
-            row.ChanceMinusBtn.SetInteractable(chance > 0f);
+            LockChance(row, enabled);
         }
 
-        // Comme dans le jeu, un rôle à 0 % est retiré de la partie, et il revient dès que sa chance remonte.
-        void Set(bool enabled, float chance)
+        void Set(bool enabled)
         {
-            role.Enabled.Save(enabled && chance > 0f ? 1f : 0f);
-            role.Chance.Save(chance);
+            role.Enabled.Save(enabled ? 1f : 0f);
             GameSettings.Send();
             Refresh();
         }
 
-        float Shown() => role.Enabled.Enabled ? role.Chance.Value : 0f;
-        OnClick(row.CountPlusBtn, () => Set(true, role.Chance.Value > 0f ? role.Chance.Value : DefaultChance));
-        OnClick(row.CountMinusBtn, () => Set(false, role.Chance.Value));
-        OnClick(row.ChancePlusBtn, () => Set(true, Shown() + role.Chance.Step));
-        OnClick(row.ChanceMinusBtn, () => Set(true, Mathf.Max(0f, Shown() - role.Chance.Step)));
+        OnClick(row.CountPlusBtn, () => Set(true));
+        OnClick(row.CountMinusBtn, () => Set(false));
+        OnClick(row.ChancePlusBtn, () => { });
+        OnClick(row.ChanceMinusBtn, () => { });
         AddDetailsButton(row, () => ShowDetails(menu, model.Role, tab, role.Id, role.Name, role.Description, role.Options));
         Refresh();
         return row;
+    }
+
+    // Les compositions sont préréglées : un rôle choisi est toujours dans la partie.
+    private static void LockChance(RoleOptionSetting row, bool chosen)
+    {
+        row.chanceText.SetText(chosen ? "100" : "0");
+        row.ChancePlusBtn.SetInteractable(false);
+        row.ChanceMinusBtn.SetInteractable(false);
+    }
+
+    /// <summary>Ligne d'un rôle du jeu : le jeu gère son nombre, et sa chance suit.</summary>
+    private static void LockKeptRow(RoleOptionSetting row)
+    {
+        void Change(Action change)
+        {
+            row.roleChance = 100; // Enregistré par le jeu avec le nombre, pour que les joueurs sans mod voient aussi 100 %.
+            change();
+            LockChance(row, row.RoleMaxCount > 0);
+        }
+
+        OnClick(row.CountPlusBtn, () => Change(row.IncreaseCount));
+        OnClick(row.CountMinusBtn, () => Change(row.DecreaseCount));
+        OnClick(row.ChancePlusBtn, () => { });
+        OnClick(row.ChanceMinusBtn, () => { });
+        LockChance(row, row.RoleMaxCount > 0);
+    }
+
+    // Le jeu réécrit la ligne quand l'hôte change de préréglage.
+    [HarmonyPostfix, HarmonyPatch(typeof(RoleOptionSetting), nameof(RoleOptionSetting.UpdateValuesAndText))]
+    private static void OnRowUpdated(RoleOptionSetting __instance)
+    {
+        if (Pages.Count > 0 && __instance.Role != null && VanillaRoles.IsKept(__instance.Role.Role) && !__instance.name.StartsWith("EMR_"))
+            LockChance(__instance, __instance.RoleMaxCount > 0);
     }
 
     private static RoleOptionSetting CreatePlannedRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, PlannedRole role, PassiveButton tab)

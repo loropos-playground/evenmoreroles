@@ -199,12 +199,12 @@ internal static class SettingsMenu
             foreach (var role in category.Kept)
             {
                 var count = options.GetNumPerGame(role.Role);
-                items.Add((role.NiceName, count > 0 ? $"{count} × {options.GetChancePerGame(role.Role)} %" : null, false));
+                items.Add((role.NiceName, count > 1 ? $"× {count}" : null, count == 1));
             }
 
             foreach (var role in category.Roles)
             {
-                items.Add((role.Name, role.Enabled.Enabled ? role.Chance.ValueText : null, false));
+                items.Add((role.Name, null, role.Enabled.Enabled));
                 if (role.Enabled.Enabled) items.AddRange(role.Options.Select(ToPaneItem));
             }
 
