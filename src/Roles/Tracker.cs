@@ -49,7 +49,7 @@ internal sealed class Tracker : CustomRole
         if (target.PlayerId == voter.PlayerId || _usedThisMeeting || _tracked.Count >= (int)_perGame.Value) return false;
         if (_tracked.Any(tracked => tracked.Player == target.PlayerId)) return false;
         _usedThisMeeting = true;
-        _tracked.Add((target.PlayerId, ColorName(target), ""));
+        _tracked.Add((target.PlayerId, VotePower.ColorName(target), ""));
         _nextUpdate = 0f;
 
         MeetingNotes.Send(voter, target.PlayerId, Highlight.Bold("suivi"));
@@ -85,12 +85,5 @@ internal sealed class Tracker : CustomRole
             if (room != null && room.roomArea != null && room.RoomId != SystemTypes.Hallway && room.roomArea.OverlapPoint(position))
                 return TranslationController.Instance.GetString(room.RoomId);
         return "hors d'une salle";
-    }
-
-    // « ROUGE » ou « rouge » selon la langue du jeu.
-    private static string ColorName(PlayerControl player)
-    {
-        var name = Palette.GetColorName(player.Data.DefaultOutfit.ColorId);
-        return name.Length == 0 ? ModMessage.PlainName(player) : char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant();
     }
 }

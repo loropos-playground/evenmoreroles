@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -12,9 +13,11 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class StatusLine
 {
-    // Chez l'hôte : ce que lit chaque joueur.
-    private static readonly Dictionary<byte, string> Lines = new();
-    private static readonly HashSet<byte> ScreenOnly = new();
+    private sealed record Line(string Text, bool OnScreen, bool AboveName);
+
+    // Chez l'hôte : ce que lit chaque joueur. L'alerte vient du pouvoir d'un autre, et passe avant la ligne de son propre rôle.
+    private static readonly Dictionary<byte, Line> Alerts = new();
+    private static readonly Dictionary<byte, Line> Lines = new();
     private static bool _paused;
     private static bool _meetingSeen;
 
@@ -22,8 +25,11 @@ internal static class StatusLine
     private static string _mine = "";
     private static TextMeshPro? _label;
 
-    /// <summary>La ligne à écrire au-dessus de son pseudo.</summary>
-    public static string? Of(byte playerId) => !ScreenOnly.Contains(playerId) && Lines.TryGetValue(playerId, out var text) ? text : null;
+    /// <summary>Le texte à écrire au-dessus de son pseudo.</summary>
+    public static string? Of(byte playerId) => Join(playerId, line => line.AboveName) is { Length: > 0 } text ? text : null;
+
+    private static string Join(byte playerId, System.Func<Line, bool> isShown) => string.Join("\n",
+        new[] { Alerts.GetValueOrDefault(playerId), Lines.GetValueOrDefault(playerId) }.Where(line => line != null && isShown(line)).Select(line => line!.Text));
 
     /// <summary>Vrai du début d'une réunion à la fin de l'éjection.</summary>
     public static bool IsPaused
@@ -40,21 +46,29 @@ internal static class StatusLine
     /// <param name="text">Une ligne par information. Vide pour ne plus rien afficher.</param>
     /// <param name="aboveName">Faux si elle resterait trop longtemps au-dessus du pseudo : sans le mod, le joueur ne la lit pas.</param>
     /// <param name="onScreen">Faux si le pouvoir a un autre affichage avec le mod.</param>
-    public static void Set(PlayerControl player, string text, bool onScreen = true, bool aboveName = true)
-    {
-        if (!GameState.AmHost || (Lines.TryGetValue(player.PlayerId, out var current) ? current : "") == text) return;
-        if (text == "") Lines.Remove(player.PlayerId);
-        else Lines[player.PlayerId] = text;
-        if (!aboveName) ScreenOnly.Add(player.PlayerId);
+    public static void Set(PlayerControl player, string text, bool onScreen = true, bool aboveName = true) =>
+        Set(Lines, player, new Line(text, onScreen, aboveName));
 
+    /// <summary>Affiche une alerte au-dessus de la ligne de son rôle, sans la remplacer.</summary>
+    public static void SetAlert(PlayerControl player, string text) => Set(Alerts, player, new Line(text, true, true));
+
+    private static void Set(Dictionary<byte, Line> lines, PlayerControl player, Line line)
+    {
+        var id = player.PlayerId;
+        if (!GameState.AmHost || (lines.GetValueOrDefault(id)?.Text ?? "") == line.Text) return;
+        var (above, screen) = (Of(id), Join(id, shown => shown.OnScreen));
+        if (line.Text == "") lines.Remove(id);
+        else lines[id] = line;
+
+        var newScreen = Join(id, shown => shown.OnScreen);
         if (player.AmOwner)
         {
-            if (onScreen) Show(text);
+            Show(newScreen);
             return;
         }
 
-        if (!ScreenOnly.Contains(player.PlayerId)) Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
-        if (onScreen) ModRpc.SendFromHost(ModRpc.Kind.Status, writer => writer.Write(text), player.OwnerId);
+        if (Of(id) != above) Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
+        if (newScreen != screen) ModRpc.SendFromHost(ModRpc.Kind.Status, writer => writer.Write(newScreen), player.OwnerId);
     }
 
     public static void Show(string text) => _mine = text;
@@ -63,7 +77,7 @@ internal static class StatusLine
     private static void OnGameStart()
     {
         Lines.Clear();
-        ScreenOnly.Clear();
+        Alerts.Clear();
         _paused = _meetingSeen = false;
         _mine = "";
     }
@@ -76,7 +90,11 @@ internal static class StatusLine
         _paused = true;
         _meetingSeen = false;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (player != null && player.Data != null && !player.Data.Disconnected) Set(player, "");
+        {
+            if (player == null || player.Data == null || player.Data.Disconnected) continue;
+            Set(player, "");
+            SetAlert(player, "");
+        }
     }
 
     // Au cas où une réunion commencerait sans passer par l'annonce ci-dessus.

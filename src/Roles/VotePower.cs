@@ -43,6 +43,13 @@ internal static class VotePower
         return false;
     }
 
+    // « ROUGE » ou « rouge » selon la langue du jeu.
+    public static string ColorName(PlayerControl player)
+    {
+        var name = Palette.GetColorName(player.Data.DefaultOutfit.ColorId);
+        return name.Length == 0 ? Chat.ModMessage.PlainName(player) : char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant();
+    }
+
     public static PlayerControl? FindAlive(byte playerId)
     {
         foreach (var player in PlayerControl.AllPlayerControls)

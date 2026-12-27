@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AmongUs.GameOptions;
 using EvenMoreRoles.Settings;
 using UnityEngine;
 
@@ -80,6 +81,12 @@ internal abstract class CustomRole
 
     /// <summary>Vision d'Imposteur envoyée à lui seul, ou null pour garder celle de la partie.</summary>
     public virtual float? ImpostorVision => null;
+
+    /// <summary>Cooldown du menu du Métamorphe, pour un rôle qui l'utilise.</summary>
+    public virtual float? ShapeshiftCooldown => null;
+
+    /// <summary>Rôle du jeu donné à un Imposteur du mod : c'est ce que voient les joueurs sans mod.</summary>
+    public virtual RoleTypes BaseType => RoleTypes.Impostor;
 
     /// <summary>Faux s'il commence la partie sans aucune tâche.</summary>
     public virtual bool HasTasks => true;

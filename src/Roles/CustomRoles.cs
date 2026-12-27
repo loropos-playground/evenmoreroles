@@ -17,7 +17,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent() };
+    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent() };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
@@ -85,7 +85,7 @@ internal static class CustomRoles
         if (!RoleManager.IsImpostorRole(roleType)) return;
         if (!ImpostorSlots.Remove(_impostorsSeen++, out var role)) return;
         Assigned[__instance.PlayerId] = role;
-        roleType = RoleTypes.Impostor;
+        roleType = role.BaseType;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]

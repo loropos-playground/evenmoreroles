@@ -101,7 +101,7 @@ internal sealed class Sheriff : CustomRole
     {
         _roundStarted = true;
         var delay = _round == 0 ? IntroMargin : 0f;
-        if (_round == 0) Later.Run(delay, () => { if (KillPower.IsAlive(player)) Disguise(player); });
+        Later.Run(delay, () => { if (KillPower.IsAlive(player)) Disguise(player); });
         if (NextRoundGivesBullet)
         {
             _given++;
@@ -160,6 +160,7 @@ internal sealed class Sheriff : CustomRole
 
     private void Disguise(PlayerControl sheriff)
     {
+        if (_disguised) return;
         _disguised = true;
         foreach (var other in PlayerControl.AllPlayerControls)
             if (IsRealImpostor(other) && !other.Data.IsDead) SendRole(sheriff, other, RoleTypes.Crewmate);
@@ -176,15 +177,25 @@ internal sealed class Sheriff : CustomRole
         }
     }
 
-    // L'écran de fin de son jeu cherche les gagnants avec les rôles qu'il connaît.
+    // L'écran d'éjection et l'écran de fin de son jeu utilisent les rôles qu'il connaît : ils mentiraient avec les faux.
     private void TellTruth(PlayerControl sheriff)
     {
-        if (sheriff.Data.IsDead) _armed = false;
+        if (sheriff.Data.IsDead)
+        {
+            _armed = false;
+            SendRole(sheriff, sheriff, RoleTypes.CrewmateGhost);
+        }
         else Disarm(sheriff);
         if (!_disguised) return;
         _disguised = false;
-        foreach (var other in PlayerControl.AllPlayerControls)
-            if (IsRealImpostor(other)) SendRole(sheriff, other, other.Data.IsDead ? RoleTypes.ImpostorGhost : RoleTypes.Impostor);
+        _hiddenGhosts.Clear();
+        // Après son propre rôle : tant qu'il se croit Imposteur, il verrait les autres en rouge.
+        Later.Run(0.2f, () =>
+        {
+            if (_disguised || sheriff == null || sheriff.Data == null || sheriff.Data.Disconnected) return;
+            foreach (var other in PlayerControl.AllPlayerControls)
+                if (IsRealImpostor(other)) SendRole(sheriff, other, other.Data.IsDead ? RoleTypes.ImpostorGhost : RoleTypes.Impostor);
+        });
     }
 
     public override void OnOwnerDied()
@@ -209,6 +220,13 @@ internal sealed class Sheriff : CustomRole
         foreach (var player in PlayerControl.AllPlayerControls)
             if (player != null && player.Data != null && !player.Data.Disconnected && CustomRoles.Of(player.PlayerId) is Sheriff) return player;
         return null;
+    }
+
+    // Le déguisement revient au début de la manche suivante.
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.RpcVotingComplete))]
+    private static void BeforeEjection()
+    {
+        if (GameState.AmHost && Find() is { AmOwner: false } sheriff && CustomRoles.Of(sheriff.PlayerId) is Sheriff { _disguised: true } role) role.TellTruth(sheriff);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]

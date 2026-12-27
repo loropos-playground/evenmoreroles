@@ -84,7 +84,7 @@ internal static class KillPower
     {
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (IsAlive(player) && CustomRoles.Of(player.PlayerId)?.KillCooldown != null) SendOptions(player);
+            if (IsAlive(player) && CustomRoles.Of(player.PlayerId) is { } role && (role.KillCooldown ?? role.ShapeshiftCooldown) != null) SendOptions(player);
     }
 
     /// <summary>
@@ -133,12 +133,15 @@ internal static class KillPower
         var shared = options.GetFloat(FloatOptionNames.KillCooldown);
         var sharedVision = options.GetFloat(FloatOptionNames.ImpostorLightMod);
         options.SetFloat(FloatOptionNames.KillCooldown, cooldown ?? role.KillCooldown ?? shared);
+        var sharedShapeshift = options.GetFloat(FloatOptionNames.ShapeshifterCooldown);
+        options.SetFloat(FloatOptionNames.ShapeshifterCooldown, role.ShapeshiftCooldown ?? sharedShapeshift);
         options.SetFloat(FloatOptionNames.ImpostorLightMod, role.ImpostorVision ?? sharedVision);
         try { logic.Serialize(writer); }
         finally
         {
             options.SetFloat(FloatOptionNames.KillCooldown, shared);
             options.SetFloat(FloatOptionNames.ImpostorLightMod, sharedVision);
+            options.SetFloat(FloatOptionNames.ShapeshifterCooldown, sharedShapeshift);
         }
 
         writer.EndMessage();
