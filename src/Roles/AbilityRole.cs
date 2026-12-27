@@ -101,7 +101,10 @@ internal abstract class MenuRole : AbilityRole
 [HarmonyPatch]
 internal abstract class VanishRole : AbilityRole
 {
+    private const float FirstKillCooldown = 10f; // Le jeu raccourcit celui du début de partie.
+
     private float _killReadyAt;
+    private bool _isFirstRound;
 
     public override RoleTypes BaseType => RoleTypes.Phantom;
 
@@ -112,18 +115,22 @@ internal abstract class VanishRole : AbilityRole
     {
         base.OnGameStart();
         _killReadyAt = 0f;
+        _isFirstRound = true;
     }
 
     public override void BeforeMeeting()
     {
         base.BeforeMeeting();
         _killReadyAt = 0f;
+        _isFirstRound = false;
     }
 
     public override void OnUpdate(PlayerControl player)
     {
         base.OnUpdate(player);
-        if (_killReadyAt == 0f) _killReadyAt = Time.time + GameManager.Instance.LogicOptions.GetKillCooldown();
+        if (_killReadyAt != 0f) return;
+        var cooldown = GameManager.Instance.LogicOptions.GetKillCooldown();
+        _killReadyAt = Time.time + (_isFirstRound ? Mathf.Min(cooldown, FirstKillCooldown) : cooldown);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
@@ -184,7 +191,7 @@ internal abstract class VanishRole : AbilityRole
         writer.Recycle();
 
         // Son Kill cooldown peut repartir de zéro avec son rôle : on lui rend ce qu'il en restait.
-        var left = _killReadyAt - Time.time;
-        if (left > 1f && KillPower.IsAlive(player)) Later.Run(0.2f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, left); });
+        var left = Mathf.Max(_killReadyAt - Time.time, 0.5f);
+        Later.Run(0.2f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, left); });
     }
 }
