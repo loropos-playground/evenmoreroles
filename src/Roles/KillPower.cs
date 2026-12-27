@@ -187,6 +187,17 @@ internal static class KillPower
 
     // ---------------------------------------------------------------- vents
 
+    /// <summary>Fait sortir un joueur du vent où il se cache. Seul son propre jeu connaît ce vent : c'est le plus proche.</summary>
+    public static void ExpelFromVent(PlayerControl player)
+    {
+        Vent? closest = null;
+        foreach (var vent in ShipStatus.Instance.AllVents)
+            if (closest == null || Distance(vent) < Distance(closest)) closest = vent;
+        if (closest != null) player.MyPhysics.RpcBootFromVent(closest.Id);
+
+        float Distance(Vent vent) => Vector2.Distance(vent.transform.position, player.transform.position);
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoEnterVent))]
     private static void OnEnterVent(PlayerPhysics __instance, int id)
     {

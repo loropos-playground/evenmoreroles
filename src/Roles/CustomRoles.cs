@@ -17,7 +17,11 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent() };
+    public static readonly CustomRole[] All =
+    {
+        new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent(),
+        new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary()
+    };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 

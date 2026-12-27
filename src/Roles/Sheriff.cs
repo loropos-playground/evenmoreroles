@@ -38,6 +38,7 @@ internal sealed class Sheriff : CustomRole
     private readonly HashSet<byte> _hiddenGhosts = new();
 
     private static bool _ending;
+    private static bool _exileSeen;
 
     public Sheriff()
     {
@@ -120,6 +121,12 @@ internal sealed class Sheriff : CustomRole
     {
         if (!GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null) return;
         var exile = ExileController.Instance;
+        if (exile != null != _exileSeen)
+        {
+            _exileSeen = !_exileSeen;
+            Plugin.Logger.LogInfo($"{Time.time:0.0} s : {(_exileSeen ? "début" : "fin")} de l'éjection chez l'hôte");
+        }
+
         if (exile == null || Find() is not { } sheriff || CustomRoles.Of(sheriff.PlayerId) is not Sheriff { _roundStarted: false } role) return;
         var isExiled = exile.initData?.networkedPlayer != null && exile.initData.networkedPlayer.PlayerId == sheriff.PlayerId;
         if (!isExiled && KillPower.IsAlive(sheriff)) role.StartRound(sheriff);

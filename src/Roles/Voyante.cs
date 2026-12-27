@@ -78,7 +78,7 @@ internal sealed class Voyante : CustomRole
 
     private string? WhyNoVision(PlayerControl player)
     {
-        if (AreCommsSabotaged()) return "Pas de vision : les Communications sont sabotées.";
+        if (Sabotages.AreCommsActive()) return "Pas de vision : les Communications sont sabotées.";
         var missing = (_used + 1) * (int)_tasks.Value - TaskCount.Of(player.Data).Done;
         return missing <= 0 ? null : $"Tâches à finir avant ta prochaine vision : {Highlight.Bold($"{missing}")}.";
     }
@@ -97,15 +97,5 @@ internal sealed class Voyante : CustomRole
                 : (BaseRole.Crewmate.Name, Team.Crewmate));
         chosen.AddRange(others.Where(role => !chosen.Contains(role)).Take(count - chosen.Count));
         return chosen.OrderBy(_ => Random.value).Select(role => Highlight.Paint(role.Name, role.Team)).ToList();
-    }
-
-    private static bool AreCommsSabotaged()
-    {
-        var ship = ShipStatus.Instance;
-        if (ship == null || !ship.Systems.TryGetValue(SystemTypes.Comms, out var comms) || comms == null) return false;
-        var usual = comms.TryCast<HudOverrideSystemType>();
-        if (usual != null) return usual.IsActive;
-        var twoPanels = comms.TryCast<HqHudSystemType>(); // Mira HQ et The Fungle.
-        return twoPanels != null && twoPanels.IsActive;
     }
 }
