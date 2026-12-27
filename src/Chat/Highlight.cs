@@ -27,13 +27,6 @@ internal static class Highlight
     public static string RoleOf(NetworkedPlayerInfo data) =>
         Paint(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
 
-    public static string CampOf(NetworkedPlayerInfo data) => CustomRoles.TeamOf(data) switch
-    {
-        Team.Impostor => Paint("Imposteur", Team.Impostor),
-        Team.Neutral => Paint("Neutre", Team.Neutral),
-        _ => Paint("Coéquipier", Team.Crewmate)
-    };
-
     private static string ColorName(Team? team) => team switch
     {
         Team.Impostor => "red",

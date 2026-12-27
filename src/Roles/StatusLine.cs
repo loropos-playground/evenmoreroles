@@ -73,6 +73,13 @@ internal static class StatusLine
             if (player != null && player.Data != null && !player.Data.Disconnected) Set(player, "");
     }
 
+    // Au cas où une réunion commencerait sans passer par l'annonce ci-dessus.
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
+    private static void OnMeetingStart()
+    {
+        if (!_paused) BeforeMeeting();
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Draw(HudManager __instance)
     {

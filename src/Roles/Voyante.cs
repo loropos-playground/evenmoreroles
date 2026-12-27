@@ -9,7 +9,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Voyante : en réunion, son vote est annulé et lui montre deux rôles, le vrai et un autre. Elle revote ensuite.
-/// Ses visions se débloquent avec ses tâches. Bavarde, elle n'apprend que le camp, et toute la table reçoit trois rôles.
+/// Ses visions se débloquent avec ses tâches. Bavarde, toute la table reçoit trois rôles possibles, et elle n'apprend rien de plus que les autres.
 /// </summary>
 internal sealed class Voyante : CustomRole
 {
@@ -66,15 +66,12 @@ internal sealed class Voyante : CustomRole
         var title = Highlight.Paint(Name, Team);
         if (_isTalkative)
         {
-            var camp = Highlight.CampOf(target.Data);
-            Reveals.SendNote(voter, target.PlayerId, camp);
-            ModMessage.SendPrivate(voter, title, $"{name} est du camp {camp}. {after}");
+            ModMessage.SendPrivate(voter, title, $"Tu es bavarde : toute la table reçoit ta vision. {after}");
             ModMessage.SendPublic(title, $"{name} a l'un de ces rôles : {string.Join(", ", PossibleRoles(voter, target, 3))}.");
             return true;
         }
 
         var roles = string.Join(" ou ", PossibleRoles(voter, target, 2));
-        Reveals.SendNote(voter, target.PlayerId, roles);
         ModMessage.SendPrivate(voter, title, $"{name} est {roles}. {after}");
         return true;
     }
