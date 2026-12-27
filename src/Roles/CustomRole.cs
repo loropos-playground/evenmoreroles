@@ -69,6 +69,24 @@ internal abstract class CustomRole
     /// <summary>Appelé chez l'hôte plusieurs fois par seconde entre les réunions, si le joueur est vivant.</summary>
     public virtual void OnUpdate(PlayerControl player) { }
 
+    /// <summary>Appelé chez l'hôte juste avant l'annonce d'une réunion, même si le joueur est mort.</summary>
+    public virtual void BeforeMeeting() { }
+
+    /// <summary>Appelé chez l'hôte plusieurs fois par seconde entre les réunions, si le joueur est mort ou parti.</summary>
+    public virtual void OnOwnerDied() { }
+
+    /// <summary>Cooldown de son Kill Button, ou null pour garder celui de la partie.</summary>
+    public virtual float? KillCooldown => null;
+
+    /// <summary>Faux quand il ne peut pas utiliser les vents : l'hôte l'en fait sortir.</summary>
+    public virtual bool CanVent => true;
+
+    /// <summary>Vrai si son Kill Button sert au pouvoir au lieu de tuer.</summary>
+    public virtual bool ReplacesKill => false;
+
+    /// <summary>Appelé chez l'hôte à la place d'un kill, si la cible peut être visée. Le pouvoir doit toujours répondre au joueur.</summary>
+    public virtual void OnKillClick(PlayerControl killer, PlayerControl target) { }
+
     /// <summary>Nombre de voix de son vote.</summary>
     public virtual int VoteWeight(PlayerControl voter) => 1;
 

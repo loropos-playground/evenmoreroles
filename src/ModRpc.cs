@@ -20,7 +20,9 @@ internal static class ModRpc
         Roles,
         Note,
         MapPoint,
-        Status
+        Status,
+        KillLabel,
+        Follow
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -59,6 +61,12 @@ internal static class ModRpc
                     break;
                 case Kind.Status:
                     Roles.StatusLine.Show(reader.ReadString());
+                    break;
+                case Kind.KillLabel:
+                    Roles.KillPower.ShowLabel(reader.ReadString());
+                    break;
+                case Kind.Follow:
+                    Roles.Penguin.Follow(reader.ReadByte());
                     break;
                 case Kind.MapPoint:
                     Roles.MapPoints.Set(reader.ReadByte(), new UnityEngine.Vector2(reader.ReadSingle(), reader.ReadSingle()));

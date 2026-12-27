@@ -17,7 +17,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Sniffeur(), new Mayor(), new DoubleAgent() };
+    public static readonly CustomRole[] All = { new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Sniffeur(), new Mayor(), new DoubleAgent() };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
@@ -27,6 +27,7 @@ internal static class CustomRoles
     private static bool _selecting;
     private static int _impostorsSeen;
     private static float _nextUpdate;
+    private static bool _introEnded;
 
     public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
 
@@ -45,6 +46,7 @@ internal static class CustomRoles
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void ForgetLastGame()
     {
+        _introEnded = false;
         // Selon le chargement, le tirage peut déjà être en cours chez l'hôte : il fait son propre nettoyage.
         if (!GameState.AmHost) Assigned.Clear();
     }
@@ -150,10 +152,21 @@ internal static class CustomRoles
 
     // ---------------------------------------------------------------- pendant la partie
 
+    // Avant la fin de l'écran de début, les autres joueurs chargent encore la carte et perdraient ce que l'hôte leur envoie.
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
+    private static void OnIntroEnded() => _introEnded = true;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcStartMeeting))]
+    private static void BeforeMeeting()
+    {
+        if (!GameState.AmHost || !GameState.InGame) return;
+        foreach (var role in Assigned.Values) role.BeforeMeeting();
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update()
     {
-        if (!GameState.AmHost || !GameState.InGame || Assigned.Count == 0 || Time.time < _nextUpdate && _nextUpdate - Time.time < 1f) return;
+        if (!GameState.AmHost || !GameState.InGame || !_introEnded || Assigned.Count == 0 || Time.time < _nextUpdate && _nextUpdate - Time.time < 1f) return;
         _nextUpdate = Time.time + 0.25f;
         if (StatusLine.IsPaused) return;
 
@@ -163,6 +176,9 @@ internal static class CustomRoles
             if (player.Data.IsDead) StatusLine.Set(player, ""); // Un mort perd son pouvoir.
             else role.OnUpdate(player);
         }
+
+        foreach (var (id, role) in Assigned)
+            if (VotePower.FindAlive(id) == null) role.OnOwnerDied();
     }
 
     // ---------------------------------------------------------------- réunions

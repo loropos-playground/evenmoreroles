@@ -169,8 +169,8 @@ internal static class GameTracker
         if ((resultFlags & MurderResultFlags.Succeeded) == 0) return;
         RefreshRoles(); // Avant que le jeu ne remplace le rôle de la victime par « fantôme ».
         if (!_game.Players.TryGetValue(target.PlayerId, out var victim)) return;
-        victim.KilledBy = __instance.PlayerId;
-        _game.Kills.Add((__instance.PlayerId, target.PlayerId, victim.Team));
+        victim.KilledBy = Roles.KillPower.KillerId(__instance);
+        _game.Kills.Add((Roles.KillPower.KillerId(__instance), target.PlayerId, victim.Team));
     });
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
