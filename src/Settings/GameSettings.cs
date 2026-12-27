@@ -15,11 +15,12 @@ internal static class GameSettings
     public static readonly Setting ShieldDuration = Setting.Seconds("DureeBouclier", "Durée du bouclier", 30f, 1f, 300f, 1f);
     public static readonly Setting MixCommonTasks = Setting.Toggle("CommunesNonCommunes", "Communes en non communes");
     public static readonly Setting ShuffleWires = Setting.Toggle("FilsAleatoires", "Fils en ordre aléatoire");
+    public static readonly Setting SharedScan = Setting.Toggle("ScannerAPlusieurs", "Scanner à plusieurs");
     public static readonly Setting TestMode = Setting.Toggle("ModeTest", "Mode test (seul)");
 
     public static readonly Setting[] All =
     {
-        LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, TestMode
+        LiveVotes, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
     };
 
     public static void Bind(ConfigFile config)
