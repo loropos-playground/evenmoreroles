@@ -17,6 +17,12 @@ internal sealed class Journalist : CustomRole
 
     private const float StillTime = 1f; // Un joueur qui passe devant une tâche n'est pas dessus.
 
+    // Réparer un sabotage n'est pas une quête.
+    private static readonly HashSet<TaskTypes> Sabotages = new()
+    {
+        TaskTypes.FixLights, TaskTypes.FixComms, TaskTypes.RestoreOxy, TaskTypes.ResetReactor, TaskTypes.ResetSeismic, TaskTypes.StopCharles, TaskTypes.MushroomMixupSabotage
+    };
+
     private readonly Setting _perRound = Setting.Count("journalist.duos-notes-manche-maximum", "Duos notés par manche, au maximum", 3f, 1f, 3f);
     private readonly Setting _distance = Setting.Count("journalist.distance", "Distance pour croiser un duo (1 courte, 3 longue)", 3f, 1f, 3f);
     private readonly Setting _revealed = Setting.Count("journalist.duos-reveles-reunion", "Duos révélés par réunion", 1f, 1f, 3f);
@@ -59,7 +65,7 @@ internal sealed class Journalist : CustomRole
 
         foreach (var console in ShipStatus.Instance.AllConsoles)
         {
-            if (console == null || console.TaskTypes == null || console.TaskTypes.Length == 0) continue;
+            if (console == null || console.TaskTypes == null || console.TaskTypes.Length == 0 || console.TaskTypes.All(Sabotages.Contains)) continue;
             Vector2 place = console.transform.position;
             var duo = seen.Where(other => Vector2.Distance(other.GetTruePosition(), place) <= console.UsableDistance).OrderBy(other => other.PlayerId).ToList();
             for (var i = 0; i < duo.Count; i++)
