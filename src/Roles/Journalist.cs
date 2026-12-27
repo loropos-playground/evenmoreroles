@@ -66,10 +66,36 @@ internal sealed class Journalist : CustomRole
                 for (var j = i + 1; j < duo.Count; j++)
                     if (_notes.Count < (int)_perRound.Value && _known.Add((duo[i].PlayerId, duo[j].PlayerId)))
                     {
-                        _notes.Add($"{Highlight.Bold(ModMessage.PlainName(duo[i]))} et {Highlight.Bold(ModMessage.PlainName(duo[j]))}");
+                        _notes.Add($"{Highlight.Bold(ModMessage.PlainName(duo[i]))} et {Highlight.Bold(ModMessage.PlainName(duo[j]))} à la quête « {TaskName(console, duo[i], duo[j])} »");
                         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} note {duo[i].PlayerId} et {duo[j].PlayerId}");
                     }
         }
+    }
+
+    // Une même console peut servir à plusieurs quêtes : celle que l'un des deux a dans sa liste d'abord.
+    private static string TaskName(Console console, params PlayerControl[] players)
+    {
+        var name = console.TaskTypes[0];
+        foreach (var type in console.TaskTypes)
+            if (players.Any(player => HasTask(player, type)))
+            {
+                name = type;
+                break;
+            }
+
+        return TranslationController.Instance.GetString(name);
+    }
+
+    private static bool HasTask(PlayerControl player, TaskTypes type)
+    {
+        if (player.Data.Tasks == null) return false;
+        foreach (var info in player.Data.Tasks)
+        {
+            var task = ShipStatus.Instance.GetTaskById(info.TypeId);
+            if (task != null && task.TaskType == type) return true;
+        }
+
+        return false;
     }
 
     private bool IsStill(PlayerControl player)
@@ -101,10 +127,10 @@ internal sealed class Journalist : CustomRole
         Later.Run(RoleBriefing.Duration, () =>
         {
             if (player != null && player.Data != null && !player.Data.Disconnected)
-                ModMessage.SendPrivate(player, title, notes.Count == 0 ? "Tu n'as noté aucun duo pendant cette manche." : $"Duos notés pendant cette manche : {string.Join(", ", notes)}.");
+                ModMessage.SendPrivate(player, title, notes.Count == 0 ? "Tu n'as croisé aucun duo pendant ce round." : $"Dans ton carnet pendant ce round : {string.Join(", ", notes)}.");
         });
         if (notes.Count == 0) return;
         Later.Run(RoleBriefing.Duration + 1f, () => ModMessage.SendPublic(title,
-            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"{duo} étaient ensemble devant une tâche pendant cette manche."))));
+            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"J'ai croisé {duo} pendant ce round."))));
     }
 }

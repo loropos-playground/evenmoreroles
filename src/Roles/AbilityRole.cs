@@ -191,7 +191,7 @@ internal abstract class VanishRole : AbilityRole
         writer.Recycle();
 
         // Son Kill cooldown peut repartir de zéro avec son rôle : on lui rend ce qu'il en restait.
-        var left = Mathf.Max(_killReadyAt - Time.time, 0.5f);
+        var left = Mathf.Max(_killReadyAt - Time.time, 1f); // Le temps que ses vrais réglages lui reviennent.
         Later.Run(0.2f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, left); });
     }
 }
