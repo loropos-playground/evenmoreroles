@@ -9,7 +9,7 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Une fois mort, affiche le rôle de chaque joueur (et ses tâches s'il est crewmate),
 /// au-dessus des têtes, et à côté du pseudo en réunion. Visible seulement par les joueurs qui ont le mod.
-/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, et son propre rôle du mod.
+/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, son propre rôle du mod et celui de ses alliés Imposteurs.
 /// </summary>
 [HarmonyPatch]
 internal static class DeadRoleInfo
@@ -42,9 +42,9 @@ internal static class DeadRoleInfo
             var name = player.cosmetics?.nameText;
             if (name == null) continue;
 
-            // L'hôte envoie à chaque joueur son rôle à côté de son pseudo. Avec le mod, notre étiquette le remplace.
-            if (IsOwnRole(player.PlayerId)) SetText(name, RoleDisplay.WithoutRole(name.text));
-            UpdateLabel(player, name, inGame && (dead || IsOwnRole(player.PlayerId)), dead);
+            // L'hôte envoie des rôles à côté des pseudos (RoleDisplay). Avec le mod, notre étiquette les remplace.
+            SetText(name, RoleDisplay.WithoutRole(name.text));
+            UpdateLabel(player, name, inGame && (dead || IsKnown(player.Data)), dead);
         }
     }
 
@@ -60,7 +60,7 @@ internal static class DeadRoleInfo
             if (data == null) continue;
 
             var name = RoleDisplay.WithoutRole(area.NameText.text);
-            var visible = dead || Reveals.Contains(id) || IsOwnRole(id);
+            var visible = dead || Reveals.Contains(id) || IsKnown(data);
             if (visible && RolesWhenAlive.TryGetValue(id, out var role))
             {
                 name = RoleDisplay.WithRole(name, Describe(role, data, dead), role.Team);
@@ -71,8 +71,13 @@ internal static class DeadRoleInfo
         }
     }
 
-    private static bool IsOwnRole(byte id) =>
-        PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == id && CustomRoles.Of(id) != null;
+    /// <summary>Son propre rôle du mod, et celui des autres Imposteurs si on en est un.</summary>
+    private static bool IsKnown(NetworkedPlayerInfo data)
+    {
+        var me = PlayerControl.LocalPlayer;
+        if (me == null || me.Data == null) return false;
+        return me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null : RoleDisplay.AreAllies(data, me.Data);
+    }
 
     private static void RememberRole(NetworkedPlayerInfo data)
     {

@@ -6,7 +6,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Conseillère : en réunion, son vote est annulé et révèle à tous les Imposteurs le rôle exact du joueur visé.
-/// Elle revote ensuite. Sans révélation restante, ou sur un joueur déjà révélé, son vote compte tout de suite.
+/// Elle revote ensuite. Sans révélation restante, sur un allié ou sur un joueur déjà révélé, son vote compte tout de suite.
 /// </summary>
 internal sealed class Consigliere : CustomRole
 {
@@ -41,6 +41,7 @@ internal sealed class Consigliere : CustomRole
 
     public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
+        if (target.Data.Role.IsImpostor) return false; // Les Imposteurs connaissent déjà le rôle de leurs alliés.
         if (_revealed.Count >= (int)_perGame.Value || _usedThisMeeting >= (int)_perMeeting.Value) return false;
         if (!_revealed.Add(target.PlayerId)) return false;
         _usedThisMeeting++;

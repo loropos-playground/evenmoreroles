@@ -3,8 +3,8 @@ using HarmonyLib;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Annonce son rôle à chaque joueur : écran de début avec le mod, et le rôle à côté de son propre pseudo
-/// que l'hôte n'envoie qu'à lui, donc visible aussi sans le mod.
+/// Annonce son rôle à chaque joueur, et aux Imposteurs celui de leurs alliés : écran de début avec le mod,
+/// et le rôle à côté du pseudo, que l'hôte n'envoie qu'à eux, donc visible aussi sans le mod.
 /// </summary>
 [HarmonyPatch]
 internal static class RoleDisplay
@@ -26,9 +26,14 @@ internal static class RoleDisplay
     public static string NameSeenBy(PlayerControl player, PlayerControl viewer)
     {
         var name = player.Data.PlayerName;
-        var role = player.PlayerId == viewer.PlayerId ? CustomRoles.Of(player.PlayerId) : null;
-        return role == null ? name : WithRole(name, role.Name, role.Team);
+        var role = CustomRoles.Of(player.PlayerId);
+        if (player.PlayerId == viewer.PlayerId) return role == null ? name : WithRole(name, role.Name, role.Team);
+        return AreAllies(player.Data, viewer.Data) ? WithRole(name, role?.Name ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
+
+    /// <summary>Vrai pour deux Imposteurs différents : ils connaissent leurs rôles.</summary>
+    public static bool AreAllies(NetworkedPlayerInfo a, NetworkedPlayerInfo b) =>
+        GameState.InGame && a.PlayerId != b.PlayerId && a.Role != null && b.Role != null && a.Role.IsImpostor && b.Role.IsImpostor;
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void UpdateIntro()
@@ -56,14 +61,17 @@ internal static class RoleDisplay
         if (GameState.AmHost && GameState.InGame) Show(__instance);
     }
 
-    // L'hôte garde son vrai pseudo, qui sert à tout le lobby : son rôle est affiché par DeadRoleInfo.
-    private static void Show(PlayerControl player)
+    /// <summary>Envoie le pseudo d'un joueur à ceux qui doivent lire son rôle. L'hôte n'en a pas besoin : DeadRoleInfo le lui affiche.</summary>
+    private static void Show(PlayerControl player) => Later.Run(0.5f, () =>
     {
-        if (player == null || player.AmOwner || CustomRoles.Of(player.PlayerId) == null) return;
-        Later.Run(0.5f, () =>
+        if (!IsHere(player)) return;
+        foreach (var viewer in PlayerControl.AllPlayerControls)
         {
-            if (player != null && player.Data != null && !player.Data.Disconnected)
-                Chat.ModMessage.SendName(player, player, NameSeenBy(player, player));
-        });
-    }
+            if (!IsHere(viewer) || viewer.AmOwner) continue;
+            var name = NameSeenBy(player, viewer);
+            if (name != player.Data.PlayerName) Chat.ModMessage.SendName(viewer, player, name);
+        }
+    });
+
+    private static bool IsHere(PlayerControl? player) => player != null && player.Data != null && !player.Data.Disconnected;
 }
