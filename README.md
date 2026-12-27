@@ -76,7 +76,8 @@ toucher aux parties déjà enregistrées.
 
 `src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
 `BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
-calcule les points. Le camp et l'identifiant d'un rôle du mod viennent de sa classe (`src/Roles/`).
+calcule les points, si l'hôte est autorisé : sa clé est dans `%AppData%\EvenMoreRoles-cle-hote.txt`, jamais dans le dossier du jeu ni
+dans le dépôt. Elle se crée avec `add_host` (`supabase/schema.sql`). Sans clé, le mod marche normalement et rien n'est envoyé. Le camp et l'identifiant d'un rôle du mod viennent de sa classe (`src/Roles/`).
 
 Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
 changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script

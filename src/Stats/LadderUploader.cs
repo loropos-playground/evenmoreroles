@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,6 +11,7 @@ namespace EvenMoreRoles.Stats;
 
 /// <summary>
 /// Écrit chaque partie sur le PC de l'hôte, puis envoie celles qui sont classées.
+/// Sans clé d'hôte autorisé, aucune partie n'est classée ni envoyée.
 /// Dossiers : « non-classees », « a-envoyer », « envoyees » et « refusees ».
 /// </summary>
 internal static class LadderUploader
@@ -19,12 +21,13 @@ internal static class LadderUploader
 
     public static void Save(GameRecord game, string reason)
     {
-        var ranked = game.Players.Count >= LadderConfig.MinPlayers && !game.TestMode;
+        var isAuthorized = LadderConfig.HostKey != "";
+        var ranked = isAuthorized && game.Players.Count >= LadderConfig.MinPlayers && !game.TestMode;
         var now = DateTime.UtcNow;
         var folder = Folder(ranked ? "a-envoyer" : "non-classees");
         var file = Path.Combine(folder, $"{now:yyyyMMdd-HHmmss}_{game.Id}.json");
         File.WriteAllText(file, game.ToJson(now, reason));
-        Plugin.Logger.LogInfo($"Classement : partie {(ranked ? "classée" : "non classée")} ({game.Players.Count} joueurs) enregistrée dans {file}");
+        Plugin.Logger.LogInfo($"Classement : partie {(ranked ? "classée" : "non classée")} ({game.Players.Count} joueurs{(isAuthorized ? "" : ", hôte sans clé")}) enregistrée dans {file}");
         if (ranked) _ = Task.Run(SendPending);
     }
 
@@ -55,11 +58,12 @@ internal static class LadderUploader
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{LadderConfig.Url}/rest/v1/rpc/submit_game");
         request.Headers.Add("apikey", LadderConfig.Key);
-        request.Content = new StringContent($"{{\"payload\":{await File.ReadAllTextAsync(file)}}}", Encoding.UTF8, "application/json");
+        request.Content = new StringContent($"{{\"payload\":{await File.ReadAllTextAsync(file)},\"host_key\":{JsonSerializer.Serialize(LadderConfig.HostKey)}}}", Encoding.UTF8, "application/json");
 
         using var response = await Http.SendAsync(request);
         var answer = await response.Content.ReadAsStringAsync();
 
+        // 403 : clé d'hôte refusée. La partie attend une clé valable.
         // 400 : la base a lu la partie et la juge invalide, la renvoyer ne servirait à rien.
         if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.BadRequest)
         {
