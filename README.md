@@ -24,11 +24,17 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Mode test (seul) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
+## Noms des rôles
+
+Les joueurs voient les noms français : `name` dans `site/roles.json`, qui fait référence. Le code, la base et les adresses du
+site utilisent l'identifiant anglais (`id`, par exemple `sheriff`), qui ne change jamais. Un nom peut donc être modifié sans
+toucher aux parties déjà enregistrées.
+
 ## Classement
 
 `src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
 `BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
-calcule les points. Tout nouveau rôle Neutral doit renvoyer le camp « neutral » dans `GameTracker.RefreshRoles`.
+calcule les points. Tout nouveau rôle Neutre doit renvoyer le camp « neutral » dans `GameTracker.RefreshRoles`.
 
 Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
 changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script

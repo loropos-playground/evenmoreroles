@@ -147,11 +147,11 @@ internal static class GameTracker
             return;
         }
 
-        // Verdict juste : la cible est éjectée. Verdict faux : c'est le Judge.
+        // Verdict juste : la cible est éjectée. Verdict faux : c'est le Juge.
         var index = Overrules.FindIndex(o => o.Target == ejected.Slot || o.Judge == ejected.Slot);
         if (index < 0)
         {
-            Plugin.Logger.LogWarning("Classement : verdict sans Judge connu, il ne sera pas compté.");
+            Plugin.Logger.LogWarning("Classement : verdict sans Juge connu, il ne sera pas compté.");
             return;
         }
 
@@ -207,7 +207,7 @@ internal static class GameTracker
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
             player.Role = data.Role.Role.ToString();
-            // Les rôles Neutral n'existent pas encore dans le mod : ils devront renvoyer « neutral » ici.
+            // Les rôles Neutres n'existent pas encore dans le mod : ils devront renvoyer « neutral » ici.
             player.Team = data.Role.IsImpostor ? "impostor" : "crewmate";
         }
     }
@@ -217,7 +217,7 @@ internal static class GameTracker
     {
         "impostor" => GameManager.Instance.DidImpostorsWin(endReason),
         "crewmate" => GameManager.Instance.DidHumansWin(endReason),
-        _ => false // Un Neutral mort ne gagne pas après coup. À revoir quand ces rôles existeront.
+        _ => false // Un Neutre mort ne gagne pas après coup. À revoir quand ces rôles existeront.
     };
 
     private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)

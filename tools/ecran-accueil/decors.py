@@ -22,7 +22,7 @@ SH={ # ombre : formes ajoutées, puis découpes de lumière
 'Arsonist':('M60 150C20 90 60 50 50 0C90 20 95 50 100 60C100 0 120 -60 170 -140C180 -80 215 -60 215 -10C235 -30 240 -50 238 -80C290 -20 270 20 290 50C310 40 312 20 310 0C350 60 320 110 285 160ZM262 218L372 178L380 200L268 246ZM372 188C350 150 380 130 384 96C410 126 420 160 396 192Z','M182 122L226 112L222 132L190 142ZM264 122L240 112L244 132L266 142ZM150 250C140 220 170 206 170 176C200 200 214 226 196 254C190 268 160 268 150 250Z')}
 SH['Mayor']=('M92 60V-108C92 -124 104 -130 180 -130C256 -130 268 -124 268 -108V60H342C358 60 358 88 342 88H20C4 88 4 60 20 60ZM268 214L330 176L342 196L268 246ZM318 196V-20H338V340H318ZM328 -44A24 24 0 1 1 328 4A24 24 0 1 1 328 -44Z','M92 18H268V44H92ZM182 118L226 122L224 142L186 140ZM262 118L240 122L242 142L264 140ZM96 176L114 168L262 274V300Z')
 SH['Doctor']=('M130 60H280V84H130ZM256 72m-46 0a46 46 0 1 1 92 0a46 46 0 1 1 -92 0ZM262 220H322V196H424V292H322V246H262ZM350 196V178C350 164 396 164 396 178V196H384V184H362V196Z','M256 72m-20 0a20 20 0 1 1 40 0a20 20 0 1 1 -40 0ZM182 126H226V142H182ZM240 126H266V142H240ZM364 224H382V236H394V254H382V266H364V254H352V236H364ZM136 184H166V210H192V240H166V266H136V240H110V210H136Z')
-# nom, couleur claire, couleur sombre, décor, force de la lumière
+# identifiant, couleur claire, couleur sombre, décor, force de la lumière
 ROLES = [
     ("Vampire", "#ff5a50", "#a3161c", "v", 1),
     ("Witch", "#ff6a5e", "#c9281f", "s", 1),
@@ -32,6 +32,7 @@ ROLES = [
     ("Mayor", "#7db8ff", "#2a63c4", "s", 1),
     ("Doctor", "#7db8ff", "#2a63c4", "s", 1),
 ]
+NOMS = {'Vampire': 'Vampire', 'Witch': 'Sorcière', 'Jester': 'Bouffon', 'Sheriff': 'Shérif', 'Arsonist': 'Pyromane', 'Mayor': 'Maire', 'Doctor': 'Docteur'}
 panels=''.join(f'<path d="M{x} 0V900" stroke="#04100e" stroke-opacity="0.550" stroke-width="6"></path><path d="M{x+5} 0V900" stroke="#8fd0c0" stroke-opacity="0.080" stroke-width="3"></path>' for x in (900,1380,1840))+'<path d="M900 470H1920" stroke="#04100e" stroke-opacity="0.550" stroke-width="6"></path><path d="M900 475H1920" stroke="#8fd0c0" stroke-opacity="0.080" stroke-width="3"></path>'+''.join(f'<circle cx="{x+dx}" cy="{y}" r="6" fill="#04100e" fill-opacity="0.500"></circle>' for x in (900,1380,1840) for dx in (-26,30) for y in (444,502,868))
 
 random.seed(11)
@@ -94,7 +95,7 @@ TEXTES = [
     ("local", "Partie locale", 84), ("modes", "Autres modes", 84), ("back", "Retour", 56),
     ("news", "Infos", 42), ("account", "Mon compte", 42), ("settings", "Réglages", 42),
     ("credits", "Crédits", 42), ("quit", "Quitter", 42),
-] + [("name-" + r[0].lower(), r[0], 72) for r in ROLES]
+] + [("name-" + r[0].lower(), NOMS[r[0]], 72) for r in ROLES]
 
 os.makedirs(SORTIE, exist_ok=True)
 json.dump({"scenes": {r[0].lower(): scene(*r) for r in ROLES}, "textes": TEXTES},
