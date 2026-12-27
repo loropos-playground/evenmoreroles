@@ -1,14 +1,16 @@
 "use strict";
 const cfg = window.LADDER_CONFIG || {};
 const demo = new URLSearchParams(location.search).has("exemple") || !(cfg.supabaseUrl && cfg.supabaseAnonKey);
-const TEAMS = { impostor: ["Impostor", "Impostors"], crewmate: ["Crewmate", "Crewmates"], neutral: ["Neutral", "Neutrals"], addon: ["Add-on", "Add-ons"], coven: ["Coven", "Coven"] };
+const TEAMS = { impostor: ["Imposteur", "Imposteurs"], crewmate: ["Coéquipier", "Coéquipiers"], neutral: ["Neutre", "Neutres"], addon: ["Add-on", "Add-ons"], coven: ["Coven", "Coven"] };
+// Rôles du jeu de base, qui n’ont pas de fiche dans roles.json.
+const VANILLA = { impostor: "Imposteur", engineer: "Ingénieur", scientist: "Scientifique", guardianangel: "Ange gardien", shapeshifter: "Métamorphe", phantom: "Fantôme" };
 const CAMPS = ["crewmate", "impostor", "neutral"];
 const MAPS = { 0: "The Skeld", 1: "MIRA HQ", 2: "Polus", 3: "Skeld inversé", 4: "Airship", 5: "The Fungle" };
 const COLORS = { Rouge: "#d8434a", Bleu: "#4a6cf0", Vert: "#2f9e57", Rose: "#e58fc0", Orange: "#ee8a3a", Jaune: "#ecd95a", Blanc: "#e6eaf0", Violet: "#8d6be0", Marron: "#8a6038", Cyan: "#4fd6d6", Noir: "#4a5058", "Citron vert": "#6fe04b", Bordeaux: "#7a2f3f", "Rose pâle": "#f0c9d8", Banane: "#f3e6a4", Gris: "#8793a0", Beige: "#a39379", Corail: "#ec7a78" };
 // Le barème affiché ici doit rester le même que celui de supabase/schema.sql.
 const START = 300, PLACEMENT = 5, PLACEMENT_FACTOR = 2.5, MIN_PLAYERS = 10;
 const DIVISIONS = [["Fer", 0, "#8d8580"], ["Bronze", 100, "#c08457"], ["Argent", 250, "#b4bfcc"], ["Or", 450, "#e3b341"], ["Platine", 700, "#4fc3b0"], ["Diamant", 1000, "#7aa5ff"], ["Maître", 1350, "#b98cf0"], ["Grand Maître", 1750, "#f0716f"], ["Challenger", 2250, "#f7e08a"]];
-const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Jester", ejections: (v, n) => n > 3 ? `${n / 3} Crewmates éjectés` : "Crewmate éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Sheriff)", sheriff_bad: () => "Tir raté (Sheriff)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
+const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
 const UI = {
   ladder: "M4 28V17h7v11M12.5 28V6h7v22M21 28V12h7v16", roles: "M4 5h10v10H4zM18 5h10v10H18zM4 19h10v9H4zM18 19h10v9H18z",
   user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z"
@@ -30,7 +32,8 @@ const sum = (a, f) => a.reduce((t, v) => t + (f(v) || 0), 0);
 const mean = a => a.length ? sum(a, v => v) / a.length : null;
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 const count = (a, f) => { const m = new Map(); a.forEach(v => { const k = f(v); if (k != null) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((x, y) => y[1] - x[1]); };
-const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Sans accents ni majuscules : chercher « sherif » trouve « Shérif ».
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nf = new Intl.NumberFormat("fr-FR"), num = n => nf.format(n);
 const factor = n => "×" + String(+n).replace(".", ",");
 const longDay = d => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
@@ -43,9 +46,10 @@ const S = { pq: "", sel: null, team: "all", rq: "", role: null };
 
 /* ---------- données ---------- */
 const roleKey = s => String(s).replace(/EHR$/, "").toLowerCase().replace(/[^a-z]/g, "");
+// Un rôle est enregistré sous son identifiant anglais, qui ne change pas ; son nom français n’est que de l’affichage.
 function roleOf(name) {
   const k = roleKey(name);
-  return roles.find(r => roleKey(r.name) === k) || { name: String(name).replace(/EHR$/, "").replace(/([a-z])([A-Z])/g, "$1 $2"), icon: UI.ask };
+  return roles.find(r => roleKey(r.id) === k) || { name: VANILLA[k] ?? String(name).replace(/EHR$/, "").replace(/([a-z])([A-Z])/g, "$1 $2"), icon: UI.ask };
 }
 async function all(path) {
   const out = [];
@@ -97,14 +101,14 @@ const star = (t, id, n) => { const on = isFav(t, id); return `<button type="butt
 const route = () => { const [a = "", b = "", c = ""] = location.hash.replace(/^#\/?/, "").split("/").map(v => { try { return decodeURIComponent(v); } catch { return v; } }); return { a, b, c }; };
 function side() {
   const { a, b } = route();
-  const list = favs.filter(f => f.t === "r" ? roles.some(r => slug(r.name) === f.id) : !players || players.some(p => p.id === f.id));
+  const list = favs.filter(f => f.t === "r" ? roles.some(r => r.id === f.id) : !players || players.some(p => p.id === f.id));
   const here = f => (f.t === "p" ? a === "joueur" : a === "role") && b === f.id;
   const inFav = list.some(here);
   const top = [["", "Classement", UI.ladder, ["", "joueur"]], ["roles", "Rôles", UI.roles, ["roles", "role"]], ["points", "Système de points", UI.points, ["points"]]];
   $("side").innerHTML = `<a class="brand" href="#/"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect width="24" height="24" rx="6" fill="#f7f8f8"></rect><path d="M5 7h14M5 17h14" stroke="#08090a" stroke-width="2" stroke-linecap="round"></path><circle cx="9" cy="12" r="1.8" fill="#08090a"></circle><circle cx="15" cy="12" r="1.8" fill="#08090a"></circle></svg>Even More Roles</a>
   <nav class="nav" aria-label="Navigation principale">${top.map(([h, t, i, m]) => `<a class="it" href="#/${h}" ${m.includes(a) && !inFav ? `aria-current="${a === h ? "page" : "true"}"` : ""}>${svg(i, "currentColor", 16, 2.6)}<span>${t}</span></a>`).join("")}</nav>
   <nav class="fav" aria-label="Favoris"><h2>Favoris</h2>${list.map(f => {
-    const r = f.t === "r" && roles.find(v => slug(v.name) === f.id), n = r ? r.name : players?.find(p => p.id === f.id)?.last_name ?? f.n;
+    const r = f.t === "r" && roles.find(v => v.id === f.id), n = r ? r.name : players?.find(p => p.id === f.id)?.last_name ?? f.n;
     return `<div class="fr ${here(f) ? "on" : ""}"><a class="it" href="#/${r ? "role" : "joueur"}/${esc(f.id)}" ${here(f) ? 'aria-current="page"' : ""}>${r ? svg(r.icon, col(r.team)) : svg(UI.user, "var(--t3)")}<span>${esc(n)}</span></a><button type="button" class="fx" data-rm="${f.t}" data-id="${esc(f.id)}" data-n="${esc(n)}" aria-label="Retirer ${esc(n)} des favoris">${svg(UI.x, "currentColor", 14, 3)}</button></div>`;
   }).join("") || "<p>Clique sur l’étoile d’une fiche pour la garder ici. Pas besoin de compte.</p>"}</nav>`;
 }
@@ -195,10 +199,10 @@ function tabResume(p, g) {
   const who = c => `<b style="font-weight:500">${esc(nameOf(c) ?? "?")}</b>`;
   const wins = g.filter(v => v.won).length;
   return (p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(p.games)}<p class="note">${p.games ? `Encore ${plural(PLACEMENT - p.games, "partie")} avant de découvrir son Elo.` : "Aucune partie classée cette saison."}</p></div>` : `<div class="pan prog"><h2>${division(p.elo)}</h2>${progress(p.elo)}</div>`)
-    + cells([[g.length, "parties, toutes saisons"], [pct(wins, g.length), "victoires"], [pct(g.filter(v => !v.death).length, g.length), "parties finies vivant"], [impG.length ? dec(sum(impG, v => v.kills) / impG.length) : null, "kills par partie en Impostor"]],
-    [[pct(sum(crew, v => v.good_votes), votes), "bons votes (Crewmate)"], [streakText(p.streak), "série en cours"], [plural(best, "victoire"), "meilleure série"], [g.length ? plural(Math.max(...g.map(v => v.kills)), "kill") : null, "record en une partie"]])
+    + cells([[g.length, "parties, toutes saisons"], [pct(wins, g.length), "victoires"], [pct(g.filter(v => !v.death).length, g.length), "parties finies vivant"], [impG.length ? dec(sum(impG, v => v.kills) / impG.length) : null, "kills par partie en Imposteur"]],
+    [[pct(sum(crew, v => v.good_votes), votes), "bons votes (Coéquipier)"], [streakText(p.streak), "série en cours"], [plural(best, "victoire"), "meilleure série"], [g.length ? plural(Math.max(...g.map(v => v.kills)), "kill") : null, "record en une partie"]])
     + `<div class="pans">${pan("Victoires par camp", `<ul>${CAMPS.map(k => { const t = g.filter(v => v.team === k), w = t.filter(v => v.won).length; return `<li class="lb"><div>${dot(col(k))}<span class="nm">${TEAMS[k][0]}</span><b>${pct(w, t.length)}</b><span class="q">${w}/${t.length}</span></div><div class="bar"><i style="--c:${col(k)};width:${t.length ? 100 * w / t.length : 0}%"></i></div></li>`; }).join("")}</ul>`)}
-    ${pan("Rivalités", `<ul>${li(`Bête noire <span class="dim">l’a tué le plus</span>`, foe ? who(foe[0]) : NONE, foe ? `${foe[1]} fois` : "")}${li("Victime préférée", prey ? who(prey[0]) : NONE, prey ? `${prey[1]} fois` : "")}${li("Meilleur duo d’Impostors", mate ? who(mate[0]) : NONE, mate ? `${mate[1][0]}/${mate[1][1]} victoires` : "")}</ul>`)}</div>`;
+    ${pan("Rivalités", `<ul>${li(`Bête noire <span class="dim">l’a tué le plus</span>`, foe ? who(foe[0]) : NONE, foe ? `${foe[1]} fois` : "")}${li("Victime préférée", prey ? who(prey[0]) : NONE, prey ? `${prey[1]} fois` : "")}${li("Meilleur duo d’Imposteurs", mate ? who(mate[0]) : NONE, mate ? `${mate[1][0]}/${mate[1][1]} victoires` : "")}</ul>`)}</div>`;
 }
 function tabStats(p, g) {
   const n = g.length, add = g.filter(v => v.add_ons?.length), tot = f => sum(g, f), part = f => pct(g.filter(f).length, n);
@@ -207,15 +211,15 @@ function tabStats(p, g) {
   return h("Jeu", [[tot(v => v.kills), "kills"], [part(v => !["crewmate", "impostor"].includes(roleKey(v.role))), "parties avec un rôle spécial"], [g.filter(v => v.death === "kill").length, "fois tué"], [g.filter(v => v.death === "vote" || v.death === "judge").length, "fois éjecté"], [`${add.filter(v => v.won).length}/${add.length}`, "avec un add-on (victoires / parties)"]], "f")
     + h("Survie", [[part(v => v.first_death), "premier mort de la partie"], [part(v => v.death_round === 1), "mort au tour 1"], [part(v => v.death_round === 2), "mort au tour 2"], [n ? mmss(mean(g.map(v => v.lived))) : null, "temps de survie moyen"], [n ? pct(mean(g.map(v => v.length ? Math.min(1, v.lived / v.length) : 1)), 1) : null, "de la partie passée vivant, en moyenne"]])
     + h("Votes et meetings", [[pct(sk, sk + vo), "votes « passer »"], [tot(v => v.reports), "corps signalés"], [tot(v => v.buzzes), "meetings d’urgence lancés"]])
-    + h("Judge et Sheriff", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis"], [ratio(tot(v => v.sheriff_ok), sh), "tirs réussis"]])
+    + h("Juge et Shérif", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis"], [ratio(tot(v => v.sheriff_ok), sh), "tirs réussis"]])
     + h("Tâches", [[pct(tot(v => v.tasks_done), tot(v => v.tasks_total)), "tâches terminées"], [times.length ? mmss(mean(times)) : null, "pour finir ses tâches, en moyenne"], [times.length ? mmss(Math.min(...times)) : null, "record des tâches"]]);
 }
 function tabRoles(p, g, colors) {
   const maps = count(g, v => MAPS[v.map_id] ?? "Autre carte").map(([m, c]) => [m, c, g.filter(v => (MAPS[v.map_id] ?? "Autre carte") === m && v.won).length]);
   const best = [...maps].filter(m => m[2]).sort((a, b) => b[2] / b[1] - a[2] / a[1] || b[1] - a[1])[0];
   const adds = count(g.flatMap(v => v.add_ons || []), v => v).map(([a, c]) => [a, c, g.filter(v => v.add_ons?.includes(a) && v.won).length]);
-  const tr = count(g, v => roleOf(v.role).name).map(([r, c]) => {
-    const m = g.filter(v => roleOf(v.role).name === r), w = m.filter(v => v.won).length, crew = m[0].team === "crewmate", t = m.map(v => v.task_time).filter(Boolean);
+  const tr = count(g, v => roleKey(v.role)).map(([r, c]) => {
+    const m = g.filter(v => roleKey(v.role) === r), w = m.filter(v => v.won).length, crew = m[0].team === "crewmate", t = m.map(v => v.task_time).filter(Boolean);
     return `<tr><th scope="row">${roleCell(r, m[0].team)}</th><td class="n">${c}</td><td class="n">${pct(w, c)} <span class="dim">(${w})</span></td><td class="n">${sum(m, v => v.kills)}</td><td class="n">${pct(m.filter(v => !v.death).length, c)}</td><td class="n">${crew ? pct(sum(m, v => v.good_votes), sum(m, v => v.votes)) : NONE}</td><td class="n">${t.length ? mmss(mean(t)) : NONE}</td></tr>`;
   }).join("");
   return cells([[maps[0] ? esc(maps[0][0]) : null, maps[0] ? `carte préférée (${plural(maps[0][1], "partie")})` : "carte préférée"], [best ? esc(best[0]) : null, best ? `meilleure carte (${pct(best[2], best[1])} de victoires)` : "meilleure carte"]])
@@ -226,7 +230,7 @@ const result = v => `<span class="${v.won ? "up" : "down"}">${v.won ? "Victoire"
 function death(v) {
   if (!v.death) return "Vivant";
   const k = nameOf(v.killed_by) ?? v.killer_name;
-  const s = { vote: "éjecté", judge: "éjecté par un Judge", left: "a quitté" }[v.death] ?? (k ? `tué par ${esc(k)}` : "tué");
+  const s = { vote: "éjecté", judge: "éjecté par un Juge", left: "a quitté" }[v.death] ?? (k ? `tué par ${esc(k)}` : "tué");
   return `<span class="dim">${v.death_round && v.death !== "left" ? `T${v.death_round}, ${s}` : s[0].toUpperCase() + s.slice(1)}</span>`;
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
@@ -270,20 +274,20 @@ function pointsView() {
 
   <h2>Les matchs de placement</h2><p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie.</p>
 
-  <h2>1. Le résultat de la partie</h2><p>Un Neutral gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
+  <h2>1. Le résultat de la partie</h2><p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
   ${table([["Camp"], ["Victoire", 1], ["Défaite", 1]], [["crewmate", 20, -20], ["impostor", 20, -20], ["neutral", 40, -10]].map(([k, w, l]) => `<tr><th scope="row"><span class="divi">${dot(col(k))}${TEAMS[k][0]}</span></th><td class="n"><b>${P(w)}</b></td><td class="n"><b>${P(l)}</b></td></tr>`))}
 
   <h2>2. Tes actions</h2><p>Elles s’ajoutent au résultat, que tu gagnes ou que tu perdes.</p>
   ${group("Tout le monde", "var(--t1)", [act("Finir la partie vivant", P(3))])}
-  ${group("Crewmate", col("crewmate"), [act("Finir toutes ses tâches", P(10), "Même une fois mort."), act("Finir la moitié de ses tâches", P(5), "Remplacé par le +10 si tu les finis toutes."), act("Voter un Impostor ou un Neutral", P(2), "Par meeting, 6 points au maximum. Compte même s’il n’est pas éjecté."), act("Voter le Jester", P(-5), "Une seule fois par partie. L’éjecter le fait gagner.")])}
-  ${group("Impostor", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Crewmate", P(3), "À chaque éjection, si tu as voté pour lui.")])}
-  ${group("Judge", col("crewmate"), [act("Juger un Impostor ou un Neutral", P(3)), act("Juger un Crewmate", P(-3))])}
-  ${group("Sheriff", col("crewmate"), [act("Tuer un Impostor ou un Neutral", P(4)), act("Tuer un Crewmate", P(-4))])}
+  ${group("Coéquipier", col("crewmate"), [act("Finir toutes ses tâches", P(10), "Même une fois mort."), act("Finir la moitié de ses tâches", P(5), "Remplacé par le +10 si tu les finis toutes."), act("Voter un Imposteur ou un Neutre", P(2), "Par meeting, 6 points au maximum. Compte même s’il n’est pas éjecté."), act("Voter le Bouffon", P(-5), "Une seule fois par partie. L’éjecter le fait gagner.")])}
+  ${group("Imposteur", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Coéquipier", P(3), "À chaque éjection, si tu as voté pour lui.")])}
+  ${group("Juge", col("crewmate"), [act("Juger un Imposteur ou un Neutre", P(3)), act("Juger un Coéquipier", P(-3))])}
+  ${group("Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))])}
 
   <h2>3. Les séries</h2><p>Le total de la partie est multiplié selon ta série en cours.</p>
   ${table([["Parties de suite"], ...["1", "2", "3", "4", "5", "6 et +"].map(n => [n, 1])], [["Victoires", [1, 1.1, 1.2, 1.2, 1.2, 1.2]], ["Défaites", [1, 1.1, 1.2, 1.3, 1.4, 1.5]]].map(([n, l]) => `<tr><th scope="row">${n}</th>${l.map(v => `<td class="n">${factor(v)}</td>`).join("")}</tr>`))}
 
-  <h2>Un exemple</h2><p>Un Crewmate gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
+  <h2>Un exemple</h2><p>Un Coéquipier gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
   <ul class="pts big"><li>Victoire ${P(20)}</li><li>2 bons votes ${P(4)}</li><li>Toutes ses tâches ${P(10)}</li><li>Vivant à la fin ${P(3)}</li><li>Série de victoires <b>×1,2</b></li></ul><p class="tot">37 × 1,2 = <b class="up">+44 points</b></p>
 
   <h2>Les saisons</h2><p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
@@ -298,24 +302,24 @@ function rolesView() {
   return ["Rôles", `<header class="head"><h1>Rôles</h1>${chips(S.team, [["all", "Tous", "var(--t1)"], ...TR.map(k => [k, TEAMS[k][1], col(k)])])}${search("Chercher un rôle", S.rq)}</header><div class="cols"><div class="list" id="rows"></div><aside class="det lg" id="det" aria-label="Détail du rôle"></aside></div>`];
 }
 function fillRoles() {
-  const q = S.rq.trim().toLowerCase(), vis = roles.filter(r => (S.team === "all" || r.team === S.team) && (!q || (r.name + " " + r.desc).toLowerCase().includes(q)));
-  const s = vis.find(r => r.name === S.role) || vis[0];
-  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${esc(r.name)}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.version === 2 ? `<small class="lg">Arrive en <b>V2</b></small>` : ""}</li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
-  $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${slug(s.name)}">Ouvrir la fiche</a>${star("r", slug(s.name), s.name)}</div></div>${props(s)}${s.options ? `<section class="sec"><h2>Réglages par défaut</h2><dl>${s.options.map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>` : ""}` : "";
+  const q = plain(S.rq.trim()), vis = roles.filter(r => (S.team === "all" || r.team === S.team) && (!q || plain(`${r.name} ${r.id.replace(/-/g, " ")} ${r.desc}`).includes(q)));
+  const s = vis.find(r => r.id === S.role) || vis[0];
+  $("rows").innerHTML = TR.map(k => { const l = vis.filter(r => r.team === k); return l.length ? `<section><h2 class="gh">${dot(col(k))}${TEAMS[k][1]} <span class="dim">${l.length}</span></h2><ul>${l.map(r => `<li class="role row ${r === s ? "on" : ""}">${svg(r.icon, col(k), 18)}<button type="button" class="hit" data-role="${r.id}">${esc(r.name)}</button><p>${esc(r.desc)}</p>${r.version === 2 ? `<small class="lg">Arrive en <b>V2</b></small>` : ""}</li>`).join("")}</ul></section>` : ""; }).join("") || `<p class="msg">Aucun rôle ne correspond. Essaie un autre mot ou un autre camp.</p>`;
+  $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${s.id}">Ouvrir la fiche</a>${star("r", s.id, s.name)}</div></div>${props(s)}${s.options ? `<section class="sec"><h2>Réglages par défaut</h2><dl>${s.options.map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>` : ""}` : "";
 }
 const props = r => `<section class="sec"><h2>Propriétés</h2><dl><div class="kv"><dt>Camp</dt><dd style="color:${col(r.team)}">${TEAMS[r.team][0]}</dd></div><div class="kv"><dt>Version</dt><dd>${r.version === 2 ? "Arrive en V2" : "V1"}</dd></div></dl></section>`;
 const modes = m => !m ? "" : `<h2>À l’écran</h2><dl class="modes">${(m[0] === m[1] ? [["Avec ou sans le mod", m[0]]] : [["Avec le mod", m[0]], ["Sans le mod", m[1]]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
 function roleView(id) {
-  const r = roles.find(v => slug(v.name) === id);
+  const r = roles.find(v => v.id === id);
   if (!r) return ["Rôle introuvable", `<div class="msg"><p>Ce rôle n’existe pas.</p><p class="acts"><a class="btn" href="#/roles">Voir les rôles</a></p></div>`];
-  const has = v => r.team === "addon" ? v.add_ons?.some(a => roleKey(a) === roleKey(r.name)) : roleKey(v.role) === roleKey(r.name);
+  const has = v => r.team === "addon" ? v.add_ons?.some(a => roleKey(a) === roleKey(r.id)) : roleKey(v.role) === roleKey(r.id);
   const top = players.map(p => { const m = p.rows.filter(has); return { p, n: m.length, w: m.filter(v => v.won).length }; }).filter(v => v.w).sort((a, b) => b.w - a.w || a.n - b.n).slice(0, 3);
   const same = roles.filter(v => v.team === r.team), at = same.indexOf(r);
-  const near = r.near?.map(n => roles.find(v => v.name === n)).filter(Boolean) ?? [1, 2, 3, 4].map(i => same[(at + i) % same.length]).filter((v, i, l) => v !== r && l.indexOf(v) === i);
+  const near = r.near?.map(n => roles.find(v => v.id === n)).filter(Boolean) ?? [1, 2, 3, 4].map(i => same[(at + i) % same.length]).filter((v, i, l) => v !== r && l.indexOf(v) === i);
   return [r.name, `<header class="head">${crumb("Rôles", "roles", r.name)}<div class="right">${star("r", id, r.name)}</div></header><div class="cols"><div class="list"><article class="art">${svg(r.icon, col(r.team), 56, 2)}<h1>${esc(r.name)}</h1><p class="lead">${esc(r.desc)}</p>
   ${r.rules ? `<h2>Règles</h2><ul class="rules">${r.rules.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}${modes(r.modes)}${r.win ? `<p class="win"><b>Pour gagner :</b> ${esc(r.win)}</p>` : ""}
   ${r.options ? `<h2>Réglages du lobby</h2><div class="bx"><table class="t"><thead><tr><th scope="col">Réglage</th><th class="n" scope="col">Par défaut</th><th class="n" scope="col">Possible</th></tr></thead><tbody>${r.options.map(o => `<tr><th scope="row">${esc(o[0])}</th><td class="n"><b>${esc(o[1])}</b></td><td class="n dim">${esc(o[2])}</td></tr>`).join("")}</tbody></table></div><p class="note">Comme tous les rôles, l’hôte choisit s’il est activé et sa chance d’être tiré dans une partie (50 % par défaut). Il règle tout dans le lobby, avant la partie.</p>` : ""}</article></div>
-  <aside class="det" aria-label="Propriétés du rôle">${props(r)}${top.length ? `<section class="sec"><h2>Meilleurs joueurs</h2><ul class="near">${top.map(t => `<li><a href="#/joueur/${t.p.id}">${av(t.p.last_name)}<span style="flex:1">${esc(t.p.last_name)}</span><span class="dim">${t.w} sur ${t.n}</span></a></li>`).join("")}</ul><p class="note" style="margin-top:8px">Victoires sur parties jouées</p></section>` : ""}<section class="sec"><h2>Dans le même genre</h2><ul class="near">${near.map(v => `<li><a href="#/role/${slug(v.name)}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul></section></aside></div>`];
+  <aside class="det" aria-label="Propriétés du rôle">${props(r)}${top.length ? `<section class="sec"><h2>Meilleurs joueurs</h2><ul class="near">${top.map(t => `<li><a href="#/joueur/${t.p.id}">${av(t.p.last_name)}<span style="flex:1">${esc(t.p.last_name)}</span><span class="dim">${t.w} sur ${t.n}</span></a></li>`).join("")}</ul><p class="note" style="margin-top:8px">Victoires sur parties jouées</p></section>` : ""}<section class="sec"><h2>Dans le même genre</h2><ul class="near">${near.map(v => `<li><a href="#/role/${v.id}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul></section></aside></div>`];
 }
 
 /* ---------- événements ---------- */
@@ -327,7 +331,7 @@ document.addEventListener("click", e => {
   if (d.fav) { toggleFav(d.fav, d.id, d.n); document.querySelector(`button[data-fav="${d.fav}"][data-id="${CSS.escape(d.id)}"]`)?.focus(); }
   else if (d.rm) toggleFav(d.rm, d.id, d.n);
   else if (d.player) { if (small.matches) location.hash = `#/joueur/${d.player}`; else { S.sel = d.player; fillLadder(); document.querySelector(`[data-player="${d.player}"]`)?.focus(); } }
-  else if (d.role) { if (small.matches) location.hash = `#/role/${slug(d.role)}`; else { S.role = d.role; const l = $("rows"), y = l.scrollTop; fillRoles(); l.scrollTop = y; document.querySelector(`[data-role="${CSS.escape(d.role)}"]`)?.focus({ preventScroll: true }); } }
+  else if (d.role) { if (small.matches) location.hash = `#/role/${d.role}`; else { S.role = d.role; const l = $("rows"), y = l.scrollTop; fillRoles(); l.scrollTop = y; document.querySelector(`[data-role="${CSS.escape(d.role)}"]`)?.focus({ preventScroll: true }); } }
   else if (d.chip) {
     document.querySelectorAll("[data-chip]").forEach(c => c.setAttribute("aria-pressed", c === b));
     S.team = d.chip; fillRoles(); $("rows").scrollTop = 0;

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Features;
 
-/// <summary>Un rôle montré sur l'écran d'accueil. L'image du décor contient déjà son ombre.</summary>
+/// <summary>Un rôle montré sur l'écran d'accueil. Key est son identifiant ; son nom français est dessiné dans name-*.png.</summary>
 internal sealed record HomeRole(string Key, string Description, Color Accent);
 
 /// <summary>Images de l'écran d'accueil, embarquées dans la DLL. Elles sont dessinées par tools/ecran-accueil.</summary>
@@ -23,16 +23,16 @@ internal static class HomeScreenArt
     private static readonly Color Impostor = new Color32(255, 106, 94, 255);
     private static readonly Color Crewmate = new Color32(125, 184, 255, 255);
 
-    /// <summary>Vampire, Jester et Arsonist ont leur propre décor ; les autres restent devant le mur du vaisseau.</summary>
+    /// <summary>Le Vampire, le Bouffon et le Pyromane ont leur propre décor ; les autres restent devant le mur du vaisseau.</summary>
     public static readonly HomeRole[] Roles =
     {
         new("vampire", "Sa morsure tue quatre secondes plus tard.", new Color32(255, 90, 80, 255)),
         new("witch", "Ses victimes marquées meurent après le meeting.", Impostor),
         new("jester", "Il gagne seul si tu votes contre lui.", new Color32(255, 210, 87, 255)),
         new("sheriff", "Il tue les coupables, ou meurt de son erreur.", Crewmate),
-        new("arsonist", "Il huile tout le monde, puis met le feu.", new Color32(255, 179, 71, 255)),
+        new("arsonist", "Il huile tout le monde, et gagne seul.", new Color32(255, 179, 71, 255)),
         new("mayor", "Son vote compte double.", Crewmate),
-        new("doctor", "Il surveille les Vitals à distance.", Crewmate),
+        new("doctor", "Il sait depuis quand un corps est mort.", Crewmate),
     };
 
     private static readonly Dictionary<string, Sprite> Cache = new();

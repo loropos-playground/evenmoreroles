@@ -6,37 +6,37 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
   const pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), shuffle = a => a.map(v => [rnd(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
   const names = ["Robin", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo", "Iris", "Pablo", "Zelda", "Milo"];
   const colors = ["Cyan", "Rose", "Vert", "Violet", "Orange", "Jaune", "Blanc", "Bleu", "Rouge", "Marron", "Corail", "Noir", "Gris", "Citron vert"];
-  const by = t => roles.filter(r => r.team === t).map(r => r.name);
+  const by = t => roles.filter(r => r.team === t).map(r => r.id);
   const P = names.map((n, i) => ({ id: "ex-" + n.toLowerCase(), last_name: n, elo: START, games: 0, wins: 0, streak: 0, skill: 0.72 - i * 0.035, plays: i > 11 ? 0.05 : 0.97 - i * 0.02, color: colors[i] }));
   const rows = [], total = 40, day = 864e5, end = new Date(); end.setHours(23, 20, 0, 0); if (end > new Date()) end.setTime(end - day);
   for (let g = 0; g < total; g++) {
     const start = new Date(end - Math.floor((total - 1 - g) / 4) * day - (3 - (g % 4)) * 1500e3 - int(0, 300) * 1000);
     let team = shuffle(P.filter(p => rnd() < p.plays)); while (team.length < 10) team.push(shuffle(P.slice(0, 12).filter(p => !team.includes(p)))[0]);
     const map = pick([2, 2, 2, 2, 4, 5, 0]), hasN = rnd() < 0.55;
-    const deck = { impostor: shuffle(by("impostor")), neutral: shuffle(by("neutral")), crewmate: shuffle(by("crewmate").filter(r => r !== "Crewmate")) };
+    const deck = { impostor: shuffle(by("impostor")), neutral: shuffle(by("neutral")), crewmate: shuffle(by("crewmate").filter(r => r !== "crewmate")) };
     const pl = team.map((p, i) => {
       const t = i < 2 ? "impostor" : i === 2 && hasN ? "neutral" : "crewmate";
       const noTask = t !== "crewmate";
-      const role = t === "crewmate" && rnd() < 0.15 ? "Crewmate" : deck[t].pop();
-      return { p, t, role, alive: true, kills: 0, add: rnd() < 0.2 ? [pick(by("addon"))] : [], x: { color: rnd() < 0.7 ? p.color : pick(colors), votes: 0, good: 0, skips: 0, meetings: 0, reports: 0, buzz: 0, judged: 0, judgeOk: 0, jester: false, out: 0 }, noTask: noTask || role === "Sheriff" };
+      const role = t === "crewmate" && rnd() < 0.15 ? "crewmate" : deck[t].pop();
+      return { p, t, role, alive: true, kills: 0, add: rnd() < 0.2 ? [pick(by("addon"))] : [], x: { color: rnd() < 0.7 ? p.color : pick(colors), votes: 0, good: 0, skips: 0, meetings: 0, reports: 0, buzz: 0, judged: 0, judgeOk: 0, jester: false, out: 0 }, noTask: noTask || role === "sheriff" };
     });
     let win = null, round = 0, first = true, time = 0;
     const live = f => pl.filter(q => q.alive && (!f || f(q)));
-    const kill = (k, v) => { v.alive = false; v.why = "Kill"; v.by = k.p.id; if (k.role === "Sheriff") { k.x.shots = (k.x.shots || 0) + 1; k.x.hits = (k.x.hits || 0) + (v.t !== "crewmate"); } k.kills++; v.x.round = round; v.x.lived = time + int(30, 130); if (first) { v.x.first = true; first = false; } };
+    const kill = (k, v) => { v.alive = false; v.why = "Kill"; v.by = k.p.id; if (k.role === "sheriff") { k.x.shots = (k.x.shots || 0) + 1; k.x.hits = (k.x.hits || 0) + (v.t !== "crewmate"); } k.kills++; v.x.round = round; v.x.lived = time + int(30, 130); if (first) { v.x.first = true; first = false; } };
     while (!win) {
       round++;
       for (const k of shuffle(live(q => q.t === "impostor"))) { const v = shuffle(live(q => q.t !== "impostor"))[0]; if (v && rnd() < 0.35 + k.p.skill * 0.5) kill(k, v); }
-      const sh = live(q => q.role === "Sheriff")[0]; if (sh && round > 1 && sh.kills < 2 && rnd() < 0.4) { const v = live(q => q.t !== "crewmate")[0]; if (v) kill(sh, v); }
+      const sh = live(q => q.role === "sheriff")[0]; if (sh && round > 1 && sh.kills < 2 && rnd() < 0.4) { const v = live(q => q.t !== "crewmate")[0]; if (v) kill(sh, v); }
       time += int(110, 190);
       const imp = () => live(q => q.t === "impostor").length;
       if (!imp()) { win = "crewmate"; break; }
       if (imp() * 2 >= live().length) { win = "impostor"; break; }
       const al = live(); pick(al).x[rnd() < 0.72 ? "reports" : "buzz"]++;
-      for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; else if (q.t === "crewmate" && rnd() < 0.1 && al.some(o => o.role === "Jester")) q.x.jester = true; } }
-      const ju = al.find(q => q.role === "Judge"); let out = null;
+      for (const q of al) { q.x.meetings++; if (rnd() < 0.22) q.x.skips++; else { q.x.votes++; if (rnd() < 0.3 + q.p.skill * 0.45) q.x.good++; else if (q.t === "crewmate" && rnd() < 0.1 && al.some(o => o.role === "jester")) q.x.jester = true; } }
+      const ju = al.find(q => q.role === "judge"); let out = null;
       if (ju && round > 1 && !ju.x.judged && rnd() < 0.6) { ju.x.judged = 1; const bad = al.find(q => q.t !== "crewmate"); if (rnd() < 0.65) { ju.x.judgeOk = 1; out = bad; } else out = ju; }
       else if (rnd() < 0.62) out = rnd() < 0.56 ? shuffle(al.filter(q => q.t !== "crewmate"))[0] : pick(al);
-      if (out) { out.alive = false; out.why = "Vote"; if (out.t === "crewmate" && !(ju && ju.x.judged)) al.filter(q => q.t === "impostor" && rnd() < 0.6).forEach(q => q.x.out++); out.x.round = round; out.x.lived = time; if (out.role === "Jester") { win = "neutral"; break; } }
+      if (out) { out.alive = false; out.why = "Vote"; if (out.t === "crewmate" && !(ju && ju.x.judged)) al.filter(q => q.t === "impostor" && rnd() < 0.6).forEach(q => q.x.out++); out.x.round = round; out.x.lived = time; if (out.role === "jester") { win = "neutral"; break; } }
       if (!imp()) win = "crewmate"; else if (imp() * 2 >= live().length) win = "impostor"; else if (round >= 5) win = rnd() < 0.7 ? "crewmate" : "impostor";
     }
     for (const q of pl) {
