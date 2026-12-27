@@ -22,7 +22,7 @@ ajoute seulement du confort.
 | Voir les rôles et les tâches de chacun une fois mort | ✅ | ✅ | ❌ |
 | Dézoomer à la molette une fois mort | ✅ | ✅ | ❌ |
 | Voir les votes en temps réel une fois mort | ✅ | ✅ | ❌ |
-| Voir les dessins des boutons et la cible du Traqueur sur la carte | ✅ | ✅ | ❌ |
+| Voir les dessins des boutons, les icônes et la cible du Traqueur sur la carte | ✅ | ✅ | ❌ |
 | Avoir l'écran d'accueil du mod | ✅ | ✅ | ❌ |
 | Choisir les réglages et les rôles | ✅ | ❌ | ❌ |
 

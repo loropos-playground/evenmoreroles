@@ -155,7 +155,7 @@ internal sealed class Bait : AddOn
         var delay = UnityEngine.Random.Range(bait._delayMin.Value, UnityEngine.Mathf.Max(bait._delayMin.Value, bait._delayMax.Value));
         Plugin.Logger.LogInfo($"Add-on : {killerId} signalera le corps de {target.PlayerId} dans {delay:0.0} s");
         // Sans le délai : le connaître lui laisserait le temps de s'organiser.
-        if (bait._warned.Enabled) StatusLine.SetAlert(killer, "Appât ! Tu vas signaler le corps", bait.Id);
+        if (bait._warned.Enabled) StatusLine.SetAlert(killer, $"{InlineIcons.Bell}Appât ! Tu vas signaler le corps", bait.Id);
         Later.Run(UnityEngine.Mathf.Max(delay, 0.5f), () =>
         {
             StatusLine.SetAlert(killer, "", bait.Id);

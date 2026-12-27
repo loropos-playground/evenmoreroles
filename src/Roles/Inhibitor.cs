@@ -70,6 +70,6 @@ internal sealed class Inhibitor : CustomRole
         _wasOpen = isOpen;
         _lastTick = Time.time;
 
-        StatusLine.Set(player, !isOpen ? "" : isSabotage ? "Tu peux tuer" : $"Tu peux tuer : {Mathf.CeilToInt(_until - Time.time)} s");
+        StatusLine.Set(player, !isOpen ? "" : isSabotage ? $"{InlineIcons.Sabotage}Tu peux tuer" : $"{InlineIcons.Sabotage}Tu peux tuer : {Mathf.CeilToInt(_until - Time.time)} s");
     }
 }

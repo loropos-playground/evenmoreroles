@@ -149,7 +149,7 @@ internal sealed class Arsonist : NeutralRole
         var score = $"{done}/{others.Count}";
         var target = _target is { } id ? VotePower.FindAlive(id) : null;
         var progress = target == null ? "" : $"{VotePower.ColorName(target)} : {Mathf.CeilToInt(Mathf.Max(0f, _started + _duration.Value - Time.time))} s";
-        StatusLine.Set(player, progress == "" ? $"Huilés : {score}" : $"{progress}\nHuilés : {score}", aboveName: progress != "" || Time.time < _shownUntil);
+        StatusLine.Set(player, progress == "" ? $"{InlineIcons.Oil}Huilés : {score}" : $"{InlineIcons.Timer}{progress}\n{InlineIcons.Oil}Huilés : {score}", aboveName: progress != "" || Time.time < _shownUntil);
         if (others.Count > 0 && done == others.Count) GameEnd.WinAlone(this);
     }
 
@@ -231,7 +231,7 @@ internal sealed class Hitman : NeutralRole
             return;
         }
 
-        StatusLine.Set(player, $"Cible : {VotePower.ColorName(target)}", aboveName: false);
+        StatusLine.Set(player, $"{InlineIcons.Contract}Cible : {VotePower.ColorName(target)}", aboveName: false);
     }
 
     private void PickTarget(PlayerControl player)

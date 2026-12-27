@@ -23,10 +23,11 @@ internal static class StatusLine
 
     // Chez chaque joueur qui a le mod : ce qu'il lit lui-même.
     private static string _mine = "";
+    private static string _drawn = "";
     private static TextMeshPro? _label;
 
     /// <summary>Le texte à écrire au-dessus de son pseudo.</summary>
-    public static string? Of(byte playerId) => Join(playerId, line => line.AboveName) is { Length: > 0 } text ? text : null;
+    public static string? Of(byte playerId) => Join(playerId, line => line.AboveName) is { Length: > 0 } text ? InlineIcons.Remove(text) : null;
 
     private static string Join(byte playerId, System.Func<Line, bool> isShown) => string.Join("\n",
         Alerts.Where(alert => alert.Key.Player == playerId).OrderBy(alert => alert.Key.Source, System.StringComparer.Ordinal).Select(alert => alert.Value)
@@ -44,7 +45,7 @@ internal static class StatusLine
         }
     }
 
-    /// <param name="text">Une ligne par information. Vide pour ne plus rien afficher.</param>
+    /// <param name="text">Une ligne par information, avec ses icônes (InlineIcons). Vide pour ne plus rien afficher.</param>
     /// <param name="aboveName">Faux si elle resterait trop longtemps au-dessus du pseudo : sans le mod, le joueur ne la lit pas.</param>
     /// <param name="onScreen">Faux si le pouvoir a un autre affichage avec le mod.</param>
     public static void Set(PlayerControl player, string text, bool onScreen = true, bool aboveName = true) =>
@@ -118,10 +119,13 @@ internal static class StatusLine
         {
             if (!visible || __instance.roomTracker == null || __instance.roomTracker.text == null) return;
             _label = CreateLabel(__instance.roomTracker);
+            _drawn = "";
         }
 
         if (_label.gameObject.activeSelf != visible) _label.gameObject.SetActive(visible);
-        if (visible && _label.text != _mine) _label.SetText(_mine);
+        if (!visible || _drawn == _mine) return;
+        _drawn = _mine; // Avant d'écrire : une erreur ne doit pas revenir à chaque image.
+        InlineIcons.Write(_label, _mine);
     }
 
     // Juste au-dessus du nom de la salle où l'on est, avec la même écriture. On ne copie pas l'objet du jeu,

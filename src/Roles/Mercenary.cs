@@ -85,7 +85,7 @@ internal sealed class Mercenary : CustomRole
             return;
         }
 
-        var text = $"Retue avant {Mathf.Max(0, Mathf.CeilToInt(_left.Value))} s";
+        var text = $"{InlineIcons.Timer}Retue avant {Mathf.Max(0, Mathf.CeilToInt(_left.Value))} s";
         StatusLine.Set(player, _left <= 10f ? $"<color=red>{text}</color>" : text, aboveName: _left <= TimeAboveName);
     }
 }

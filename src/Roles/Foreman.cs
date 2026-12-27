@@ -74,7 +74,7 @@ internal sealed class Foreman : MenuRole
     {
         base.OnUpdate(player);
         Tick();
-        StatusLine.Set(player, _victim == null ? "" : $"{VotePower.ColorName(_victim)} : {Mathf.CeilToInt(_left)} s");
+        StatusLine.Set(player, _victim == null ? "" : $"{InlineIcons.Timer}{VotePower.ColorName(_victim)} : {Mathf.CeilToInt(_left)} s");
     }
 
     // La victime garde sa tâche même si le Contremaître meurt.
@@ -121,7 +121,7 @@ internal sealed class Foreman : MenuRole
             return;
         }
 
-        StatusLine.SetAlert(_victim, $"{_order} {ArrowTo(_victim)} {Mathf.Max(0, Mathf.CeilToInt(_left))} s", Id);
+        StatusLine.SetAlert(_victim, $"{_order} {ArrowTo(_victim)} {InlineIcons.Timer}{Mathf.Max(0, Mathf.CeilToInt(_left))} s", Id);
     }
 
     private void Stop(string reason)

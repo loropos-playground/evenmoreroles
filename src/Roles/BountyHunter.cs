@@ -102,7 +102,7 @@ internal sealed class BountyHunter : CustomRole
         }
 
         var arrow = _arrow.Enabled ? $" {Arrow.To(player, target.GetTruePosition())}" : "";
-        StatusLine.Set(player, $"Cible : {VotePower.ColorName(target)}{arrow} {Mathf.Max(0, Mathf.CeilToInt(_left))} s", aboveName: Time.time < _shownUntil);
+        StatusLine.Set(player, $"{InlineIcons.Target}Cible : {VotePower.ColorName(target)}{arrow} {Mathf.Max(0, Mathf.CeilToInt(_left))} s", aboveName: Time.time < _shownUntil);
     }
 
     private PlayerControl? PickTarget(PlayerControl player)
