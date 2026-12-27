@@ -49,7 +49,8 @@ internal static class GameTracker
                 Slot = data.PlayerId,
                 FriendCode = data.FriendCode ?? "",
                 Name = data.PlayerName ?? "",
-                Color = color >= 0 && color < Colors.Length ? Colors[color] : ""
+                Color = color >= 0 && color < Colors.Length ? Colors[color] : "",
+                AddOns = AddOns.IdsOf(data.PlayerId)
             };
         }
 

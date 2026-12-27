@@ -42,6 +42,9 @@ internal static class AddOns
         return null;
     }
 
+    /// <summary>Identifiants des add-ons d'un joueur, pour les statistiques.</summary>
+    public static string[] IdsOf(byte playerId) => Owners.Where(owner => owner.Value == playerId).Select(owner => owner.Key.Id).ToArray();
+
     /// <summary>« · Arbitre », à écrire après un nom de rôle, ou rien.</summary>
     public static string Suffix(byte playerId) => string.Concat(Owners.Where(owner => owner.Value == playerId).Select(owner => $" · {owner.Key.Name}"));
 

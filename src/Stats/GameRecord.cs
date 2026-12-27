@@ -14,6 +14,7 @@ internal sealed class PlayerRecord
     public string Color = "";
     public string Role = "";
     public string Team = "crewmate";
+    public string[] AddOns = Array.Empty<string>();
     public bool Won;
     public string? Death; // kill, vote, judge, left ; null = vivant
     public byte? KilledBy;
@@ -66,6 +67,7 @@ internal sealed class GameRecord
             color = p.Color,
             role = p.Role,
             team = p.Team,
+            add_ons = p.AddOns,
             won = p.Won,
             death = p.Death,
             killed_by = p.KilledBy,
