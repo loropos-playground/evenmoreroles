@@ -65,6 +65,7 @@ internal static class Welcome
                 KnownRoles[client.Id] = RoleGuide.ChosenRoles();
                 if (Greeted.Add(client.Id)) Greet(client.Character);
                 else SendComposition(client.Character); // De retour après une partie.
+                return; // Un joueur à la fois, pour ne pas tout envoyer d'un coup dans un lobby plein.
             }
         }
     }
@@ -75,11 +76,13 @@ internal static class Welcome
     {
         if (!_inLobby) return;
         var chosen = RoleGuide.ChosenRoles();
+        var sent = 0;
         foreach (var client in AmongUsClient.Instance.allClients)
         {
             if (client == null || !KnownRoles.TryGetValue(client.Id, out var known) || known == chosen) continue;
             KnownRoles[client.Id] = chosen;
-            SendComposition(client.Character);
+            var player = client.Character;
+            Later.Run(0.2f * sent++, () => SendComposition(player));
         }
     }
 
