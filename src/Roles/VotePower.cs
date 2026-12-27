@@ -13,7 +13,7 @@ internal static class VotePower
     [HarmonyPrefix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote), typeof(PlayerId), typeof(PlayerId))]
     private static bool OnVote(MeetingHud __instance, PlayerId srcPlayerId, PlayerId suspectPlayerId)
     {
-        if (!GameState.AmHost || srcPlayerId.Value == suspectPlayerId.Value) return true;
+        if (!GameState.AmHost) return true;
         var role = CustomRoles.Of(srcPlayerId.Value);
         if (role == null || !CanVote(__instance, srcPlayerId.Value)) return true;
 
@@ -39,7 +39,7 @@ internal static class VotePower
         return false;
     }
 
-    private static PlayerControl? FindAlive(byte playerId)
+    public static PlayerControl? FindAlive(byte playerId)
     {
         foreach (var player in PlayerControl.AllPlayerControls)
         {

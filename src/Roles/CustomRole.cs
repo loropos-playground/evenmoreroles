@@ -63,10 +63,11 @@ internal abstract class CustomRole
     /// <summary>Oublie la partie précédente.</summary>
     public virtual void OnGameStart() { }
 
-    public virtual void OnMeetingStart() { }
+    /// <summary>Appelé chez l'hôte au début d'une réunion, si le joueur est vivant.</summary>
+    public virtual void OnMeetingStart(PlayerControl player) { }
 
     /// <summary>
-    /// Appelé chez l'hôte quand le joueur vote pour un autre joueur vivant.
+    /// Appelé chez l'hôte quand le joueur vote pour un joueur vivant, qui peut être lui-même.
     /// Renvoie vrai si le vote sert au pouvoir : il est alors annulé, et le joueur doit revoter.
     /// </summary>
     public virtual bool UsesVote(PlayerControl voter, PlayerControl target) => false;

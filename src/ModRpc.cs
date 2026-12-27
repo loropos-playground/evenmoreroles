@@ -18,7 +18,8 @@ internal static class ModRpc
         Settings,
         Vote,
         Roles,
-        Reveal
+        Reveal,
+        Note
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -54,6 +55,9 @@ internal static class ModRpc
                     break;
                 case Kind.Reveal:
                     Roles.Reveals.Add(reader.ReadByte());
+                    break;
+                case Kind.Note:
+                    Roles.Reveals.AddNote(reader.ReadByte(), reader.ReadString());
                     break;
             }
         }

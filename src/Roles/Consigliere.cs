@@ -37,11 +37,11 @@ internal sealed class Consigliere : CustomRole
         _usedThisMeeting = 0;
     }
 
-    public override void OnMeetingStart() => _usedThisMeeting = 0;
+    public override void OnMeetingStart(PlayerControl player) => _usedThisMeeting = 0;
 
     public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
-        if (target.Data.Role.IsImpostor) return false; // Les Imposteurs connaissent déjà le rôle de leurs alliés.
+        if (target.Data.Role.IsImpostor) return false; // Elle-même, ou un allié dont elle connaît déjà le rôle.
         if (_revealed.Count >= (int)_perGame.Value || _usedThisMeeting >= (int)_perMeeting.Value) return false;
         if (!_revealed.Add(target.PlayerId)) return false;
         _usedThisMeeting++;

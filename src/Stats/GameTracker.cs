@@ -79,7 +79,7 @@ internal static class GameTracker
 
             player.Won = data.Role != null && data.Role.DidWin(endReason);
             // Les tâches d'un imposteur sont fausses : elles ne comptent pas.
-            if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = CountTasks(data);
+            if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = TaskCount.Of(data);
         }
 
         game.TestMode |= Features.TestMode.IsRunning;
@@ -193,7 +193,7 @@ internal static class GameTracker
         if (_game == null || __instance.Data == null) return;
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Team != "crewmate") return;
         // Noté à chaque tâche, pour ne rien perdre si le joueur part après sa mort.
-        (player.TasksDone, player.TasksTotal) = CountTasks(__instance.Data);
+        (player.TasksDone, player.TasksTotal) = TaskCount.Of(__instance.Data);
         if (player.TasksTotal > 0 && player.TasksDone >= player.TasksTotal) player.TaskTime ??= _game.Seconds;
     });
 
@@ -220,19 +220,6 @@ internal static class GameTracker
         "crewmate" => GameManager.Instance.DidHumansWin(endReason),
         _ => false // Un Neutre mort ne gagne pas après coup. À revoir quand ces rôles existeront.
     };
-
-    private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)
-    {
-        int done = 0, total = 0;
-        if (data.Tasks == null) return (done, total);
-        foreach (var task in data.Tasks)
-        {
-            total++;
-            if (task.Complete) done++;
-        }
-
-        return (done, total);
-    }
 
     /// <summary>Une erreur dans les stats ne doit jamais gêner la partie.</summary>
     private static void Safely(Action action)

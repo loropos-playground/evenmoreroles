@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
 using TMPro;
@@ -66,6 +67,11 @@ internal static class DeadRoleInfo
                 name = RoleDisplay.WithRole(name, Describe(role, data, dead), role.Team);
                 FitOnOneLine(area.NameText);
             }
+            else if (Reveals.NoteOn(id) is { } note)
+            {
+                name = RoleDisplay.WithNote(name, note);
+                FitOnOneLine(area.NameText);
+            }
 
             SetText(area.NameText, name);
         }
@@ -82,11 +88,14 @@ internal static class DeadRoleInfo
     /// <summary>Le dernier rôle connu d'un joueur de son vivant, rôles du jeu compris.</summary>
     public static string? KnownName(byte id) => RolesWhenAlive.TryGetValue(id, out var role) ? role.Name : null;
 
+    /// <summary>Tous les rôles présents dans la partie, sauf celui d'un joueur. L'hôte les connaît tous.</summary>
+    public static List<(string Name, Team Team)> RolesInGame(byte except) => RolesWhenAlive.Where(known => known.Key != except)
+        .Select(known => (known.Value.Name, known.Value.Team)).Distinct().ToList();
+
     private static void RememberRole(NetworkedPlayerInfo data)
     {
         if (data.IsDead || data.Role == null) return;
-        RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data),
-            CustomRoles.Of(data.PlayerId)?.Team ?? (data.Role.IsImpostor ? Team.Impostor : Team.Crewmate));
+        RolesWhenAlive[data.PlayerId] = new KnownRole(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
     }
 
     private static void UpdateLabel(PlayerControl player, TextMeshPro name, bool visible, bool showTasks)
@@ -108,7 +117,7 @@ internal static class DeadRoleInfo
     private static string Describe(KnownRole role, NetworkedPlayerInfo data, bool showTasks)
     {
         if (!showTasks || role.Team != Team.Crewmate) return role.Name;
-        var (done, total) = CountTasks(data);
+        var (done, total) = TaskCount.Of(data);
         return $"{role.Name} {done}/{total}";
     }
 
@@ -140,19 +149,5 @@ internal static class DeadRoleInfo
         label.fontSize = name.fontSize * 0.65f;
         label.enableWordWrapping = false;
         return label;
-    }
-
-    private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)
-    {
-        var done = 0;
-        var total = 0;
-        if (data.Tasks == null) return (done, total);
-        foreach (var task in data.Tasks)
-        {
-            total++;
-            if (task.Complete) done++;
-        }
-
-        return (done, total);
     }
 }

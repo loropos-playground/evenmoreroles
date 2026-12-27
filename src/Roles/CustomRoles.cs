@@ -16,12 +16,13 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class CustomRoles
 {
-    public static readonly CustomRole[] All = { new Consigliere() };
+    public static readonly CustomRole[] All = { new Consigliere(), new Voyante(), new Tosseur() };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
     // Pendant le tirage du jeu : place d'un Imposteur (0 pour le premier choisi) et rôle du mod qui l'attend.
     private static readonly Dictionary<int, CustomRole> ImpostorSlots = new();
+    private static readonly HashSet<byte> NotPlainCrewmates = new(); // Imposteurs et rôles gardés du jeu, comme le Juge.
     private static bool _selecting;
     private static int _impostorsSeen;
 
@@ -30,7 +31,14 @@ internal static class CustomRoles
     public static CustomRole? OfLocalPlayer => PlayerControl.LocalPlayer == null ? null : Of(PlayerControl.LocalPlayer.PlayerId);
 
     /// <summary>Nom du rôle exact d'un joueur vivant.</summary>
-    public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? data.Role.NiceName;
+    public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? data.Role.Role switch
+    {
+        RoleTypes.Crewmate => BaseRole.Crewmate.Name,
+        RoleTypes.Impostor => BaseRole.Impostor.Name,
+        _ => data.Role.NiceName
+    };
+
+    public static Team TeamOf(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Team ?? (data.Role.IsImpostor ? Team.Impostor : Team.Crewmate);
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void ForgetLastGame()
@@ -49,6 +57,7 @@ internal static class CustomRoles
     {
         Assigned.Clear();
         ImpostorSlots.Clear();
+        NotPlainCrewmates.Clear();
         _impostorsSeen = 0;
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
@@ -67,7 +76,9 @@ internal static class CustomRoles
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
     private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
     {
-        if (!_selecting || !RoleManager.IsImpostorRole(roleType)) return;
+        if (!_selecting) return;
+        if (roleType != RoleTypes.Crewmate) NotPlainCrewmates.Add(__instance.PlayerId);
+        if (!RoleManager.IsImpostorRole(roleType)) return;
         if (!ImpostorSlots.Remove(_impostorsSeen++, out var role)) return;
         Assigned[__instance.PlayerId] = role;
         roleType = RoleTypes.Impostor;
@@ -81,8 +92,21 @@ internal static class CustomRoles
         VanillaRoles.RestoreAfterDraw();
         if (ImpostorSlots.Count > 0)
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
+        AssignCrewmates();
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
+    }
+
+    // Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
+    private static void AssignCrewmates()
+    {
+        var free = new List<byte>();
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
+
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Crewmate && r.Enabled.Enabled));
+        var players = Shuffle(free);
+        for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }
 
     public static int CountPlayers()
@@ -127,6 +151,10 @@ internal static class CustomRoles
     private static void OnMeetingStart()
     {
         if (!GameState.AmHost) return;
-        foreach (var role in Assigned.Values) role.OnMeetingStart();
+        foreach (var (id, role) in Assigned)
+        {
+            var player = VotePower.FindAlive(id);
+            if (player != null) role.OnMeetingStart(player);
+        }
     }
 }

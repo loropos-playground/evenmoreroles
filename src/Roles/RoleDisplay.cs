@@ -16,6 +16,9 @@ internal static class RoleDisplay
     public static string WithRole(string name, string role, Team team) =>
         $"{name}{Separator}<color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(CustomRole.ColorOf(team))}>{role}</color></size>";
 
+    /// <summary>Pseudo suivi d'un texte déjà coloré.</summary>
+    public static string WithNote(string name, string note) => $"{name}{Separator}{note}</size>";
+
     public static string WithoutRole(string name)
     {
         var end = name.IndexOf(Separator, System.StringComparison.Ordinal);

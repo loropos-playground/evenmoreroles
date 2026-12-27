@@ -7,7 +7,7 @@ namespace EvenMoreRoles.Chat;
 
 /// <summary>
 /// Accueil en trois messages privés, une fois par joueur et par lobby : le lobby est moddé, les rôles actifs, les commandes.
-/// La composition revient à chaque retour dans le lobby, puis au lancement si l'hôte l'a changée.
+/// La composition revient à chaque retour dans le lobby, puis 10 s après le dernier changement de l'hôte, ou au lancement.
 /// L'hôte les reçoit aussi, pour voir ce que voient les autres.
 /// </summary>
 [HarmonyPatch]
@@ -16,6 +16,9 @@ internal static class Welcome
     // Le nouveau venu doit d'abord avoir créé les personnages du lobby, sinon les messages se perdent.
     private const float LoadingTime = 3f;
     private const float TimeBetweenMessages = 1.5f;
+
+    // L'hôte change souvent plusieurs rôles de suite : on attend qu'il ait fini.
+    private const float QuietTime = 10f;
 
     private const string Hello = "<b>Bienvenue !</b> Ce lobby est <b>moddé</b> : il ajoute des rôles à la partie. " +
         "Tu n'as <b>rien à installer</b> pour jouer.";
@@ -29,6 +32,8 @@ internal static class Welcome
     private static readonly HashSet<int> Greeted = new();
     private static readonly Dictionary<int, float> ReadyAt = new();
     private static readonly Dictionary<int, string> KnownRoles = new(); // Rôles choisis au dernier envoi de la composition.
+    private static string _chosen = "";
+    private static float _changedAt;
     private static int _gameId;
     private static bool _inLobby;
     private static float _nextCheck;
@@ -56,21 +61,37 @@ internal static class Welcome
             Greeted.Clear();
         }
 
+        var chosen = RoleGuide.ChosenRoles();
+        if (chosen != _chosen)
+        {
+            _chosen = chosen;
+            _changedAt = Time.time;
+        }
+
+        // Un joueur à la fois, pour ne pas tout envoyer d'un coup dans un lobby plein.
         foreach (var client in AmongUsClient.Instance.allClients)
         {
-            if (client == null || KnownRoles.ContainsKey(client.Id) || !IsReady(client.Character)) continue;
+            if (client == null || !IsReady(client.Character)) continue;
+            if (KnownRoles.TryGetValue(client.Id, out var known))
+            {
+                if (known == chosen || Time.time < _changedAt + QuietTime) continue;
+                KnownRoles[client.Id] = chosen;
+                SendComposition(client.Character);
+                return;
+            }
+
             if (!ReadyAt.TryGetValue(client.Id, out var time)) ReadyAt[client.Id] = Time.time + LoadingTime;
             else if (Time.time >= time)
             {
-                KnownRoles[client.Id] = RoleGuide.ChosenRoles();
+                KnownRoles[client.Id] = chosen;
                 if (Greeted.Add(client.Id)) Greet(client.Character);
                 else SendComposition(client.Character); // De retour après une partie.
-                return; // Un joueur à la fois, pour ne pas tout envoyer d'un coup dans un lobby plein.
+                return;
             }
         }
     }
 
-    // L'hôte a pu changer la composition depuis : chacun doit connaître celle de la partie qui commence.
+    // L'hôte a pu changer la composition juste avant de lancer : chacun doit connaître celle de la partie qui commence.
     [HarmonyPostfix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ReallyBegin))]
     private static void OnCountdown()
     {

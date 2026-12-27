@@ -25,7 +25,14 @@ internal static class Highlight
 
     /// <summary>Nom du rôle exact d'un joueur vivant, à la couleur de son camp.</summary>
     public static string RoleOf(NetworkedPlayerInfo data) =>
-        Paint(CustomRoles.RoleName(data), CustomRoles.Of(data.PlayerId)?.Team ?? (data.Role.IsImpostor ? Team.Impostor : Team.Crewmate));
+        Paint(CustomRoles.RoleName(data), CustomRoles.TeamOf(data));
+
+    public static string CampOf(NetworkedPlayerInfo data) => CustomRoles.TeamOf(data) switch
+    {
+        Team.Impostor => Paint("Imposteur", Team.Impostor),
+        Team.Neutral => Paint("Neutre", Team.Neutral),
+        _ => Paint("Coéquipier", Team.Crewmate)
+    };
 
     private static string ColorName(Team? team) => team switch
     {
