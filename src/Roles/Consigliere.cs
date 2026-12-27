@@ -53,7 +53,6 @@ internal sealed class Consigliere : CustomRole
             if (player == null || player.Data == null || player.Data.Disconnected) continue;
             if (player.Data.Role == null || !player.Data.Role.IsImpostor) continue;
 
-            Reveals.Send(player, target.PlayerId);
             ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), player.PlayerId == voter.PlayerId
                 ? $"{reveal} {Highlight.Bold("Ton vote est annulé : revote")} pour qu'il compte. Révélations restantes : {Highlight.Bold($"{left}")}."
                 : reveal);

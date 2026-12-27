@@ -18,7 +18,6 @@ internal static class ModRpc
         Settings,
         Vote,
         Roles,
-        Reveal,
         Note,
         MapPoint
     }
@@ -54,11 +53,8 @@ internal static class ModRpc
                 case Kind.Roles:
                     Roles.CustomRoles.Read(reader);
                     break;
-                case Kind.Reveal:
-                    Roles.Reveals.Add(reader.ReadByte());
-                    break;
                 case Kind.Note:
-                    Roles.Reveals.AddNote(reader.ReadByte(), reader.ReadString());
+                    Roles.MeetingNotes.Add(reader.ReadByte(), reader.ReadString());
                     break;
                 case Kind.MapPoint:
                     Roles.MapPoints.Set(reader.ReadByte(), new UnityEngine.Vector2(reader.ReadSingle(), reader.ReadSingle()));

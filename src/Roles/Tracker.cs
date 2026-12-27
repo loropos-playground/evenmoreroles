@@ -52,7 +52,7 @@ internal sealed class Tracker : CustomRole
         _tracked.Add((target.PlayerId, ColorName(target), ""));
         _nextUpdate = 0f;
 
-        Reveals.SendNote(voter, target.PlayerId, Highlight.Bold("suivi"));
+        MeetingNotes.Send(voter, target.PlayerId, Highlight.Bold("suivi"));
         var left = (int)_perGame.Value - _tracked.Count;
         ModMessage.SendPrivate(voter, Highlight.Paint(Name, Team),
             $"Tu suis {Highlight.Bold(ModMessage.PlainName(target))} jusqu'à la fin de la partie. Après la réunion, tu verras sa salle au-dessus de ton pseudo, ou sa position sur ta carte si tu as le mod. " +

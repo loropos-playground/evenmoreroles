@@ -44,7 +44,7 @@ internal sealed class Tosseur : CustomRole
         if (first == null)
         {
             _first = target.PlayerId;
-            Reveals.SendNote(voter, target.PlayerId, Highlight.Bold("à comparer"));
+            MeetingNotes.Send(voter, target.PlayerId, Highlight.Bold("à comparer"));
             ModMessage.SendPrivate(voter, title, $"Tu compares {name}. {Highlight.Bold("Vote pour un deuxième joueur")}. " +
                 $"Si tu revotes pour {name}, ce sera un vrai vote.");
             return true;
@@ -55,8 +55,8 @@ internal sealed class Tosseur : CustomRole
         _usedThisMeeting = true;
 
         var result = Highlight.Bold(AreSameCamp(first, target) ? "même camp" : "camps différents");
-        Reveals.SendNote(voter, first.PlayerId, result);
-        Reveals.SendNote(voter, target.PlayerId, result);
+        MeetingNotes.Send(voter, first.PlayerId, result);
+        MeetingNotes.Send(voter, target.PlayerId, result);
         var left = _perGame.Enabled ? $" Comparaisons restantes : {Highlight.Bold($"{(int)_perGame.Value - _used}")}." : "";
         ModMessage.SendPrivate(voter, title, $"{Highlight.Bold(ModMessage.PlainName(first))} et {name} : {result}. " +
             $"{Highlight.Bold("Tes votes sont annulés : revote")} pour voter vraiment.{left}");

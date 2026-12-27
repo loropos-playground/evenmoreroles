@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Une fois mort, affiche le rôle de chaque joueur (et ses tâches s'il est crewmate),
 /// au-dessus des têtes, et à côté du pseudo en réunion. Visible seulement par les joueurs qui ont le mod.
-/// De son vivant, un joueur ne voit que les rôles qui lui ont été révélés, son propre rôle du mod et celui de ses alliés Imposteurs.
+/// De son vivant, un joueur ne voit que son propre rôle du mod et celui de ses alliés Imposteurs.
 /// </summary>
 [HarmonyPatch]
 internal static class DeadRoleInfo
@@ -61,13 +61,13 @@ internal static class DeadRoleInfo
             if (data == null) continue;
 
             var name = RoleDisplay.WithoutRole(area.NameText.text);
-            var visible = dead || Reveals.Contains(id) || IsKnown(data);
+            var visible = dead || IsKnown(data);
             if (visible && RolesWhenAlive.TryGetValue(id, out var role))
             {
                 name = RoleDisplay.WithRole(name, Describe(role, data, dead), role.Team);
                 FitOnOneLine(area.NameText);
             }
-            else if (Reveals.NoteOn(id) is { } note)
+            else if (MeetingNotes.On(id) is { } note)
             {
                 name = RoleDisplay.WithNote(name, note);
                 FitOnOneLine(area.NameText);
