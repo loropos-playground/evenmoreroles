@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using TMPro;
-using UnityEngine;
 
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Information d'un pouvoir qui change pendant la partie, pour un seul joueur, par exemple la salle d'un joueur suivi.
-/// Sans le mod, elle est écrite au-dessus de son pseudo. Avec le mod, en bas de son écran. Elle disparaît pendant les réunions.
+/// Elle est écrite au-dessus de son pseudo, pour ceux qui n'ont pas le mod, et disparaît pendant les réunions.
+/// Avec le mod, DeadRoleInfo la retire et le pouvoir a son propre affichage.
 /// </summary>
 [HarmonyPatch]
 internal static class StatusLine
@@ -16,10 +15,6 @@ internal static class StatusLine
     private static readonly Dictionary<byte, string> Lines = new();
     private static bool _paused;
     private static bool _meetingSeen;
-
-    // Chez chaque joueur qui a le mod : ce qu'il lit lui-même.
-    private static string _mine = "";
-    private static TextMeshPro? _label;
 
     public static string? Of(byte playerId) => Lines.TryGetValue(playerId, out var text) ? text : null;
 
@@ -38,28 +33,18 @@ internal static class StatusLine
     /// <param name="text">Une ligne par information. Vide pour ne plus rien afficher.</param>
     public static void Set(PlayerControl player, string text)
     {
-        if (!GameState.AmHost || (Of(player.PlayerId) ?? "") == text) return;
+        if (!GameState.AmHost || player.AmOwner || (Of(player.PlayerId) ?? "") == text) return;
         if (text == "") Lines.Remove(player.PlayerId);
         else Lines[player.PlayerId] = text;
 
-        if (player.AmOwner)
-        {
-            Show(text);
-            return;
-        }
-
         Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
-        ModRpc.SendFromHost(ModRpc.Kind.Status, writer => writer.Write(text), player.OwnerId);
     }
-
-    public static void Show(string text) => _mine = text;
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
         Lines.Clear();
         _paused = _meetingSeen = false;
-        _mine = "";
     }
 
     // Avant l'annonce de la réunion : sinon, elle garderait la ligne dans les pseudos des joueurs sans le mod.
@@ -77,41 +62,8 @@ internal static class StatusLine
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
     private static void OnMeetingStart()
     {
-        if (!_paused) BeforeMeeting();
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    private static void Draw(HudManager __instance)
-    {
-        var visible = _mine != "" && GameState.InGame && MeetingHud.Instance == null;
-        if (_label == null)
-        {
-            if (!visible || __instance.roomTracker == null || __instance.roomTracker.text == null) return;
-            _label = CreateLabel(__instance.roomTracker);
-        }
-
-        if (_label.gameObject.activeSelf != visible) _label.gameObject.SetActive(visible);
-        if (visible && _label.text != _mine) _label.SetText(_mine);
-    }
-
-    // Juste au-dessus du nom de la salle où l'on est, avec la même écriture. On ne copie pas l'objet du jeu,
-    // qui peut porter le composant qui suit la salle.
-    private static TextMeshPro CreateLabel(RoomTracker room)
-    {
-        var model = room.text;
-        var item = new GameObject("EMR_StatusLine") { layer = model.gameObject.layer };
-        item.transform.SetParent(model.transform.parent, false);
-        item.transform.localScale = model.transform.localScale;
-        item.transform.localPosition = new Vector3(model.transform.localPosition.x, room.TargetY + 0.4f, model.transform.localPosition.z);
-
-        var label = item.AddComponent<TextMeshPro>();
-        label.font = model.font;
-        label.fontSharedMaterial = model.fontSharedMaterial;
-        label.fontSize = model.fontSize * 0.8f;
-        label.enableWordWrapping = false;
-        label.alignment = TextAlignmentOptions.Bottom;
-        label.rectTransform.pivot = new Vector2(0.5f, 0f);
-        label.rectTransform.sizeDelta = new Vector2(8f, 1f);
-        return label;
+        if (_paused || !GameState.AmHost) return;
+        Plugin.Logger.LogWarning("Réunion sans annonce : lignes des pouvoirs retirées en retard");
+        BeforeMeeting();
     }
 }

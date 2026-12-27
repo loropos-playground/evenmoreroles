@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Traqueur : en réunion, son vote est annulé et désigne un joueur à suivre jusqu'à la fin de la partie. Il revote ensuite.
-/// Dès la manche suivante, il lit la salle où ce joueur se trouve, mise à jour par à-coups.
+/// Dès la manche suivante, il voit ce joueur sur sa carte avec le mod, ou lit sa salle sans le mod, avec une mise à jour par à-coups.
 /// </summary>
 internal sealed class Tracker : CustomRole
 {
@@ -55,7 +55,7 @@ internal sealed class Tracker : CustomRole
         Reveals.SendNote(voter, target.PlayerId, Highlight.Bold("suivi"));
         var left = (int)_perGame.Value - _tracked.Count;
         ModMessage.SendPrivate(voter, Highlight.Paint(Name, Team),
-            $"Tu suis {Highlight.Bold(ModMessage.PlainName(target))} jusqu'à la fin de la partie : tu liras sa salle après la réunion. " +
+            $"Tu suis {Highlight.Bold(ModMessage.PlainName(target))} jusqu'à la fin de la partie. Après la réunion, tu verras sa salle au-dessus de ton pseudo, ou sa position sur ta carte si tu as le mod. " +
             $"{Highlight.Bold("Ton vote est annulé : revote")} pour qu'il compte." +
             (left > 0 ? $" Personnes que tu peux encore suivre : {Highlight.Bold($"{left}")}." : ""));
         return true;
@@ -68,9 +68,11 @@ internal sealed class Tracker : CustomRole
 
         for (var i = 0; i < _tracked.Count; i++)
         {
-            // La salle d'un joueur mort ou parti ne change plus : le Traqueur ne doit pas l'apprendre ainsi.
+            // La position d'un joueur mort ou parti ne change plus : le Traqueur ne doit pas l'apprendre ainsi.
             var target = VotePower.FindAlive(_tracked[i].Player);
-            if (target != null) _tracked[i] = _tracked[i] with { Room = RoomOf(target) };
+            if (target == null) continue;
+            _tracked[i] = _tracked[i] with { Room = RoomOf(target) };
+            MapPoints.Send(player, target);
         }
 
         StatusLine.Set(player, string.Join("\n", _tracked.Where(tracked => tracked.Room != "").Select(tracked => $"{tracked.Color} : {tracked.Room}")));
