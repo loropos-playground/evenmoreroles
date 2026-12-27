@@ -11,30 +11,30 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class VoteWeight
 {
-    private static bool _sending;
-
-    [HarmonyPrefix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.RpcVotingComplete))]
-    private static bool OnResult(MeetingHud __instance, Il2CppStructArray<MeetingHud.VoterState> states, NetworkedPlayerInfo exiled, bool tie, bool wasOverruled, ushort overruleNonce)
+    // À la place du compte du jeu, dès que tout le monde a voté. Sans voix en plus, ou si le Juge est intervenu, le jeu compte lui-même.
+    [HarmonyPrefix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
+    private static bool OnCheck(MeetingHud __instance)
     {
-        if (_sending || !GameState.AmHost || wasOverruled) return true;
+        if (!GameState.AmHost || __instance.judgeOverrulesQueue is { Count: > 0 }) return true;
+        if (__instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding) return true;
 
         var all = new List<MeetingHud.VoterState>();
-        foreach (var vote in states)
+        var extra = 0;
+        foreach (var area in __instance.playerStates)
         {
+            if (!area.AmDead && !area.DidVote) return true;
+            var vote = new MeetingHud.VoterState { VoterId = area.PlayerId.Value, VotedForId = area.VotedForId.Value };
             all.Add(vote);
-            if (!IsVote(vote.VotedForId)) continue;
-            var voter = VotePower.FindAlive(vote.VoterId);
-            var role = voter == null ? null : CustomRoles.Of(vote.VoterId);
-            for (var extra = role?.VoteWeight(voter!) ?? 1; extra > 1; extra--) all.Add(vote);
+            var voter = IsVote(vote.VotedForId) ? VotePower.FindAlive(vote.VoterId) : null;
+            if (voter == null || CustomRoles.Of(vote.VoterId) is not { } role) continue;
+            for (var weight = role.VoteWeight(voter); weight > 1; weight--, extra++) all.Add(vote);
         }
 
-        if (all.Count == states.Length) return true;
+        if (extra == 0) return true;
 
         var (winner, isTie) = Count(all);
-        Plugin.Logger.LogInfo($"Votes : {all.Count - states.Length} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}");
-        _sending = true;
-        try { __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(all.ToArray()), isTie ? null : GameData.Instance.GetPlayerById(winner), isTie, false, overruleNonce); }
-        finally { _sending = false; }
+        Plugin.Logger.LogInfo($"Votes : {extra} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}");
+        __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(all.ToArray()), isTie ? null : GameData.Instance.GetPlayerById(winner), isTie, false, 0);
         return false;
     }
 

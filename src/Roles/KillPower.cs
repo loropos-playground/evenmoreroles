@@ -84,7 +84,7 @@ internal static class KillPower
     {
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (IsAlive(player) && CustomRoles.Of(player.PlayerId) is { } role && (role.KillCooldown ?? role.ShapeshiftCooldown) != null) SendOptions(player);
+            if (IsAlive(player) && CustomRoles.Of(player.PlayerId) is { SendsOptionsAtStart: true }) SendOptions(player);
     }
 
     /// <summary>
@@ -121,6 +121,7 @@ internal static class KillPower
             return;
         }
 
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : réglages de {role.Id} envoyés à {player.PlayerId}");
         var writer = MessageWriter.Get(SendOption.Reliable);
         writer.StartMessage(6); // Données de jeu pour un seul joueur.
         writer.Write(AmongUsClient.Instance.GameId);

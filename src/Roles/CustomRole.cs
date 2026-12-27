@@ -88,8 +88,11 @@ internal abstract class CustomRole
     /// <summary>Rôle du jeu donné à un Imposteur du mod : c'est ce que voient les joueurs sans mod.</summary>
     public virtual RoleTypes BaseType => RoleTypes.Impostor;
 
-    /// <summary>Faux s'il commence la partie sans aucune tâche.</summary>
+    /// <summary>Faux si ses tâches ne comptent pas. Il en garde une : sans aucune tâche, le jeu d'un joueur sans mod reste bloqué au début.</summary>
     public virtual bool HasTasks => true;
+
+    /// <summary>Vrai si son cooldown et sa vision lui sont envoyés dès la fin de l'écran de début.</summary>
+    public virtual bool SendsOptionsAtStart => KillCooldown != null || ShapeshiftCooldown != null;
 
     /// <summary>Faux quand il ne peut pas utiliser les vents : l'hôte l'en fait sortir.</summary>
     public virtual bool CanVent => true;

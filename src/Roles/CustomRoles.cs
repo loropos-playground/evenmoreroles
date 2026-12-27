@@ -28,6 +28,7 @@ internal static class CustomRoles
     private static int _impostorsSeen;
     private static float _nextUpdate;
     private static bool _introEnded;
+    private static bool _meetingAnnounced;
 
     public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
 
@@ -46,7 +47,7 @@ internal static class CustomRoles
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void ForgetLastGame()
     {
-        _introEnded = false;
+        _introEnded = _meetingAnnounced = false;
         // Selon le chargement, le tirage peut déjà être en cours chez l'hôte : il fait son propre nettoyage.
         if (!GameState.AmHost) Assigned.Clear();
     }
@@ -156,10 +157,11 @@ internal static class CustomRoles
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
     private static void OnIntroEnded() => _introEnded = true;
 
-    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcStartMeeting))]
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
     private static void BeforeMeeting()
     {
-        if (!GameState.AmHost || !GameState.InGame) return;
+        if (!GameState.AmHost || !GameState.InGame || _meetingAnnounced) return;
+        _meetingAnnounced = true;
         foreach (var role in Assigned.Values) role.BeforeMeeting();
     }
 
@@ -187,6 +189,8 @@ internal static class CustomRoles
     private static void OnMeetingStart()
     {
         if (!GameState.AmHost) return;
+        BeforeMeeting(); // Au cas où la réunion commencerait sans annonce.
+        _meetingAnnounced = false;
         foreach (var (id, role) in Assigned)
         {
             var player = VotePower.FindAlive(id);

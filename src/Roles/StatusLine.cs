@@ -83,7 +83,8 @@ internal static class StatusLine
     }
 
     // Avant l'annonce de la réunion : sinon, elle garderait la ligne dans les pseudos des joueurs sans le mod.
-    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcStartMeeting))]
+    // RpcStartMeeting ne peut pas être patché : le jeu ne passe pas par lui.
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
     private static void BeforeMeeting()
     {
         if (!GameState.AmHost) return;

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Shérif : un Coéquipier sans tâches qui peut tuer. Se tromper de cible le tue.
+/// Shérif : un Coéquipier qui peut tuer. Se tromper de cible le tue.
 /// Pour lui donner un Kill Button, son propre jeu le croit Imposteur tant qu'il a une balle, et voit les vrais Imposteurs en Coéquipiers.
 /// Tous les autres le voient Coéquipier. L'hôte garde les vrais rôles : s'il est Shérif, le mod dessine le bouton lui-même.
 /// </summary>
@@ -52,10 +52,11 @@ internal sealed class Sheriff : CustomRole
     public override string Name => "Shérif";
     public override string Blurb => "Abats les Imposteurs, mais ne te trompe pas";
 
-    public override string Description => "Il n'a pas de tâches : son travail est d'abattre les coupables. Il gagne une balle par round. " +
-        "Si sa cible est un Coéquipier, il meurt. Il ne peut utiliser ni les vents, ni les sabotages.";
+    public override string Description => "Son travail est d'abattre les coupables. Il gagne une balle par round. " +
+        "Si sa cible est un Coéquipier, il meurt. Il ne peut utiliser ni les vents, ni les sabotages. Sa seule tâche ne compte pas.";
 
     public override Team Team => Team.Crewmate;
+    public override bool SendsOptionsAtStart => false; // Seulement avec sa première balle.
     public override float? KillCooldown => _cooldown.Value;
     public override bool ReplacesKill => true;
     public override bool CanVent => false;
@@ -108,7 +109,8 @@ internal sealed class Sheriff : CustomRole
         }
 
         var round = ++_round;
-        Later.Run(ScreenMargin, () => { if (IsStillIn(round, player)) Disguise(player); });
+        // Sans balle, il reste Coéquipier pour son jeu : rien à lui cacher.
+        if (_bullets > 0) Later.Run(ScreenMargin, () => { if (IsStillIn(round, player)) Disguise(player); });
         if (_bullets > 0 && !_armed) Later.Run(ScreenMargin + 0.5f, () => { if (IsStillIn(round, player) && _bullets > 0) Arm(player); });
         else if (player.AmOwner) RestartOwnTimer(player);
     }
@@ -121,6 +123,7 @@ internal sealed class Sheriff : CustomRole
     {
         if (_armed) return;
         _armed = true;
+        KillPower.SendOptions(player);
         SendRole(player, player, RoleTypes.Impostor);
         // Le bouton arrive prêt à tirer : le bouclier qui se brise le remet en cooldown, et annonce la balle.
         Later.Run(0.5f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, _cooldown.Value); });
@@ -213,6 +216,7 @@ internal sealed class Sheriff : CustomRole
     private static void SendRole(PlayerControl viewer, PlayerControl player, RoleTypes role)
     {
         if (viewer.AmOwner) return; // L'hôte garde les vrais rôles.
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : le jeu de {viewer.PlayerId} voit {player.PlayerId} en {role}");
         var writer = AmongUsClient.Instance.StartRpcImmediately(player.NetId, (byte)RpcCalls.SetRole, SendOption.Reliable, viewer.OwnerId);
         writer.Write((ushort)role);
         writer.Write(true); // Remplace le rôle déjà reçu.
@@ -226,11 +230,12 @@ internal sealed class Sheriff : CustomRole
         return null;
     }
 
-    // Le déguisement revient au début de la manche suivante.
-    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.RpcVotingComplete))]
-    private static void BeforeEjection()
+    // Dès que le résultat du vote s'affiche. Le déguisement revient au début de la manche suivante.
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]
+    private static void BeforeEjection(MeetingHud __instance)
     {
-        if (GameState.AmHost && Find() is { AmOwner: false } sheriff && CustomRoles.Of(sheriff.PlayerId) is Sheriff { _disguised: true } role) role.TellTruth(sheriff);
+        if (!GameState.AmHost || __instance.state is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding)) return;
+        if (Find() is { AmOwner: false } sheriff && CustomRoles.Of(sheriff.PlayerId) is Sheriff { _disguised: true } role) role.TellTruth(sheriff);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
@@ -266,10 +271,33 @@ internal sealed class Sheriff : CustomRole
     private static bool BlockSabotage(PlayerControl player) =>
         !GameState.AmHost || player == null || CustomRoles.Of(player.PlayerId) is not Sheriff;
 
+    // Une liste vide bloque le jeu sans mod sur un écran noir au début : il garde une tâche, courte si possible.
     [HarmonyPrefix, HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.RpcSetTasks))]
-    private static void RemoveTasks(NetworkedPlayerInfo __instance, ref Il2CppStructArray<byte> taskTypeIds)
+    private static void KeepOneTask(NetworkedPlayerInfo __instance, ref Il2CppStructArray<byte> taskTypeIds)
     {
-        if (GameState.AmHost && CustomRoles.Of(__instance.PlayerId) is { HasTasks: false }) taskTypeIds = new Il2CppStructArray<byte>(0);
+        if (!GameState.AmHost || taskTypeIds.Length <= 1 || CustomRoles.Of(__instance.PlayerId) is not { HasTasks: false }) return;
+        var kept = taskTypeIds[0];
+        foreach (var id in taskTypeIds)
+        {
+            if (ShipStatus.Instance.GetTaskById(id) is not { Length: NormalPlayerTask.TaskLength.Short }) continue;
+            kept = id;
+            break;
+        }
+
+        taskTypeIds = new Il2CppStructArray<byte>(new[] { kept });
+    }
+
+    // Cette tâche ne doit pas retarder la victoire des Coéquipiers.
+    [HarmonyPostfix, HarmonyPatch(typeof(GameData), nameof(GameData.RecomputeTaskCounts))]
+    private static void IgnoreTask(GameData __instance)
+    {
+        if (Find() is not { } sheriff || sheriff.Data.Tasks == null || sheriff.Data.Role == null || !sheriff.Data.Role.TasksCountTowardProgress) return;
+        if (sheriff.Data.IsDead && !GameManager.Instance.LogicOptions.GetGhostsDoTasks()) return;
+        foreach (var task in sheriff.Data.Tasks)
+        {
+            __instance.TotalTasks--;
+            if (task.Complete) __instance.CompletedTasks--;
+        }
     }
 
     // ---------------------------------------------------------------- avec le mod
