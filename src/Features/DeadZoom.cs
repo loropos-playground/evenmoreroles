@@ -1,8 +1,6 @@
-using System;
 using System.Collections;
-using BepInEx.Unity.IL2CPP.Utils;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
-using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace EvenMoreRoles.Features;
@@ -14,16 +12,17 @@ namespace EvenMoreRoles.Features;
 [HarmonyPatch]
 internal static class DeadZoom
 {
-    public const float NormalSize = 3f;
+    private const float NormalSize = 3f;
     private const float MaxSize = 12f;
     private const float Step = 1f;
 
     private static float _chosenSize = NormalSize;
+    private static bool _restoring;
 
     /// <summary>Taille à afficher maintenant.</summary>
-    public static float Size { get; private set; } = NormalSize;
+    private static float Size { get; set; } = NormalSize;
 
-    public static bool IsZoomed => Size > NormalSize;
+    private static bool IsZoomed => Size > NormalSize;
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update(HudManager __instance)
@@ -62,7 +61,7 @@ internal static class DeadZoom
         if (IsZoomed) SetCamera(NormalSize);
     }
 
-    public static void SetCamera(float size)
+    private static void SetCamera(float size)
     {
         var camera = Camera.main;
         if (camera != null) camera.orthographicSize = size;
@@ -72,37 +71,34 @@ internal static class DeadZoom
         Minigame.Instance == null
         && (MapBehaviour.Instance == null || !MapBehaviour.Instance.IsOpen)
         && !hud.Chat.IsOpenOrOpening;
-}
 
-/// <summary>
-/// Applique le dézoom seulement pendant le dessin de l'image, et seulement à la caméra de la carte. Le jeu place l'interface
-/// et lit les clics avec la taille de cette caméra : comme il la voit toujours normale, les boutons gardent leur taille.
-/// </summary>
-internal sealed class DeadZoomCamera : MonoBehaviour
-{
-    private bool _running;
-
-    public DeadZoomCamera(IntPtr pointer) : base(pointer) { }
-
-    private void LateUpdate()
+    // Le dézoom n'existe que pendant le dessin de l'image, et seulement pour la caméra de la carte. Le jeu place l'interface
+    // et lit les clics avec la taille de cette caméra : comme il la voit toujours normale, les boutons gardent leur taille.
+    // Pas de composant ajouté au démarrage : le type à enregistrer dans le jeu est soupçonné de bloquer la connexion au compte.
+    [HarmonyPostfix, HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]
+    private static void BeforeDrawing(ModManager __instance)
     {
-        if (!DeadZoom.IsZoomed) return;
-        DeadZoom.SetCamera(DeadZoom.Size);
-        if (_running) return;
-        _running = true;
-        this.StartCoroutine(RestoreAfterDrawing());
+        if (!IsZoomed)
+        {
+            _restoring = false; // Un changement de scène a pu arrêter la remise à la normale.
+            return;
+        }
+
+        SetCamera(Size);
+        if (_restoring) return;
+        _restoring = true;
+        __instance.StartCoroutine(RestoreAfterDrawing().WrapToIl2Cpp());
     }
 
-    [HideFromIl2Cpp]
-    private IEnumerator RestoreAfterDrawing()
+    private static IEnumerator RestoreAfterDrawing()
     {
         var endOfFrame = new WaitForEndOfFrame();
         do
         {
             yield return endOfFrame;
-            DeadZoom.SetCamera(DeadZoom.NormalSize);
-        } while (DeadZoom.IsZoomed);
+            SetCamera(NormalSize);
+        } while (IsZoomed);
 
-        _running = false;
+        _restoring = false;
     }
 }
