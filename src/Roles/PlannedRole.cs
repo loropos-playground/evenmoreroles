@@ -91,7 +91,6 @@ internal sealed class PlannedRole
 
     private static Setting Toggle(string key, string title, bool on) => Setting.Toggle(key, title, on);
     private static Setting Count(string key, string title, float value, float min, float max) => Setting.Count(key, title, value, min, max);
-    private static Setting CountOrInfinite(string key, string title, float value, float max) => Setting.OrInfinite(key, title, value, max, 1f, "");
     private static Setting SecondsOrInfinite(string key, string title, float value, float max, float step) => Setting.OrInfinite(key, title, value, max, step, " s");
     private static Setting Seconds(string key, string title, float value, float min, float max, float step) => Setting.Seconds(key, title, value, min, max, step);
     private static Setting Percent(string key, string title, float value, float min, float max) => Setting.Number(key, title, value, min, max, 5f, " %");

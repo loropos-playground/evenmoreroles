@@ -32,20 +32,26 @@ Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte attribue
 joueurs sans mod les ont aussi.
 
 L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
-Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles pas encore codés (`PlannedRole.cs`) y sont en sombre, avec
+Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2, pas encore codés (`PlannedRole.cs`), y sont en sombre, avec
 leurs futurs réglages, mais ne peuvent pas être activés. L'illustration
 d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
 tirés, sauf le Juge (`VanillaRoles.cs`).
 
 Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). Le menu et `/role` montrent combien il en restera.
 
-| Rôle | Fichier | Pouvoir |
-| --- | --- | --- |
-| Conseillère | `Consigliere.cs` | Son vote est annulé et révèle le rôle visé aux Imposteurs, puis elle revote |
+| Camp | Rôles et fichiers |
+| --- | --- |
+| Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Shérif (`Sheriff.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
+| Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Solitaire (`Loner.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
+| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`), Voleur (`Thief.cs`) |
+| Add-ons | Appât, Arbitre (`AddOns.cs`) |
+
+Le pouvoir et les réglages de chaque rôle sont dans `site/roles.json`, affiché par le site.
 
 Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`, et y répondre aux votes avec `UsesVote` si son
 pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
-joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Le tirage ne gère que les Imposteurs pour l'instant.
+joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Un add-on hérite de `AddOn`. Les Neutres prennent
+la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
 Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.
 
 ## Messages et commandes
