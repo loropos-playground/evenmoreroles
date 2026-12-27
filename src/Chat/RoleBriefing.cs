@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using EvenMoreRoles.Roles;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Chat;
@@ -26,7 +25,7 @@ internal static class RoleBriefing
         Waiting.Clear();
         if (!GameState.AmHost || !GameState.InGame) return;
         foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = RoleGuide.Describe(NameOf(data));
+            if (data != null && !data.Disconnected && data.Role != null) Waiting[data.PlayerId] = RoleGuide.DescribeRoleOf(data);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
@@ -47,8 +46,4 @@ internal static class RoleBriefing
 
         Waiting.Clear();
     }
-
-    // Le nom du Juge vient du jeu, dans la langue de l'hôte : sa fiche utilise le nôtre.
-    private static string NameOf(NetworkedPlayerInfo data) =>
-        VanillaRoles.IsKept(data.Role.Role) ? PlannedRole.Judge.Name : CustomRoles.RoleName(data);
 }

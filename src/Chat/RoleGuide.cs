@@ -65,6 +65,11 @@ internal static class RoleGuide
         return (title, Highlight.PaintNames(planned.Description) + (active ? "" : Disabled));
     }
 
+    /// <summary>Titre et texte de la fiche du rôle d'un joueur vivant.</summary>
+    public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data) =>
+        // Le nom du Juge vient du jeu, dans la langue de l'hôte : sa fiche utilise le nôtre.
+        Describe(VanillaRoles.IsKept(data.Role.Role) ? PlannedRole.Judge.Name : CustomRoles.RoleName(data));
+
     private static string DescribeCoded(CustomRole role)
     {
         var text = new StringBuilder(Highlight.PaintNames(role.Description));

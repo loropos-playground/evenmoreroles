@@ -59,6 +59,13 @@ internal sealed class Consigliere : CustomRole
                 : reveal);
         }
 
+        // Dans un second message, pour que la consigne de revoter reste bien visible.
+        var (title, text) = RoleGuide.DescribeRoleOf(target.Data);
+        Later.Run(1f, () =>
+        {
+            if (voter != null && voter.Data != null && !voter.Data.Disconnected) ModMessage.SendPrivate(voter, title, text);
+        });
+
         return true;
     }
 }

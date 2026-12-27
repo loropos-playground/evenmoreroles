@@ -12,7 +12,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "fr.evenmoreroles.mod";
     public const string Name = "Even More Roles";
-    public const string Version = "0.10.1";
+    public const string Version = "0.10.2";
 
     internal static ManualLogSource Logger { get; private set; } = null!;
 
