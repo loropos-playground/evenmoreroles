@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Settings;
 
-/// <summary>Une composition du mode Ranked : deux Imposteurs, un Neutre et quatre Coéquipiers, par identifiant.</summary>
+/// <summary>Une composition du mode Ranked : deux Imposteurs, deux Neutres (un qui gagne par les votes, un sur la carte) et quatre Coéquipiers, par identifiant.</summary>
 internal sealed record RankedComposition(string Name, params string[] Ids);
 
 /// <summary>
@@ -28,11 +28,11 @@ internal static class RankedMode
 
     private static readonly RankedComposition[] Compositions =
     {
-        new("L'enquête", "consigliere", "vampire", "jester", "voyante", "doctor", "mayor", "snitch"),
-        new("Le duel des Devins", "evil-guesser", "deathtask", "hitman", "nice-guesser", "tracker", "journalist", "double-agent"),
-        new("La nuit grise", "camouflager", "mercenary", "arsonist", "sniffeur", "hacker", JudgePower.Id, "doctor"),
-        new("La malédiction", "witch", "inhibitor", "taskito", JudgePower.Id, "voyante", "tosseur", "mayor"),
-        new("La traque", "bounty-hunter", "penguin", "jester", "double-agent", "snitch", "tosseur", "journalist")
+        new("L'enquête", "consigliere", "vampire", "jester", "taskito", "voyante", "doctor", "mayor", "snitch"),
+        new("Le duel des Devins", "evil-guesser", "deathtask", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
+        new("La nuit grise", "camouflager", "mercenary", "arsonist", "hitman", "sniffeur", "hacker", JudgePower.Id, "doctor"),
+        new("La malédiction", "witch", "inhibitor", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
+        new("La traque", "bounty-hunter", "penguin", "jester", "arsonist", "double-agent", "snitch", "tosseur", "journalist")
     };
 
     private const byte None = 255;
