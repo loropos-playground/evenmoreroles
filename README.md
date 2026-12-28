@@ -130,11 +130,11 @@ En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions
 
 | Composition | Imposteurs | Neutres | Coéquipiers |
 | --- | --- | --- | --- |
-| L'enquête | Conseillère, Vampire | Bouffon, Taskito | Voyante, Docteur, Maire, Balance |
-| Le duel des Devins | Méchant Devin, Contremaître | Hitman, Taskito | Gentil Devin, Traqueur, Journaliste, Agent double |
-| La nuit grise | Camoufleur, Mercenaire | Pyromane, Hitman | Sniffeur, Hackeur, Juge, Docteur |
-| La malédiction | Sorcière, Inhibiteur | Taskito, Bouffon | Juge, Voyante, Tosseur, Maire |
-| La traque | Chasseur de primes, Pingouin | Bouffon, Pyromane | Agent double, Balance, Tosseur, Journaliste |
+| L'enquête | Conseillère, Mercenaire | Bouffon, Taskito | Voyante, Docteur, Maire, Balance |
+| Sous pression | Inhibiteur, Contremaître | Hitman, Taskito | Gentil Devin, Traqueur, Journaliste, Agent double |
+| La nuit grise | Camoufleur, Pingouin | Pyromane, Hitman | Sniffeur, Hackeur, Juge, Docteur |
+| La malédiction | Sorcière, Méchant Devin | Taskito, Bouffon | Juge, Voyante, Tosseur, Maire |
+| La traque | Chasseur de primes, Vampire | Bouffon, Pyromane | Agent double, Balance, Tosseur, Journaliste |
 
 Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 

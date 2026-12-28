@@ -28,11 +28,11 @@ internal static class RankedMode
 
     private static readonly RankedComposition[] Compositions =
     {
-        new("L'enquête", "consigliere", "vampire", "jester", "taskito", "voyante", "doctor", "mayor", "snitch"),
-        new("Le duel des Devins", "evil-guesser", "deathtask", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
-        new("La nuit grise", "camouflager", "mercenary", "arsonist", "hitman", "sniffeur", "hacker", JudgePower.Id, "doctor"),
-        new("La malédiction", "witch", "inhibitor", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
-        new("La traque", "bounty-hunter", "penguin", "jester", "arsonist", "double-agent", "snitch", "tosseur", "journalist")
+        new("L'enquête", "consigliere", "mercenary", "jester", "taskito", "voyante", "doctor", "mayor", "snitch"),
+        new("Sous pression", "inhibitor", "deathtask", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
+        new("La nuit grise", "camouflager", "penguin", "arsonist", "hitman", "sniffeur", "hacker", JudgePower.Id, "doctor"),
+        new("La malédiction", "witch", "evil-guesser", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
+        new("La traque", "bounty-hunter", "vampire", "jester", "arsonist", "double-agent", "snitch", "tosseur", "journalist")
     };
 
     private const byte None = 255;
