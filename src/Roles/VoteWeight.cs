@@ -13,7 +13,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class VoteWeight
 {
-    // À la place du compte du jeu, dès que tout le monde a voté. Sans voix en plus, ou si le Juge est intervenu, le jeu compte lui-même.
+    // À la place du compte du jeu, dès que tout le monde a voté. Sans voix en plus, sans vote ignoré, ou si le Juge est intervenu, le jeu compte lui-même.
     [HarmonyPrefix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
     private static bool OnCheck(MeetingHud __instance)
     {
@@ -28,6 +28,12 @@ internal static class VoteWeight
             if (!area.AmDead && !area.DidVote) return true;
             var vote = new MeetingHud.VoterState { VoterId = area.PlayerId.Value, VotedForId = area.VotedForId.Value };
             all.Add(vote);
+            if (VotePower.IsDead(vote.VotedForId))
+            {
+                ignored.Add(vote.VoterId); // Un mort ne doit jamais être éjecté.
+                continue;
+            }
+
             var voter = IsVote(vote.VotedForId) ? VotePower.FindAlive(vote.VoterId) : null;
             if (voter == null || CustomRoles.Of(vote.VoterId) is not { } role) continue;
             var weight = role.VoteWeight(voter, vote.VotedForId);
