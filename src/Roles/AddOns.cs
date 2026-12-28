@@ -21,6 +21,7 @@ internal abstract class AddOn : ILobbyRole
     public abstract string Name { get; }
     public abstract string Description { get; }
     public Setting Enabled { get; }
+    public bool IsActive => RankedMode.IsActive(Id, Enabled.Enabled);
 
     /// <summary>Vrai si un Imposteur peut le recevoir.</summary>
     public virtual bool AllowsImpostors => false;
@@ -69,7 +70,7 @@ internal static class AddOns
             if (data != null && !data.Disconnected) players.Add(data.PlayerId);
 
         // Le plus restrictif d'abord : l'Arbitre ouvert aux Imposteurs trouve toujours une autre place.
-        foreach (var addOn in All.Where(addOn => addOn.Enabled.Enabled).OrderBy(addOn => addOn.AllowsImpostors))
+        foreach (var addOn in All.Where(addOn => addOn.IsActive).OrderBy(addOn => addOn.AllowsImpostors))
         {
             var choices = players.Where(id => addOn.AllowsImpostors || !impostors.Contains(id))
                 .OrderBy(id => Owners.ContainsValue(id)).ThenBy(_ => UnityEngine.Random.value).ToList();

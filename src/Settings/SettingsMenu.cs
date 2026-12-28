@@ -49,6 +49,7 @@ internal static class SettingsMenu
                 __instance.checkboxOrigin, __instance.numberOptionOrigin);
             option.transform.localPosition = new Vector3(0.952f, y, -2f);
             __instance.Children.Add(option);
+            if (setting == GameSettings.Ranked) RankedMode.Watch(option.Cast<ToggleOption>());
             foreach (var element in option.GetComponentsInChildren<UiElement>()) __instance.ControllerSelectable.Add(element);
             y -= 0.45f;
         }
@@ -171,6 +172,7 @@ internal static class SettingsMenu
         var setting = Find(option);
         if (setting == null) return;
         setting.Save(setting.IsToggle ? option.GetBool() ? 1f : 0f : option.GetFloat());
+        if (setting == GameSettings.Ranked) RankedMode.OnChanged();
         GameSettings.Send();
     }
 

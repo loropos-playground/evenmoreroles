@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using AmongUs.GameOptions;
+using EvenMoreRoles.Settings;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Roles;
@@ -28,7 +30,10 @@ internal static class VanillaRoles
         return kept;
     }
 
-    public static int CountOf(RoleBehaviour role) => GameOptionsManager.Instance.CurrentGameOptions.RoleOptions.GetNumPerGame(role.Role);
+    /// <summary>Nombre de joueurs qui auront ce rôle gardé du jeu. En Ranked, la composition décide.</summary>
+    public static int CountOf(RoleBehaviour role) => RankedMode.Current is { } composition
+        ? composition.Ids.Contains(JudgePower.Id) ? 1 : 0
+        : GameOptionsManager.Instance.CurrentGameOptions.RoleOptions.GetNumPerGame(role.Role);
 
     /// <summary>Le temps du tirage, retire les rôles masqués et met à 100 % les rôles gardés que l'hôte a choisis.</summary>
     public static void PrepareDraw()
@@ -40,9 +45,10 @@ internal static class VanillaRoles
             if (role == null) continue;
             var count = options.GetNumPerGame(role.Role);
             var chance = options.GetChancePerGame(role.Role);
-            if (count == 0) continue;
+            var wanted = IsKept(role.Role) ? CountOf(role) : 0;
+            if (count == 0 && wanted == 0) continue;
             Changed.Add((role.Role, count, chance));
-            if (IsKept(role.Role)) options.SetRoleRate(role.Role, count, 100);
+            if (wanted > 0) options.SetRoleRate(role.Role, wanted, 100);
             else options.SetRoleRate(role.Role, 0, 0);
         }
     }

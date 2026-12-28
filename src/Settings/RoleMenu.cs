@@ -14,7 +14,7 @@ namespace EvenMoreRoles.Settings;
 /// <summary>
 /// Menu « Réglages des rôles » de l'hôte : une rangée de quatre catégories, puis les rôles au format du jeu
 /// (nombre et chance, toujours 100 % pour un rôle choisi). La loupe d'un rôle ouvre ses réglages, et son onglet ramène à la liste.
-/// Les rôles pas encore codés sont en sombre : leurs réglages s'enregistrent, mais ils ne peuvent pas être activés.
+/// Les rôles de la V2 sont grisés, avec un tag « V2 » : leurs réglages s'enregistrent, mais ils ne peuvent pas être activés.
 /// On laisse le jeu construire son menu, puis on le range : les positions restent donc les siennes.
 /// </summary>
 [HarmonyPatch]
@@ -27,6 +27,8 @@ internal static class RoleMenu
     private const float RowHeight = 0.43f;
     private const float OptionHeight = 0.45f;
     private const float IconPixels = 256f;
+    private static readonly Color PlannedLabel = new Color32(72, 76, 82, 255);
+    private static readonly Color PlannedText = new Color32(176, 180, 186, 255);
 
     private sealed class Page
     {
@@ -37,6 +39,9 @@ internal static class RoleMenu
 
         /// <summary>Recalcule le nombre de joueurs sans rôle spécial.</summary>
         public Action RefreshBase = () => { };
+
+        /// <summary>Remontre les choix de l'hôte, ou la composition Ranked qui les remplace.</summary>
+        public Action RefreshRoles = () => { };
     }
 
     private static readonly List<Page> Pages = new();
@@ -96,13 +101,14 @@ internal static class RoleMenu
 
             var model = isImpostor ? impostorRow : crewmateRow;
             if (category.Base != null) Place(CreateBaseRow(__instance, model, category, category.Base, page));
-            foreach (var role in category.Roles) Place(CreateRow(__instance, model, category, role, page.Tab));
+            foreach (var role in category.Roles) Place(CreateRow(__instance, model, category, role, page));
             if (isVanilla)
             {
                 foreach (var row in rows.Where(r => VanillaRoles.IsKept(r.Role.Role) && (r.Role.TeamType == RoleTeamTypes.Impostor) == isImpostor))
                 {
                     Place(row);
                     LockKeptRow(row);
+                    page.RefreshRoles += () => ShowKeptRow(row);
                     var role = row.Role;
                     AddDetailsButton(row, () => ShowVanillaDetails(__instance, role, page.Tab));
                 }
@@ -132,6 +138,7 @@ internal static class RoleMenu
             Pages[i].Tab.SelectButton(i == _open);
         }
 
+        foreach (var shown in Pages) shown.RefreshRoles();
         RefreshBaseRows();
         var page = Pages[_open];
         __instance.selectedRoleTab = _open;
@@ -200,21 +207,23 @@ internal static class RoleMenu
 
     // ---------------------------------------------------------------- lignes
 
-    private static RoleOptionSetting CreateRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, ILobbyRole role, PassiveButton tab)
+    private static RoleOptionSetting CreateRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, ILobbyRole role, Page page)
     {
         var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
 
         void Refresh()
         {
-            var enabled = role.Enabled.Enabled;
+            var enabled = role.IsActive;
             row.countText.SetText(enabled ? "1" : "0");
-            row.CountPlusBtn.SetInteractable(!enabled);
-            row.CountMinusBtn.SetInteractable(enabled);
+            var isFree = RankedMode.Current == null;
+            row.CountPlusBtn.SetInteractable(isFree && !enabled);
+            row.CountMinusBtn.SetInteractable(isFree && enabled);
             LockChance(row, enabled);
         }
 
         void Set(bool enabled)
         {
+            if (RankedMode.Current != null) return; // La composition décide.
             role.Enabled.Save(enabled ? 1f : 0f);
             GameSettings.Send();
             Refresh();
@@ -225,7 +234,8 @@ internal static class RoleMenu
         OnClick(row.CountMinusBtn, () => Set(false));
         OnClick(row.ChancePlusBtn, () => { });
         OnClick(row.ChanceMinusBtn, () => { });
-        AddDetailsButton(row, () => ShowDetails(menu, model.Role, tab, role.Id, role.Name, role.Description, role.Options));
+        AddDetailsButton(row, () => ShowDetails(menu, model.Role, page.Tab, role.Id, role.Name, role.Description, role.Options));
+        page.RefreshRoles += Refresh;
         Refresh();
         return row;
     }
@@ -243,6 +253,7 @@ internal static class RoleMenu
     {
         void Change(Action change)
         {
+            if (RankedMode.Current != null) return;
             row.roleChance = 100; // Enregistré par le jeu avec le nombre, pour que les joueurs sans mod voient aussi 100 %.
             change();
             LockChance(row, row.RoleMaxCount > 0);
@@ -253,7 +264,17 @@ internal static class RoleMenu
         OnClick(row.CountMinusBtn, () => Change(row.DecreaseCount));
         OnClick(row.ChancePlusBtn, () => { });
         OnClick(row.ChanceMinusBtn, () => { });
-        LockChance(row, row.RoleMaxCount > 0);
+        ShowKeptRow(row);
+    }
+
+    private static void ShowKeptRow(RoleOptionSetting row)
+    {
+        var isRanked = RankedMode.Current != null;
+        var count = isRanked ? VanillaRoles.CountOf(row.Role) : row.RoleMaxCount;
+        row.countText.SetText($"{count}");
+        row.CountPlusBtn.SetInteractable(!isRanked && count < row.Role.MaxCount);
+        row.CountMinusBtn.SetInteractable(!isRanked && count > 0);
+        LockChance(row, count > 0);
     }
 
     // Le jeu réécrit la ligne quand l'hôte change de préréglage.
@@ -261,7 +282,7 @@ internal static class RoleMenu
     private static void OnRowUpdated(RoleOptionSetting __instance)
     {
         if (Pages.Count > 0 && __instance.Role != null && VanillaRoles.IsKept(__instance.Role.Role) && !__instance.name.StartsWith("EMR_"))
-            LockChance(__instance, __instance.RoleMaxCount > 0);
+            ShowKeptRow(__instance);
     }
 
     /// <summary>Ligne du Coéquipier ou de l'Imposteur sans pouvoir : son nombre se calcule, il ne se règle pas.</summary>
@@ -297,9 +318,17 @@ internal static class RoleMenu
 
     private static RoleOptionSetting CreatePlannedRow(RolesSettingsMenu menu, RoleOptionSetting model, RoleCategory category, PlannedRole role, PassiveButton tab)
     {
-        var row = CopyRow(menu, model, category, $"EMR_{role.Id}", role.Name);
-        row.labelSprite.color = Color.Lerp(row.labelSprite.color, Color.black, 0.6f);
-        row.titleText.color = new Color(1f, 1f, 1f, 0.7f);
+        var row = CopyRow(menu, model, category, $"EMR_{role.Id}", $"{role.Name} <size=65%><b>V{role.Version}</b></size>");
+        row.labelSprite.color = PlannedLabel;
+        row.titleText.color = PlannedText;
+        if (!row.titleText.enableAutoSizing) // Le tag allonge le nom, qui doit rester sur une ligne.
+        {
+            row.titleText.enableWordWrapping = false;
+            row.titleText.fontSizeMax = row.titleText.fontSize;
+            row.titleText.fontSizeMin = row.titleText.fontSize * 0.6f;
+            row.titleText.enableAutoSizing = true;
+        }
+
         row.countText.SetText("0");
         row.chanceText.SetText("0");
         LockAll(row);

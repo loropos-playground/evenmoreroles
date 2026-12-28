@@ -39,7 +39,7 @@ internal static class LadderConfig
 
     public static void Bind(ConfigFile config)
     {
-        _enabled = config.Bind("Classement", "Actif", true, "Enregistrer les parties. Seul un hôte autorisé envoie celles qui sont classées.");
+        _enabled = config.Bind("Classement", "Actif", true, "Enregistrer les parties Ranked. Seul un hôte autorisé les envoie.");
         _url = config.Bind("Classement", "SupabaseUrl", DefaultUrl, "Adresse du projet Supabase. Vide : rien n'est envoyé.");
         _key = config.Bind("Classement", "SupabaseKey", DefaultKey, "Clé publique du projet Supabase.");
     }

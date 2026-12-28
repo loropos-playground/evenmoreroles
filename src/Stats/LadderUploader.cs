@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace EvenMoreRoles.Stats;
 
 /// <summary>
-/// Écrit chaque partie sur le PC de l'hôte, puis envoie celles qui sont classées.
+/// Écrit chaque partie Ranked sur le PC de l'hôte, puis envoie celles qui sont classées.
 /// Sans clé d'hôte autorisé, aucune partie n'est classée ni envoyée.
 /// Dossiers : « non-classees », « a-envoyer », « envoyees » et « refusees ».
 /// </summary>

@@ -21,7 +21,7 @@ internal static class CustomRoles
     {
         new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Mayor(), new DoubleAgent(),
         new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary(),
-        new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(), new Loner(),
+        new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(),
         new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman()
     };
 
@@ -155,12 +155,13 @@ internal static class CustomRoles
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
+        RankedMode.OnDraw();
         VanillaRoles.PrepareDraw();
         foreach (var role in All) role.OnGameStart();
 
         var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CountPlayers());
 
-        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.Enabled.Enabled));
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive));
         var slots = Shuffle(Enumerable.Range(0, impostors));
         // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur. Activé, il est toujours là : la composition annonce deux
         // autres rôles à sa place, et ils seraient faux sans lui.
@@ -209,7 +210,7 @@ internal static class CustomRoles
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
 
-        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.Enabled.Enabled));
+        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }
@@ -262,7 +263,19 @@ internal static class CustomRoles
 
     // Avant la fin de l'écran de début, les autres joueurs chargent encore la carte et perdraient ce que l'hôte leur envoie.
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
-    private static void OnIntroEnded() => _introEnded = true;
+    private static void OnIntroEnded()
+    {
+        if (!_introEnded && GameState.AmHost && GameState.InGame) LogRoles();
+        _introEnded = true;
+    }
+
+    // Une partie amicale ne laisse aucune statistique : le journal suffit pour comprendre un bug.
+    private static void LogRoles()
+    {
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected && data.Role != null)
+                Plugin.Logger.LogInfo($"Rôle : {data.PlayerId} est {RoleName(data)}{AddOns.Suffix(data.PlayerId)}");
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
     private static void BeforeMeeting()

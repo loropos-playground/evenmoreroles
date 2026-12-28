@@ -11,6 +11,7 @@ namespace EvenMoreRoles.Settings;
 [HarmonyPatch]
 internal static class GameSettings
 {
+    public static readonly Setting Ranked = Setting.Toggle("Ranked", $"Ranked ({RankedMode.MinPlayers} à {RankedMode.MaxPlayers} joueurs)");
     public static readonly Setting LiveVotes = Setting.Toggle("VotesEnTempsReel", "Votes en temps réel");
     public static readonly Setting HideDeadPets = Setting.Toggle("CacherPetDesMorts", "Cacher le pet des morts");
     public static readonly Setting PetForAll = Setting.Toggle("PetPourTous", "Ajouter un pet à tous les joueurs de la partie");
@@ -25,7 +26,7 @@ internal static class GameSettings
     /// <summary>Réglages de l'onglet « Paramètres de jeu ». Ceux des rôles sont dans « Réglages des rôles ».</summary>
     public static readonly Setting[] General =
     {
-        LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
+        Ranked, LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
     };
 
     /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>
@@ -50,6 +51,7 @@ internal static class GameSettings
             var shown = Loner.IsChosen ? Loner.ShownImpostors() : new();
             writer.Write((byte)shown.Count);
             foreach (var name in shown) writer.Write(name);
+            writer.Write(RankedMode.Index);
         });
     }
 
@@ -67,6 +69,7 @@ internal static class GameSettings
         if (reader.BytesRemaining > 0)
             for (var left = reader.ReadByte(); left > 0; left--) shown.Add(reader.ReadString());
         Loner.SetShownImpostors(shown);
+        if (reader.BytesRemaining > 0) RankedMode.Receive(reader.ReadByte());
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]

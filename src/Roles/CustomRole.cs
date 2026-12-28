@@ -39,6 +39,7 @@ internal abstract class CustomRole : ILobbyRole
     public abstract Team Team { get; }
 
     public Setting Enabled { get; }
+    public bool IsActive => RankedMode.IsActive(Id, Enabled.Enabled);
 
     /// <summary>Réglages propres au rôle, en plus de l'activation.</summary>
     public List<Setting> Options { get; } = new();

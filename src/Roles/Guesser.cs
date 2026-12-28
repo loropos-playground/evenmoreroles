@@ -42,12 +42,12 @@ internal abstract class Guesser : MeetingCommandRole
     /// <summary>Coéquipiers activés, Juge compris.</summary>
     protected static IEnumerable<(string Name, Team Team)> ActiveCrewmates()
     {
-        var roles = CustomRoles.All.Where(role => role.Team == Team.Crewmate && role.Enabled.Enabled).Select(role => (role.Name, role.Team));
+        var roles = CustomRoles.All.Where(role => role.Team == Team.Crewmate && role.IsActive).Select(role => (role.Name, role.Team));
         return VanillaRoles.KeptRoles().Any(role => VanillaRoles.CountOf(role) > 0) ? roles.Append((JudgePower.Name, Team.Crewmate)) : roles;
     }
 
     protected static IEnumerable<(string Name, Team Team)> ActiveNeutrals() =>
-        CustomRoles.All.Where(role => role.Team == Team.Neutral && role.Enabled.Enabled).Select(role => (role.Name, role.Team));
+        CustomRoles.All.Where(role => role.Team == Team.Neutral && role.IsActive).Select(role => (role.Name, role.Team));
 
     public override void OnGameStart()
     {
@@ -110,7 +110,7 @@ internal sealed class NiceGuesser : Guesser
     public override Team Team => Team.Crewmate;
 
     // Le Solitaire est toujours possible, présent ou non : le refuser ou l'accepter selon la partie le trahirait.
-    protected override string Note => $"\n{Highlight.PaintNames("Solitaire")} est toujours possible, même s'il n'est pas dans la partie.";
+    protected override string Note => !CustomRoles.All.OfType<Loner>().Any() ? "" : $"\n{Highlight.PaintNames("Solitaire")} est toujours possible, même s'il n'est pas dans la partie.";
 
     // Les autres rôles Imposteur sont ceux de la composition annoncée, avec les deux qui cachent un Solitaire.
     protected override IEnumerable<(string Name, Team Team)> Guessable() =>

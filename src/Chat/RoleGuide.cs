@@ -21,11 +21,13 @@ internal static class RoleGuide
         var lines = Lines(withBaseRoles: false);
         return lines.Count == 0
             ? "Aucun rôle spécial ni add-on n'est activé pour l'instant."
-            : string.Join("\n", Lines(withBaseRoles: true));
+            : string.Join("\n", Lines(withBaseRoles: true).Prepend(RankedTitle()).Where(line => line != ""));
     }
 
     /// <summary>Seulement les choix de l'hôte : ce texte ne change pas quand un joueur arrive ou part.</summary>
-    public static string ChosenRoles() => string.Join("\n", Lines(withBaseRoles: false));
+    public static string ChosenRoles() => $"{RankedTitle()}\n{string.Join("\n", Lines(withBaseRoles: false))}";
+
+    private static string RankedTitle() => RankedMode.Current is { } composition ? $"<b>Partie Ranked</b> : {composition.Name}" : "";
 
     private static List<string> Lines(bool withBaseRoles)
     {
@@ -60,7 +62,7 @@ internal static class RoleGuide
 
     /// <summary>Vrai si la composition montrée à tous contient ce rôle.</summary>
     public static bool IsAnnounced(ILobbyRole role) =>
-        role is CustomRole { Team: Team.Impostor } && Loner.IsChosen ? Loner.ShownImpostors().Contains(role.Name) : role.Enabled.Enabled;
+        role is CustomRole { Team: Team.Impostor } && Loner.IsChosen ? Loner.ShownImpostors().Contains(role.Name) : role.IsActive;
 
     /// <summary>Titre et texte de la fiche du rôle dont le nom ressemble le plus à la recherche.</summary>
     /// <param name="known">Rôle dont le lecteur connaît la présence, par exemple le sien. Pour les autres, la fiche suit la composition annoncée.</param>

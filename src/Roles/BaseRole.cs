@@ -22,7 +22,7 @@ internal sealed record BaseRole(string Id, string Name, Team Team, string Descri
         var isImpostor = Team == Team.Impostor;
 
         // Les Neutres prennent la place de Coéquipiers.
-        var special = CustomRoles.All.Count(role => role.Enabled.Enabled && role.Team == Team.Impostor == isImpostor)
+        var special = CustomRoles.All.Count(role => role.IsActive && role.Team == Team.Impostor == isImpostor)
             + VanillaRoles.KeptRoles().Where(role => role.TeamType == RoleTeamTypes.Impostor == isImpostor).Sum(VanillaRoles.CountOf);
         return Math.Max(0, (isImpostor ? impostors : players - impostors) - special);
     }

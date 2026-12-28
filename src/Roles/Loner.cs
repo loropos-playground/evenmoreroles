@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Solitaire : seul Imposteur au début, il peut recruter un joueur pendant une réunion. Le recruté devient Imposteur sans pouvoir pendant l'éjection,
-/// avant que son jeu ne choisisse les boutons à afficher.
+/// avant que son jeu ne choisisse les boutons à afficher. Reporté à la V2 : hors de CustomRoles.All, son menu est dans PlannedRole.
 /// </summary>
 [HarmonyPatch]
 internal sealed class Loner : MeetingCommandRole
@@ -54,7 +54,7 @@ internal sealed class Loner : MeetingCommandRole
         : GameManager.Instance.LogicOptions.currentGameOptions.GetFloat(FloatOptionNames.KillCooldown) * (1f - _bonus.Value / 100f);
 
     /// <summary>Vrai si l'hôte l'a activé.</summary>
-    public static bool IsChosen => CustomRoles.All.OfType<Loner>().Any(role => role.Enabled.Enabled);
+    public static bool IsChosen => CustomRoles.All.OfType<Loner>().Any(role => role.IsActive);
 
     /// <summary>
     /// Les deux rôles Imposteur annoncés à la table quand il est activé : la vraie liste le trahirait.

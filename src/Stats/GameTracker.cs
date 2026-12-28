@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EvenMoreRoles.Roles;
+using EvenMoreRoles.Settings;
 using HarmonyLib;
 using InnerNet;
 
@@ -9,6 +10,7 @@ namespace EvenMoreRoles.Stats;
 
 /// <summary>
 /// Note chez l'hôte ce qui se passe pendant la partie : votes, kills, éjections, verdicts, tâches.
+/// Seulement en Ranked : une partie amicale n'est ni suivie ni enregistrée.
 /// L'hôte reçoit ces informations pour tout le lobby, donc les joueurs sans mod comptent aussi.
 /// </summary>
 [HarmonyPatch]
@@ -35,7 +37,7 @@ internal static class GameTracker
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
     private static void OnIntroEnded() => Safely(() =>
     {
-        if (_game != null || !LadderConfig.Enabled || !GameState.AmHost || !GameState.InGame) return;
+        if (_game != null || !RankedMode.IsGameRanked || !LadderConfig.Enabled || !GameState.AmHost || !GameState.InGame) return;
         if (TutorialManager.InstanceExists || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
         var game = new GameRecord { MapId = GameOptionsManager.Instance.CurrentGameOptions.MapId };

@@ -51,12 +51,11 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Tosseur](https://loropos-playground.github.io/evenmoreroles/#/role/tosseur) | Compare deux joueurs et apprend s'ils sont du même camp. |
 | [Sniffeur](https://loropos-playground.github.io/evenmoreroles/#/role/sniffeur) | À chaque réunion, sait s'il a croisé un Imposteur de près. |
 
-### Imposteurs (11)
+### Imposteurs (10)
 
 | Rôle | Pouvoir |
 | --- | --- |
 | [Conseillère](https://loropos-playground.github.io/evenmoreroles/#/role/consigliere) | Découvre le rôle exact d'un joueur en votant pour lui, et le partage aux Imposteurs. |
-| [Solitaire](https://loropos-playground.github.io/evenmoreroles/#/role/loner) | Commence seul Imposteur et peut recruter un joueur en réunion. |
 | [Chasseur de primes](https://loropos-playground.github.io/evenmoreroles/#/role/bounty-hunter) | Reçoit une cible. La tuer lui permet de retuer presque aussitôt. |
 | [Méchant Devin](https://loropos-playground.github.io/evenmoreroles/#/role/evil-guesser) | Devine le rôle d'un joueur en réunion. Juste, la cible meurt. Faux, c'est lui. |
 | [Inhibiteur](https://loropos-playground.github.io/evenmoreroles/#/role/inhibitor) | Tue très souvent, mais seulement pendant un sabotage. |
@@ -87,7 +86,7 @@ Ils s'ajoutent au rôle d'un joueur.
 | [Arbitre](https://loropos-playground.github.io/evenmoreroles/#/role/tiebreaker) | En cas d'égalité, c'est son vote qui tranche. |
 | [Appât](https://loropos-playground.github.io/evenmoreroles/#/role/bait) | Celui qui le tue signale lui-même le corps, quelques secondes plus tard. |
 
-**Prévus pour la V2 :** Parieur, Générateur, Mafieux, Geleur, Marionnettiste, Altruiste, Adjoint, Gardien, Shérif, Facteur, Voleur. Ils apparaissent en sombre dans le menu et ne peuvent pas encore être activés.
+**Prévus pour la V2 :** Solitaire, Parieur, Générateur, Mafieux, Geleur, Marionnettiste, Altruiste, Adjoint, Gardien, Shérif, Facteur, Voleur. Ils sont grisés dans le menu, avec un tag « V2 », et ne peuvent pas encore être activés.
 
 Les rôles spéciaux du jeu d'origine sont masqués, sauf le Juge.
 
@@ -110,9 +109,10 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 
 | Réglage | Effet | Valeurs | Pour qui |
 | --- | --- | --- | --- |
+| Ranked | La partie compte pour le classement. Voir [Parties Ranked](#parties-ranked). | Oui, non. De 10 à 12 joueurs. | Tout le lobby |
 | Votes en temps réel | Les morts voient chaque vote dès qu'il est posé | Oui, non | Morts avec le mod |
 | Cacher le pet des morts | Un joueur mort ne laisse pas son pet derrière lui | Oui, non | Tout le lobby |
-| Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas. Toujours actif si un Solitaire est dans la partie | Oui, non | Tout le lobby |
+| Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas. | Oui, non | Tout le lobby |
 | Réacteurs Polus | Temps pour réparer les réacteurs | 15 à 120 s, par 0,5 s | Tout le lobby |
 | Bouclier anti T1 | Protège au début le premier tué de la partie d'avant. Son pseudo est cyan. | Oui, non | Tout le lobby |
 | Durée du bouclier | Temps de protection | 1 à 300 s, par 1 s | Tout le lobby |
@@ -120,6 +120,23 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Fils en ordre aléatoire | L'ordre des panneaux de fils change | Oui, non | Joueurs avec le mod |
 | Scanner à plusieurs | Plusieurs joueurs passent au scanner en même temps | Oui, non | Tout le lobby |
 | Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs | Oui, non | Hôte |
+
+### Parties Ranked
+
+Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
+et rien n'est enregistré.
+
+En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
+
+| Composition | Imposteurs | Neutre | Coéquipiers | Add-on |
+| --- | --- | --- | --- | --- |
+| L'enquête | Conseillère, Vampire | Bouffon | Voyante, Docteur, Maire, Balance | Appât |
+| Le duel des Devins | Méchant Devin, Contremaître | Hitman | Gentil Devin, Traqueur, Journaliste, Agent double | Arbitre |
+| La nuit grise | Camoufleur, Mercenaire | Pyromane | Sniffeur, Hackeur, Juge, Docteur | Appât |
+| La malédiction | Sorcière, Inhibiteur | Taskito | Juge, Voyante, Tosseur, Maire | Arbitre |
+| La traque | Chasseur de primes, Pingouin | Bouffon | Agent double, Balance, Tosseur, Journaliste | Appât |
+
+Tout le lobby voit la composition dans le chat avant la partie.
 
 ### Réglages des rôles
 
@@ -135,19 +152,17 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 | `/cmd role` | Liste des rôles et add-ons actifs |
 | `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
 | `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
-| `/cmd recruit 4` | Pour le Solitaire : recruter le joueur 4 en réunion |
 
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.
 
-**Avec le mod, les Devins et le Solitaire n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant. Le Devin choisit ensuite
-le rôle dans une liste. Le Solitaire peut changer de joueur jusqu'à la fin du vote.
+**Avec le mod, les Devins n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant, puis choisissent le rôle dans une liste.
 
 ## Autres fonctionnalités
 
 - « Démarrer » devient « Annuler » pendant le compte à rebours de l'hôte.
 - À l'arrivée d'un joueur, un message présente le mod, les rôles actifs et les commandes.
-- Chaque partie est enregistrée sur le PC de l'hôte. À partir de 10 joueurs, celles des hôtes autorisés comptent pour le
+- Chaque partie Ranked est enregistrée sur le PC de l'hôte. Celles des hôtes autorisés comptent pour le
   [classement](https://loropos-playground.github.io/evenmoreroles/). Chez les autres, le mod marche normalement et rien n'est envoyé.
 
 ## Installer le mod

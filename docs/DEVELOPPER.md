@@ -32,8 +32,8 @@ Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte attribue
 joueurs sans mod les ont aussi.
 
 L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
-Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2 (`PlannedRole.cs`) y sont en sombre, avec
-leurs futurs réglages, mais ne peuvent pas être activés. Le Shérif (`Sheriff.cs`) et le Voleur (`Thief.cs`) sont déjà codés, mais
+Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2 (`PlannedRole.cs`) y sont grisés, avec un tag « V2 » et
+leurs futurs réglages, mais ne peuvent pas être activés. Le Shérif (`Sheriff.cs`), le Voleur (`Thief.cs`) et le Solitaire (`Loner.cs`) sont déjà codés, mais
 reportés à la V2 : pour les remettre, les déplacer de `PlannedRole.All` vers `CustomRoles.All`. L'illustration
 d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
 tirés, sauf le Juge (`VanillaRoles.cs`).
@@ -43,7 +43,7 @@ Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). L
 | Camp | Rôles et fichiers |
 | --- | --- |
 | Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
-| Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Solitaire (`Loner.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
+| Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
 | Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`) |
 | Add-ons | Appât, Arbitre (`AddOns.cs`) |
 
@@ -79,10 +79,13 @@ toucher aux parties déjà enregistrées.
 
 ## Classement
 
-`src/Stats/` note les faits de chaque partie chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
-`BepInEx/config/EvenMoreRoles/parties/`. À partir de 10 joueurs et hors mode test, la partie est envoyée à la base, qui
+`src/Stats/` note les faits de chaque partie Ranked chez l'hôte (votes, kills, éjections, verdicts, tâches) et les écrit dans
+`BepInEx/config/EvenMoreRoles/parties/`. La partie est envoyée à la base, qui
 calcule les points, si l'hôte est autorisé : sa clé est dans `%AppData%\EvenMoreRoles-cle-hote.txt`, jamais dans le dossier du jeu ni
 dans le dépôt. Elle se crée avec `add_host` (`supabase/schema.sql`). Sans clé, le mod marche normalement et rien n'est envoyé. Le camp et l'identifiant d'un rôle du mod viennent de sa classe (`src/Roles/`).
+
+Le mode Ranked est dans `src/Settings/RankedMode.cs`, avec ses compositions : il se coche de 10 à 12 joueurs et décide des rôles à la place de
+l'hôte (`IsActive`). Une partie amicale n'est ni suivie ni enregistrée. Le journal garde le rôle de chaque joueur et la fin de la partie.
 
 Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
 changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script

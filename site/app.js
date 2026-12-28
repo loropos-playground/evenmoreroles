@@ -8,7 +8,7 @@ const CAMPS = ["crewmate", "impostor", "neutral"];
 const MAPS = { 0: "The Skeld", 1: "MIRA HQ", 2: "Polus", 3: "Skeld inversé", 4: "Airship", 5: "The Fungle" };
 const COLORS = { Rouge: "#d8434a", Bleu: "#4a6cf0", Vert: "#2f9e57", Rose: "#e58fc0", Orange: "#ee8a3a", Jaune: "#ecd95a", Blanc: "#e6eaf0", Violet: "#8d6be0", Marron: "#8a6038", Cyan: "#4fd6d6", Noir: "#4a5058", "Citron vert": "#6fe04b", Bordeaux: "#7a2f3f", "Rose pâle": "#f0c9d8", Banane: "#f3e6a4", Gris: "#8793a0", Beige: "#a39379", Corail: "#ec7a78" };
 // Le barème affiché ici doit rester le même que celui de supabase/schema.sql.
-const START = 300, PLACEMENT = 5, PLACEMENT_FACTOR = 2.5, MIN_PLAYERS = 10;
+const START = 300, PLACEMENT = 5, PLACEMENT_FACTOR = 2.5, MIN_PLAYERS = 10, MAX_PLAYERS = 12;
 const DIVISIONS = [["Fer", 0, "#8d8580"], ["Bronze", 100, "#c08457"], ["Argent", 250, "#b4bfcc"], ["Or", 450, "#e3b341"], ["Platine", 700, "#4fc3b0"], ["Diamant", 1000, "#7aa5ff"], ["Maître", 1350, "#b98cf0"], ["Grand Maître", 1750, "#f0716f"], ["Challenger", 2250, "#f7e08a"]];
 const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", guess_ok: v => v.guesses_ok > 1 ? `${v.guesses_ok} rôles devinés` : "Rôle deviné", guess_bad: () => "Mauvaise réponse (Devin)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
 const UI = {
@@ -348,7 +348,7 @@ function pointsView() {
 
   <h2>Les saisons</h2><p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  <h2>Les règles à connaître</h2><ul class="rules"><li>Une partie est classée à partir de ${MIN_PLAYERS} joueurs.</li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  <h2>Les règles à connaître</h2><ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. Les parties amicales ne comptent pas.</li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
   </article></div></div>`];
 }
 
