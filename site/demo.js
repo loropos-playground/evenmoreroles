@@ -6,7 +6,7 @@ window.demoData = (roles, { START, PLACEMENT, PLACEMENT_FACTOR }) => {
   const pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), shuffle = a => a.map(v => [rnd(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
   const names = ["Oropo", "Nova", "Kiwi", "Orion", "Mango", "Pixel", "Luna", "Bolt", "Sushi", "Echo", "Iris", "Pablo", "Zelda", "Milo"];
   const colors = ["Cyan", "Rose", "Vert", "Violet", "Orange", "Jaune", "Blanc", "Bleu", "Rouge", "Marron", "Corail", "Noir", "Gris", "Citron vert"];
-  const by = t => roles.filter(r => r.team === t).map(r => r.id);
+  const by = t => roles.filter(r => r.team === t && r.version !== 2).map(r => r.id);
   const P = names.map((n, i) => ({ id: "ex-" + n.toLowerCase(), last_name: n, elo: START, games: 0, wins: 0, streak: 0, skill: 0.72 - i * 0.035, plays: i > 11 ? 0.05 : 0.97 - i * 0.02, color: colors[i] }));
   // La saison en cours, puis trois saisons passées pour remplir « Saisons passées ».
   const NOW = 4, base = P.map(p => p.skill), history = [], placed = new Set(), current = [];
