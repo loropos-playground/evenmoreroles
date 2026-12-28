@@ -264,6 +264,15 @@ internal static class CustomRoles
             if (OwnerOf(role) is { } owner) role.OnEjection(owner, player, wasOverruled);
     }
 
+    // Pour comprendre une partie d'après le journal : un départ peut cacher un écran bloqué.
+    [HarmonyPrefix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+    private static void OnPlayerLeft(InnerNet.ClientData data, DisconnectReasons reason)
+    {
+        if (!GameState.AmHost || !GameState.InGame || data?.Character == null) return;
+        var id = data.Character.PlayerId;
+        Plugin.Logger.LogInfo($"Départ de {id} ({Of(id)?.Id ?? "sans rôle"}), raison : {reason}{(MeetingHud.Instance != null ? ", pendant une réunion" : "")}");
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
     private static void OnMeetingStart()
     {

@@ -18,7 +18,7 @@ namespace EvenMoreRoles.Roles;
 internal static class MeetingButtons
 {
     private const byte Nobody = byte.MaxValue;
-    private const float TimeBetweenClicks = 1f; // Le temps que l'hôte réponde.
+    private const float TimeBetweenClicks = 3f; // Le même délai que le chat du jeu, par lequel part la commande.
     private const int Columns = 4;
 
     private sealed record Power(string Command, string Image, byte Chosen, List<(string Name, Team Team)> Choices);
@@ -190,6 +190,7 @@ internal static class MeetingButtons
         panel.color = new Color32(28, 34, 40, 255);
         panel.transform.localScale = new Vector3(7.8f, height, 1f);
         panel.transform.localPosition = new Vector3(0f, 0f, -0.5f);
+        MakeClickable(panel, Vector2.one, () => { }); // Un clic entre deux rôles ne ferme pas la liste.
 
         var top = height / 2f;
         CreateText(meeting, model, root, $"Quel est le rôle de {ModMessage.PlainName(target)} ?", new Vector3(0f, top - 0.4f, -1.5f), new Vector2(7f, 0.45f), 2.4f);
