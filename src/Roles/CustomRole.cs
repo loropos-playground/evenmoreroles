@@ -112,8 +112,8 @@ internal abstract class CustomRole : ILobbyRole
     /// <summary>Appelé chez l'hôte avant l'envoi des tâches d'un joueur. Renvoie la même liste pour ne rien changer.</summary>
     public virtual byte[] ChooseTasks(byte[] tasks) => tasks;
 
-    /// <summary>Appelé chez l'hôte quand un Voleur prend ce rôle : il garde son état, sauf un pouvoir en cours sur un joueur ou contre lui-même.</summary>
-    public virtual void OnStolen() { }
+    /// <summary>Appelé chez l'hôte quand un Voleur prend ce rôle Neutre, qui garde son état.</summary>
+    public virtual void OnStolen(byte thief) { }
 
     /// <summary>Appelé chez l'hôte au début d'une éjection, même si le joueur est mort.</summary>
     public virtual void OnEjection(PlayerControl owner, NetworkedPlayerInfo exiled, bool byJudge) { }

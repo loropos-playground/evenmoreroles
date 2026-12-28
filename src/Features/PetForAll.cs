@@ -9,17 +9,18 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Au début de la partie, l'hôte donne un pet au hasard aux joueurs qui n'en ont pas, visible par tous. Les autres gardent le leur.
-/// C'est aussi le cas sans le réglage si un rôle tue avec son pet : en donner un seulement à lui le trahirait.
+/// C'est aussi le cas sans le réglage si un rôle de la partie tue avec son pet : en donner un seulement à lui le trahirait.
 /// Chacun retrouve son apparence au lobby.
 /// </summary>
-[HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
+[HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
 internal static class PetForAll
 {
     private const float LoadingTime = 1f;
     private const float TimeBetweenPlayers = 0.05f; // Pour ne pas tout envoyer d'un coup dans une partie pleine.
 
-    [HarmonyPostfix]
-    private static void OnMapLoaded()
+    // Après le tirage : il faut savoir si un rôle de la partie tue avec son pet.
+    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
+    private static void AfterSelection()
     {
         if (!GameState.AmHost || !GameSettings.PetForAll.Enabled && !PetKill.IsNeeded) return;
         Later.Run(LoadingTime, () =>

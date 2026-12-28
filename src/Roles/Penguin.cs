@@ -88,7 +88,6 @@ internal sealed class Penguin : CustomRole
 
     public override void OnOwnerDied() => Release();
 
-    public override void OnStolen() => Release();
 
     private void Release()
     {

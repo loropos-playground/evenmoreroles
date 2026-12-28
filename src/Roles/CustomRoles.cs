@@ -65,30 +65,22 @@ internal static class CustomRoles
         return neutrals;
     }
 
-    /// <summary>Un joueur prend le rôle d'un autre, qui le perd. Sans rôle du mod, il ne garde que celui du jeu.</summary>
+    /// <summary>Un joueur prend le rôle d'un Neutre, dans l'état où il est. L'autre le perd.</summary>
     public static void Transfer(byte from, byte to)
     {
-        if (Assigned.Remove(from, out var role))
-        {
-            Assigned[to] = role;
-            role.OnStolen();
-        }
-        else Assigned.Remove(to);
-
-        if (role?.Team == Team.Neutral)
-        {
-            RobbedNeutrals.Add(from);
-            RoleTasks.Ignore(from);
-        }
-
+        if (!Assigned.Remove(from, out var role)) return;
+        Assigned[to] = role;
+        role.OnStolen(to);
+        RobbedNeutrals.Add(from);
+        RoleTasks.Ignore(from);
         Send();
     }
 
-    /// <summary>Le joueur passe dans le camp des Imposteurs, avec le rôle du mod qu'il a déjà, ou sans pouvoir.</summary>
+    /// <summary>Le joueur passe dans le camp des Imposteurs, sans pouvoir.</summary>
     public static void Convert(PlayerControl player)
     {
         Converted.Add(player.PlayerId);
-        RoleChange.Apply(player, Of(player.PlayerId)?.BaseType ?? RoleTypes.Impostor);
+        RoleChange.Apply(player, RoleTypes.Impostor);
         GameData.Instance.RecomputeTaskCounts(); // Ses tâches ne comptent plus.
         Send();
     }
@@ -263,7 +255,7 @@ internal static class CustomRoles
         Converted.Clear();
         for (var left = reader.ReadByte(); left > 0; left--) Converted.Add(reader.ReadByte());
         foreach (var player in ConvertedPlayers())
-            if (!player.Data.IsDead && player.Data.Role is { IsImpostor: false }) RoleChange.ApplyHere(player, Of(player.PlayerId)?.BaseType ?? RoleTypes.Impostor);
+            if (!player.Data.IsDead && player.Data.Role is { IsImpostor: false }) RoleChange.ApplyHere(player, RoleTypes.Impostor);
     }
 
     // ---------------------------------------------------------------- pendant la partie

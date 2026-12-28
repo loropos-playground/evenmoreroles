@@ -4,7 +4,10 @@ using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
 
-/// <summary>Voleur : son kill vole le rôle d'un Imposteur ou d'un Neutre, qui meurt. Sur un Coéquipier, c'est le Voleur qui meurt.</summary>
+/// <summary>
+/// Voleur : s'il tue un Imposteur, il devient Imposteur sans pouvoir. S'il tue un Neutre, il prend son rôle dans l'état où il est.
+/// Sur un Coéquipier, c'est le Voleur qui meurt.
+/// </summary>
 internal sealed class Thief : NeutralRole
 {
     private const float ChangeDelay = 0.3f; // Après le message de la mort.
@@ -24,7 +27,7 @@ internal sealed class Thief : NeutralRole
     public override string Name => "Voleur";
     public override string Blurb => "Tue un Imposteur ou un Neutre pour voler son rôle";
 
-    public override string Description => "Il tue un joueur pour lui voler son rôle. Si sa cible est Imposteur ou Neutre, elle meurt et il prend sa place. " +
+    public override string Description => "Il tue un joueur pour prendre sa place. S'il tue un Neutre, il vole son rôle. S'il tue un Imposteur, il devient Imposteur sans pouvoir. " +
         "Si c'est un Coéquipier, le Voleur meurt et sa cible survit. S'il ne vole personne, il perd. Sans le mod, il tue en caressant son pet, sinon avec son bouton.";
 
     public override float? KillCooldown => _cooldown.Value;
@@ -72,8 +75,10 @@ internal sealed class Thief : NeutralRole
         GameEnd.Hold(2f); // Si la victime était le dernier Imposteur, le Voleur prend sa place : la partie continue.
         thief.RpcMurderPlayer(target, true);
 
-        // Tout de suite : le rôle volé garde son état, sans voir la mort de son ancien joueur.
-        CustomRoles.Transfer(target.PlayerId, thief.PlayerId);
+        // Tout de suite : le rôle volé garde son état, sans voir la mort de son ancien joueur. Un rôle Imposteur n'est pas repris :
+        // sans le mod, le Voleur n'aurait pas ses boutons.
+        if (team == Team.Neutral) CustomRoles.Transfer(target.PlayerId, thief.PlayerId);
+        else CustomRoles.Remove(thief.PlayerId);
         KillPower.SetLabel(thief, "");
         StatusLine.Set(thief, "");
         Later.Run(ChangeDelay, () =>

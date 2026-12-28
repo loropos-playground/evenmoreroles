@@ -83,10 +83,9 @@ internal sealed class PlannedRole
             Count("salles-marquees-meme-temps", "Salles marquées en même temps", 1f, 1f, 3f),
             Toggle("trompe-aussi-hackeur", "Trompe aussi le Hackeur", true),
             Toggle("prevenu-quand-joueur-entre-dans", "Prévenu quand un joueur entre dans la salle", false)),
-        new("postman", "Facteur", Roles.Team.Neutral, 2, "Pendant une même manche, il doit livrer du courrier à tous les joueurs vivants, un par un. S'il y arrive, il gagne seul.",
+        new("postman", "Facteur", Roles.Team.Neutral, 2, "Pendant une même manche, il doit livrer du courrier à tous les joueurs vivants, un par un, en restant tout près de chacun pendant 3 secondes. S'il y arrive, il gagne seul.",
             Seconds("cooldown-quand-partie-est-pleine", "Cooldown quand la partie est pleine", 10f, 0f, 60f, 0.5f),
-            Seconds("cooldown-quand-reste-4-joueurs", "Cooldown quand il reste 4 joueurs", 30f, 0f, 90f, 0.5f),
-            Count("erreurs-permises", "Erreurs permises", 0f, 0f, 3f))
+            Seconds("cooldown-4-joueurs", "Cooldown quand il reste 4 joueurs", 20f, 0f, 90f, 0.5f))
     };
 
     private static Setting Toggle(string key, string title, bool on) => Setting.Toggle(key, title, on);

@@ -57,6 +57,9 @@ internal sealed class Taskito : NeutralRole
     private readonly Setting _extra = Setting.Count("taskito.taches-plus-celles-coequipiers", "Tâches en plus de celles des Coéquipiers", 3f, 1f, 10f);
     private readonly Setting _long = Setting.Count("taskito.dont-taches-longues", "Dont tâches longues", 0f, 0f, 3f);
 
+    private int _done;
+    private int _doneBefore;
+
     public Taskito()
     {
         Options.Add(_extra);
@@ -67,6 +70,11 @@ internal sealed class Taskito : NeutralRole
     public override string Name => "Taskito";
     public override string Blurb => "Finis toutes tes tâches en vie";
     public override string Description => "Il a plus de tâches que les autres, mais courtes. S'il les finit toutes en restant en vie, il gagne seul.";
+
+    public override void OnGameStart() => _doneBefore = 0;
+
+    // Le Voleur reçoit les tâches qui restaient : le compte continue.
+    public override void OnStolen(byte thief) => _doneBefore = _done;
 
     public override byte[] ChooseTasks(byte[] tasks)
     {
@@ -82,7 +90,8 @@ internal sealed class Taskito : NeutralRole
     public override void OnUpdate(PlayerControl player)
     {
         var (done, total) = TaskCount.All(player.Data);
-        StatusLine.Set(player, $"{done}/{total}", aboveName: false); // Sans le mod, sa liste de tâches le dit déjà.
+        _done = _doneBefore + done;
+        StatusLine.Set(player, $"{_done}/{_doneBefore + total}", aboveName: false); // Sans le mod, sa liste de tâches le dit déjà.
         if (total > 0 && done >= total) GameEnd.WinAlone(this);
     }
 }
@@ -122,6 +131,13 @@ internal sealed class Arsonist : NeutralRole
         _target = null;
         _nextAt = _shownUntil = 0f;
         _isMeeting = _isReadyShown = false;
+    }
+
+    public override void OnStolen(byte thief)
+    {
+        _oiled.Remove(thief);
+        _target = null;
+        WaitCooldown();
     }
 
     /// <summary>Lui seul voit les joueurs huilés, avec leur pseudo en violet.</summary>
@@ -230,6 +246,8 @@ internal sealed class Hitman : NeutralRole
     }
 
     public override byte? NamedTarget => _target;
+
+    public override void OnStolen(byte thief) => _isTold = false; // Le Voleur doit lire la même cible à la prochaine réunion.
 
     public override void OnMeetingStart(PlayerControl player)
     {

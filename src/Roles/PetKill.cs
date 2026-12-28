@@ -34,8 +34,8 @@ internal static class PetKill
     private static float _myCooldown = 1f;
     private static bool _drawn;
 
-    /// <summary>Vrai si un rôle activé peut en avoir besoin : tout le monde reçoit alors un pet, pour ne pas désigner ce joueur.</summary>
-    public static bool IsNeeded => System.Array.Exists(CustomRoles.All, role => role.Enabled.Enabled && (role.KillsWithPet || role is Loner));
+    /// <summary>Vrai si un rôle de la partie en a besoin : tout le monde reçoit alors un pet, pour ne pas désigner ce joueur.</summary>
+    public static bool IsNeeded => CustomRoles.InGame<CustomRole>().Exists(role => role.KillsWithPet || role is Loner);
 
     /// <summary>Vrai si ce joueur tue avec son pet, ou avec le bouton du mod.</summary>
     public static bool IsUser(byte playerId) => CustomRoles.IsConverted(playerId) || CustomRoles.Of(playerId)?.KillsWithPet == true;
