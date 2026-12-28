@@ -4,7 +4,7 @@ using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
 
-/// <summary>Shérif : un Coéquipier qui peut tuer. Se tromper de cible le tue.</summary>
+/// <summary>Shérif : un Coéquipier qui peut tuer. Se tromper de cible le tue. Reporté à la V2 : hors de CustomRoles.All, son menu est dans PlannedRole.</summary>
 internal sealed class Sheriff : CustomRole
 {
     private readonly Setting _shots = Setting.Count("sheriff.kills-partie", "Kills par partie", 2f, 1f, 5f);

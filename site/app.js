@@ -28,6 +28,8 @@ const I = {
   tasks: ["M7 6h18v22H7zM12 3h8v5h-8zM12 18l3 3 5-6", BLUE], timer: ["M16 8a10 10 0 1 0 .01 0zM16 13v5M13 3h6", BLUE], record: [TROPHY, GOLD],
   map: ["M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19", BLUE], elo: [UI.points, BLUE], rank: [UI.ladder, GREY]
 };
+// Le Shérif attend la V2 : ses points et ses statistiques reviennent dès que sa fiche repasse en V1.
+const isPlayable = id => roleOf(id).version !== 2;
 const roleIcon = id => { const r = roleOf(id); return [r.icon, col(r.team)]; };
 const TABS = [["resume", "Résumé"], ["stats", "Stats détaillées"], ["roles", "Rôles et cartes"], ["parties", "Dernières parties"], ["ranked", "Elo et saisons"]];
 
@@ -231,7 +233,7 @@ function tabStats(p, g) {
   return h("Jeu", [[tot(v => v.kills), "kills", I.kills], [part(v => !["crewmate", "impostor"].includes(roleKey(v.role))), "parties avec un rôle spécial", I.special], [g.filter(v => v.death === "kill").length, "fois tué", I.killed], [g.filter(v => v.death === "vote" || v.death === "judge").length, "fois éjecté", I.ejected], [`${add.filter(v => v.won).length}/${add.length}`, "avec un add-on (victoires / parties)", I.addon]], "f")
     + h("Survie", [[part(v => v.first_death), "premier mort de la partie", I.first], [part(v => v.death_round === 1), "mort au tour 1", I.round1], [part(v => v.death_round === 2), "mort au tour 2", I.round2], [n ? mmss(mean(g.map(v => v.lived))) : null, "temps de survie moyen", I.clock], [n ? pct(mean(g.map(v => v.length ? Math.min(1, v.lived / v.length) : 1)), 1) : null, "de la partie passée vivant, en moyenne", I.part]])
     + h("Votes et meetings", [[pct(sk, sk + vo), "votes « passer »", I.skip], [tot(v => v.reports), "corps signalés", I.report], [tot(v => v.buzzes), "meetings d’urgence lancés", I.button]])
-    + h("Juge et Shérif", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis", roleIcon("judge")], [ratio(tot(v => v.sheriff_ok), sh), "tirs réussis", roleIcon("sheriff")]])
+    + h(isPlayable("sheriff") ? "Juge et Shérif" : "Juge", [[ratio(tot(v => v.verdicts_ok), ju), "jugements réussis", roleIcon("judge")], ...(isPlayable("sheriff") ? [[ratio(tot(v => v.sheriff_ok), sh), "tirs réussis", roleIcon("sheriff")]] : [])])
     + h("Tâches", [[pct(tot(v => v.tasks_done), tot(v => v.tasks_total)), "tâches terminées", I.tasks], [times.length ? mmss(mean(times)) : null, "pour finir ses tâches, en moyenne", I.timer], [times.length ? mmss(Math.min(...times)) : null, "record des tâches", I.record]]);
 }
 function tabRoles(p, g, colors) {
@@ -306,7 +308,7 @@ function statsView() {
   const body = !rows.length ? `<p class="dim">Aucune partie classée pour l’instant. Les statistiques apparaîtront après la première.</p>` : `<div class="pans three">
     ${pan("Qui gagne ?", `<ul>${CAMPS.map(k => bar(dot(col(k)), TEAMS[k][1], col(k), [...wins.values()].filter(t => t === k).length, games)).join("")}</ul>`)}
     ${pan("Rôles Neutres", neutral.length ? `<ul>${neutral.map(v => bar(icon(v.k), esc(roleOf(v.k).name), col("neutral"), v.w, v.n)).join("")}</ul>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un Neutre.</p>`)}
-    <div class="col">${pan("Juge, Shérif et Gentil Devin", `<ul>${bar(icon("judge"), "Jugements réussis", col("crewmate"), tot(v => v.verdicts_ok), tot(v => v.verdicts))}${bar(icon("sheriff"), "Tirs réussis", col("crewmate"), tot(v => v.sheriff_ok), tot(v => v.sheriff_kills))}${bar(icon("nice-guesser"), "Rôles devinés", col("crewmate"), nice(v => v.guesses_ok), nice(v => v.guesses))}</ul>`)}
+    <div class="col">${pan(isPlayable("sheriff") ? "Juge, Shérif et Gentil Devin" : "Juge et Gentil Devin", `<ul>${bar(icon("judge"), "Jugements réussis", col("crewmate"), tot(v => v.verdicts_ok), tot(v => v.verdicts))}${isPlayable("sheriff") ? bar(icon("sheriff"), "Tirs réussis", col("crewmate"), tot(v => v.sheriff_ok), tot(v => v.sheriff_kills)) : ""}${bar(icon("nice-guesser"), "Rôles devinés", col("crewmate"), nice(v => v.guesses_ok), nice(v => v.guesses))}</ul>`)}
     ${pan("Meilleurs rôles Imposteur", best.length ? `<p class="note">Par % de victoires.</p><ul>${best.map(v => bar(icon(v.k), esc(roleOf(v.k).name), col("impostor"), v.w, v.n)).join("")}</ul>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un rôle Imposteur.</p>`)}</div></div>
     <h2 class="h">Rôles spéciaux</h2>${list.length ? `<div class="box"><table class="t st"><thead><tr><th scope="col">Rôle</th><th class="lg" scope="col">Camp</th>${["Fois joué", "Victoires", "Kills"].map(t => `<th class="n" scope="col">${t}</th>`).join("")}</tr></thead><tbody>${list.map(v => `<tr class="row"><th scope="row">${name(v)}</th><td class="lg"><span class="tag" style="--c:${col(v.team)}">${TEAMS[v.team][0]}</span></td><td class="n">${num(v.n)}</td><td class="n">${pct(v.w, v.n)}</td><td class="n">${v.kills == null ? NONE : num(v.kills)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim">Aucun rôle spécial joué pour l’instant.</p>`}`;
   return ["Statistiques", `<div class="cols"><div class="list"><div class="sheet"><div class="ttl"><h1>Statistiques</h1><p>Camps et rôles sur toutes les parties classées.</p></div>${body}</div></div></div>`];
@@ -335,7 +337,7 @@ function pointsView() {
   ${group("Coéquipier", col("crewmate"), [act("Finir toutes ses tâches", P(10), "Même une fois mort."), act("Finir la moitié de ses tâches", P(5), "Remplacé par le +10 si tu les finis toutes."), act("Voter un Imposteur ou un Neutre", P(2), "Par meeting, 6 points au maximum. Compte même s’il n’est pas éjecté."), act("Voter le Bouffon", P(-5), "Une seule fois par partie. L’éjecter le fait gagner.")])}
   ${group("Imposteur", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Coéquipier", P(3), "À chaque éjection, si tu as voté pour lui.")])}
   ${group("Juge", col("crewmate"), [act("Juger un Imposteur ou un Neutre", P(3)), act("Juger un Coéquipier", P(-3))])}
-  ${group("Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))])}
+  ${isPlayable("sheriff") ? group("Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))]) : ""}
   ${group("Gentil Devin", col("crewmate"), [act("Deviner le bon rôle", P(4)), act("Se tromper de rôle", P(-4))])}
 
   <h2>3. Les séries</h2><p>Le total de la partie est multiplié selon ta série en cours.</p>

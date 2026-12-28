@@ -19,10 +19,10 @@ internal static class CustomRoles
 {
     public static readonly CustomRole[] All =
     {
-        new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Sheriff(), new Mayor(), new DoubleAgent(),
+        new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Mayor(), new DoubleAgent(),
         new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary(),
         new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(), new Loner(),
-        new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman(), new Thief()
+        new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman()
     };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();

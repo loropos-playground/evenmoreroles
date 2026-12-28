@@ -32,8 +32,9 @@ Les rôles du mod sont dans `src/Roles/`, un fichier par rôle. L'hôte attribue
 joueurs sans mod les ont aussi.
 
 L'onglet « Réglages des rôles » du lobby (`src/Settings/RoleMenu.cs`) les range en quatre catégories : Coéquipiers, Imposteurs,
-Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2, pas encore codés (`PlannedRole.cs`), y sont en sombre, avec
-leurs futurs réglages, mais ne peuvent pas être activés. L'illustration
+Neutres et Add-ons. La loupe d'un rôle ouvre ses réglages. Les rôles de la V2 (`PlannedRole.cs`) y sont en sombre, avec
+leurs futurs réglages, mais ne peuvent pas être activés. Le Shérif (`Sheriff.cs`) et le Voleur (`Thief.cs`) sont déjà codés, mais
+reportés à la V2 : pour les remettre, les déplacer de `PlannedRole.All` vers `CustomRoles.All`. L'illustration
 d'un rôle est `assets/roles/<id>.jpg`, au format 784 x 500, dessinée par `tools/illustrations/`. Les rôles du jeu d'origine sont masqués et ne sont plus
 tirés, sauf le Juge (`VanillaRoles.cs`).
 
@@ -41,9 +42,9 @@ Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). L
 
 | Camp | Rôles et fichiers |
 | --- | --- |
-| Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Shérif (`Sheriff.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
+| Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
 | Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Solitaire (`Loner.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
-| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`), Voleur (`Thief.cs`) |
+| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`) |
 | Add-ons | Appât, Arbitre (`AddOns.cs`) |
 
 Le pouvoir et les réglages de chaque rôle sont dans `site/roles.json`, affiché par le site.

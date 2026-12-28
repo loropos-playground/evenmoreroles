@@ -3,7 +3,7 @@ using EvenMoreRoles.Settings;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Un rôle prévu mais pas encore codé. Il apparaît dans le menu du lobby avec ses futurs réglages, déjà enregistrés,
+/// Un rôle prévu mais pas encore disponible. Il apparaît dans le menu du lobby avec ses futurs réglages, déjà enregistrés,
 /// mais il ne peut pas être tiré. Quand son rôle est codé, il quitte cette liste pour CustomRoles.All avec les mêmes clés.
 /// </summary>
 internal sealed class PlannedRole
@@ -47,6 +47,12 @@ internal sealed class PlannedRole
             SecondsOrInfinite("protection", "Protection maximale par tâche", 15f, 60f, 5f),
             Percent("kill-cooldown-perdu-tueur-qui", "Kill cooldown perdu par le tueur qui essaie", 50f, 0f, 100f),
             Number("range", "Portée autour de la tâche (1 = kill courte)", 1f, 0.5f, 2f, 0.1f)),
+        new("sheriff", "Shérif", Roles.Team.Crewmate, 2, "Son travail est d'abattre les coupables. Il gagne une balle par round. Si sa cible est un Coéquipier, il meurt avec elle.",
+            Count("kills-partie", "Kills par partie", 2f, 1f, 5f),
+            Seconds("kill-cooldown", "Kill cooldown", 22.5f, 0f, 60f, 0.5f),
+            Count("first-round", "Premier round où il peut tuer", 2f, 1f, 5f),
+            Toggle("peut-tuer-neutres-sans-mourir", "Peut tuer les Neutres sans mourir", true),
+            Toggle("cible-meurt-aussi-se-trompe", "La cible meurt aussi s'il se trompe", true)),
         new("gambler", "Parieur", Roles.Team.Impostor, 2, "Chacun de ses kills déclenche un effet au hasard, le plus souvent mauvais. Il peut être gelé sur place, signaler lui-même le corps, perdre de la vision ou ne rien recevoir. Avec de la chance, il gagne un bouclier ou un kill cooldown réduit.",
             Percent("chance-effet-soit-positif", "Chance que l'effet soit positif", 20f, 0f, 100f),
             Percent("chance-gagnee-chaque-kill", "Chance gagnée à chaque kill", 20f, 0f, 50f),
@@ -85,7 +91,10 @@ internal sealed class PlannedRole
             Toggle("prevenu-quand-joueur-entre-dans", "Prévenu quand un joueur entre dans la salle", false)),
         new("postman", "Facteur", Roles.Team.Neutral, 2, "Pendant une même manche, il doit livrer du courrier à tous les joueurs vivants, un par un, en restant tout près de chacun pendant 3 secondes. S'il y arrive, il gagne seul.",
             Seconds("cooldown-quand-partie-est-pleine", "Cooldown quand la partie est pleine", 10f, 0f, 60f, 0.5f),
-            Seconds("cooldown-4-joueurs", "Cooldown quand il reste 4 joueurs", 20f, 0f, 90f, 0.5f))
+            Seconds("cooldown-4-joueurs", "Cooldown quand il reste 4 joueurs", 20f, 0f, 90f, 0.5f)),
+        new("thief", "Voleur", Roles.Team.Neutral, 2, "Il tue un joueur pour prendre sa place. S'il tue un Neutre, il vole son rôle. S'il tue un Imposteur, il devient Imposteur sans pouvoir. Si c'est un Coéquipier, le Voleur meurt et sa cible survit.",
+            Seconds("cooldown-vol", "Cooldown du vol", 22.5f, 1f, 60f, 0.5f),
+            Toggle("peut-voler-neutre", "Peut voler un Neutre", true))
     };
 
     private static Setting Toggle(string key, string title, bool on) => Setting.Toggle(key, title, on);

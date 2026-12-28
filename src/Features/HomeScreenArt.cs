@@ -27,7 +27,6 @@ internal static class HomeScreenArt
         new("vampire", "Sa morsure tue quatre secondes plus tard.", new Color32(255, 90, 80, 255)),
         new("witch", "Ses victimes marquées meurent après le meeting.", Impostor),
         new("jester", "Il gagne seul si tu votes contre lui.", new Color32(255, 210, 87, 255)),
-        new("sheriff", "Il tue les coupables, ou meurt de son erreur.", Crewmate),
         new("arsonist", "Il huile tout le monde, et gagne seul.", new Color32(255, 179, 71, 255)),
         new("mayor", "Son vote compte double.", Crewmate),
         new("doctor", "Il sait depuis quand un corps est mort.", Crewmate),

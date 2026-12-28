@@ -6,7 +6,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Voleur : s'il tue un Imposteur, il devient Imposteur sans pouvoir. S'il tue un Neutre, il prend son rôle dans l'état où il est.
-/// Sur un Coéquipier, c'est le Voleur qui meurt.
+/// Sur un Coéquipier, c'est le Voleur qui meurt. Reporté à la V2 : hors de CustomRoles.All, son menu est dans PlannedRole.
 /// </summary>
 internal sealed class Thief : NeutralRole
 {
