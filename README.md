@@ -46,7 +46,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Balance](https://loropos-playground.github.io/evenmoreroles/#/role/snitch) | Une fois ses tâches finies, voit où sont les Imposteurs. Eux aussi la voient venir. |
 | [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. |
 | [Gentil Devin](https://loropos-playground.github.io/evenmoreroles/#/role/nice-guesser) | Devine le rôle d'un Imposteur ou d'un Neutre en réunion. S'il se trompe, il meurt. |
-| [Shérif](https://loropos-playground.github.io/evenmoreroles/#/role/sheriff) | Peut tuer à partir du 2e round, avec peu de balles. S'il abat un Coéquipier, il meurt aussi. |
+| [Shérif](https://loropos-playground.github.io/evenmoreroles/#/role/sheriff) | Peut tuer à partir du 2e round, avec peu de balles : sans le mod, en caressant son pet. S'il abat un Coéquipier, il meurt aussi. |
 | [Maire](https://loropos-playground.github.io/evenmoreroles/#/role/mayor) | Son vote pèse plus lourd une fois assez de tâches finies. |
 | [Voyante](https://loropos-playground.github.io/evenmoreroles/#/role/voyante) | Vote pour un joueur et reçoit deux rôles possibles, dont le vrai. |
 | [Tosseur](https://loropos-playground.github.io/evenmoreroles/#/role/tosseur) | Compare deux joueurs et apprend s'ils sont du même camp. |
@@ -74,7 +74,7 @@ Ils ne jouent que pour eux-mêmes.
 
 | Rôle | Pouvoir |
 | --- | --- |
-| [Voleur](https://loropos-playground.github.io/evenmoreroles/#/role/thief) | Tue un Imposteur ou un Neutre pour lui voler son rôle. |
+| [Voleur](https://loropos-playground.github.io/evenmoreroles/#/role/thief) | Tue un Imposteur ou un Neutre pour lui voler son rôle : sans le mod, en caressant son pet. |
 | [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. |
 | [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
@@ -114,7 +114,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | --- | --- | --- | --- |
 | Votes en temps réel | Les morts voient chaque vote dès qu'il est posé | Oui, non | Morts avec le mod |
 | Cacher le pet des morts | Un joueur mort ne laisse pas son pet derrière lui | Oui, non | Tout le lobby |
-| Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas | Oui, non | Tout le lobby |
+| Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas. Toujours actif avec le Shérif, le Voleur ou le Solitaire | Oui, non | Tout le lobby |
 | Réacteurs Polus | Temps pour réparer les réacteurs | 15 à 120 s, par 0,5 s | Tout le lobby |
 | Bouclier anti T1 | Protège au début le premier tué de la partie d'avant. Son pseudo est cyan. | Oui, non | Tout le lobby |
 | Durée du bouclier | Temps de protection | 1 à 300 s, par 1 s | Tout le lobby |

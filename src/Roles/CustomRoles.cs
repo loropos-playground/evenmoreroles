@@ -27,6 +27,9 @@ internal static class CustomRoles
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
 
+    // Devenus Imposteurs pendant la partie. Leur propre jeu, sans le mod, peut encore les croire Coéquipiers.
+    private static readonly HashSet<byte> Converted = new();
+
     // Pendant le tirage du jeu : place d'un Imposteur (0 pour le premier choisi) et rôle du mod qui l'attend.
     private static readonly Dictionary<int, CustomRole> ImpostorSlots = new();
     private static readonly HashSet<byte> Impostors = new();
@@ -39,6 +42,11 @@ internal static class CustomRoles
     private static bool _meetingAnnounced;
 
     public static CustomRole? Of(byte playerId) => Assigned.TryGetValue(playerId, out var role) ? role : null;
+
+    public static bool IsConverted(byte playerId) => Converted.Contains(playerId);
+
+    /// <summary>Vrai après l'écran de début, chez l'hôte.</summary>
+    public static bool IsIntroEnded => _introEnded;
 
     public static CustomRole? OfLocalPlayer => PlayerControl.LocalPlayer == null ? null : Of(PlayerControl.LocalPlayer.PlayerId);
 
@@ -76,6 +84,24 @@ internal static class CustomRoles
         Send();
     }
 
+    /// <summary>Le joueur passe dans le camp des Imposteurs, avec le rôle du mod qu'il a déjà, ou sans pouvoir.</summary>
+    public static void Convert(PlayerControl player)
+    {
+        Converted.Add(player.PlayerId);
+        RoleChange.Apply(player, Of(player.PlayerId)?.BaseType ?? RoleTypes.Impostor);
+        GameData.Instance.RecomputeTaskCounts(); // Ses tâches ne comptent plus.
+        Send();
+    }
+
+    /// <summary>Les joueurs convertis encore là, morts compris.</summary>
+    public static List<PlayerControl> ConvertedPlayers()
+    {
+        var players = new List<PlayerControl>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.Data != null && !player.Data.Disconnected && IsConverted(player.PlayerId)) players.Add(player);
+        return players;
+    }
+
     /// <summary>Le joueur qui a ce rôle, même mort, s'il n'est pas parti.</summary>
     public static PlayerControl? OwnerOf(CustomRole role)
     {
@@ -91,25 +117,35 @@ internal static class CustomRoles
     }
 
     /// <summary>Nom du rôle exact d'un joueur vivant.</summary>
-    public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? data.Role.Role switch
+    public static string RoleName(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Name ?? (IsConverted(data.PlayerId) ? RoleTypes.Impostor : data.Role.Role) switch
     {
+        RoleTypes.Judge => JudgePower.Name,
         RoleTypes.Crewmate => BaseRole.Crewmate.Name,
         RoleTypes.Impostor => BaseRole.Impostor.Name,
         _ => data.Role.NiceName
     };
 
-    public static Team TeamOf(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Team ?? (data.Role.IsImpostor ? Team.Impostor : Team.Crewmate);
+    public static Team TeamOf(NetworkedPlayerInfo data) => Of(data.PlayerId)?.Team ?? (IsConverted(data.PlayerId) || data.Role.IsImpostor ? Team.Impostor : Team.Crewmate);
+
+    /// <summary>Vrai aussi pour un joueur converti pendant la partie, que le jeu peut encore croire Coéquipier.</summary>
+    public static bool IsImpostor(NetworkedPlayerInfo data) => data.Role != null && TeamOf(data) == Team.Impostor;
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void ForgetLastGame()
     {
         _introEnded = _meetingAnnounced = false;
         // Selon le chargement, le tirage peut déjà être en cours chez l'hôte : il fait son propre nettoyage.
-        if (!GameState.AmHost) Assigned.Clear();
+        if (GameState.AmHost) return;
+        Assigned.Clear();
+        Converted.Clear();
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
-    private static void OnGameJoined() => Assigned.Clear();
+    private static void OnGameJoined()
+    {
+        Assigned.Clear();
+        Converted.Clear();
+    }
 
     // ---------------------------------------------------------------- tirage
 
@@ -117,6 +153,7 @@ internal static class CustomRoles
     private static void BeforeSelection()
     {
         Assigned.Clear();
+        Converted.Clear();
         ImpostorSlots.Clear();
         NotPlainCrewmates.Clear();
         Impostors.Clear();
@@ -205,6 +242,9 @@ internal static class CustomRoles
             writer.Write(player);
             writer.Write(role.Id);
         }
+
+        writer.Write((byte)Converted.Count);
+        foreach (var player in Converted) writer.Write(player);
     });
 
     public static void Read(MessageReader reader)
@@ -219,6 +259,11 @@ internal static class CustomRoles
             var role = Array.Find(All, r => r.Id == id);
             if (role != null) Assigned[player] = role;
         }
+
+        Converted.Clear();
+        for (var left = reader.ReadByte(); left > 0; left--) Converted.Add(reader.ReadByte());
+        foreach (var player in ConvertedPlayers())
+            if (!player.Data.IsDead && player.Data.Role is { IsImpostor: false }) RoleChange.ApplyHere(player, Of(player.PlayerId)?.BaseType ?? RoleTypes.Impostor);
     }
 
     // ---------------------------------------------------------------- pendant la partie

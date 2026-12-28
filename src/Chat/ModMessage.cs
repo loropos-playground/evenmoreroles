@@ -42,7 +42,7 @@ internal static class ModMessage
     public static void SendPrivate(PlayerControl receiver, string title, string text)
     {
         if (!GameState.AmHost) return;
-        var sender = FindSender();
+        var sender = FindSender(receiver);
         if (sender == null) return;
         text = LimitDigits(text);
 
@@ -76,13 +76,20 @@ internal static class ModMessage
     }
 
     // Les vivants ne voient pas les messages des morts : il faut un expéditeur vivant, l'hôte si possible.
-    private static PlayerControl? FindSender()
+    // Jamais le destinataire si possible : son jeu ne le prévient pas d'un message qu'il croit avoir écrit.
+    private static PlayerControl? FindSender(PlayerControl receiver)
     {
         var host = PlayerControl.LocalPlayer;
         if (host != null && host.Data != null && !host.Data.IsDead) return host;
+        PlayerControl? last = null;
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (player != null && player.Data != null && !player.Data.IsDead && !player.Data.Disconnected) return player;
-        return null;
+        {
+            if (player == null || player.Data == null || player.Data.IsDead || player.Data.Disconnected) continue;
+            if (player.PlayerId != receiver.PlayerId) return player;
+            last = player;
+        }
+
+        return last;
     }
 
     private static void ShowHere(PlayerControl sender, string title, string text)

@@ -42,7 +42,7 @@ internal sealed class Consigliere : CustomRole
     public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
         // Elle-même, ou un allié dont elle connaît déjà le rôle. Une révélation sur l'Agent double le trahirait : il compte comme un allié.
-        if (target.Data.Role.IsImpostor || DoubleAgent.Fools(target.Data, voter.Data)) return false;
+        if (CustomRoles.IsImpostor(target.Data) || DoubleAgent.Fools(target.Data, voter.Data)) return false;
         if (_revealed.Count >= (int)_perGame.Value || _usedThisMeeting >= (int)_perMeeting.Value) return false;
         if (!_revealed.Add(target.PlayerId)) return false;
         _usedThisMeeting++;
@@ -52,7 +52,7 @@ internal sealed class Consigliere : CustomRole
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             if (player == null || player.Data == null || player.Data.Disconnected) continue;
-            if (player.Data.Role == null || !player.Data.Role.IsImpostor) continue;
+            if (!CustomRoles.IsImpostor(player.Data)) continue;
 
             ModMessage.SendPrivate(player, Highlight.Paint(Name, Team), player.PlayerId == voter.PlayerId
                 ? $"{reveal} {Highlight.Bold("Ton vote est annulé : revote")} pour qu'il compte. Révélations restantes : {Highlight.Bold($"{left}")}."
@@ -64,7 +64,7 @@ internal sealed class Consigliere : CustomRole
         Later.Run(1f, () =>
         {
             foreach (var player in PlayerControl.AllPlayerControls)
-                if (player != null && player.Data != null && !player.Data.Disconnected && player.Data.Role != null && player.Data.Role.IsImpostor)
+                if (player != null && player.Data != null && !player.Data.Disconnected && CustomRoles.IsImpostor(player.Data))
                     ModMessage.SendPrivate(player, title, text);
         });
 

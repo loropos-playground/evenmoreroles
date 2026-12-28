@@ -24,7 +24,8 @@ internal static class ModRpc
         KillLabel,
         Follow,
         AddOns,
-        MeetingPower
+        MeetingPower,
+        PetKill
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -63,6 +64,9 @@ internal static class ModRpc
                     break;
                 case Kind.MeetingPower:
                     Roles.MeetingButtons.Read(reader);
+                    break;
+                case Kind.PetKill:
+                    Roles.PetKill.Read(reader);
                     break;
                 case Kind.Note:
                     Roles.MeetingNotes.Add(reader.ReadByte(), reader.ReadString());

@@ -15,7 +15,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal sealed class Loner : MeetingCommandRole
 {
-    private const float ExileMargin = 2f; // Même raison que pour le Shérif.
+    private const float ExileMargin = 2f; // Le texte de l'éjection est alors calculé chez les joueurs les plus lents.
 
     private readonly Setting _perGame = Setting.Count("loner.conversions-partie", "Conversions par partie", 1f, 1f, 3f);
     private readonly Setting _neutrals = Setting.Toggle("loner.peut-convertir-neutre", "Peut convertir un Neutre", true);
@@ -124,13 +124,13 @@ internal sealed class Loner : MeetingCommandRole
 
         role._used++;
         role._recruit = id;
-        Plugin.Logger.LogInfo($"Pouvoir : {role.Id} {loner!.PlayerId} recrute {id}");
+        Plugin.Logger.LogInfo($"Pouvoir : {role.Id} {loner!.PlayerId} recrute {id}, qui était {CustomRoles.RoleName(target.Data)}");
         // Après les autres pouvoirs qui réagissent au résultat, comme le Shérif, qui doit d'abord retrouver les vrais rôles.
         Later.Run(1f, () =>
         {
             if (!KillPower.IsAlive(target)) return;
             ModMessage.SendPrivate(target, Highlight.Paint(role.Name, role.Team), Highlight.PaintNames(
-                $"{ModMessage.PlainName(loner!)} est Solitaire et t'a recruté. Dès la prochaine manche, tu es Imposteur : tu perds ton rôle et tu gagnes avec les Imposteurs."));
+                $"{ModMessage.PlainName(loner!)} est Solitaire et t'a recruté. Dès la prochaine manche, tu es Imposteur : tu perds ton rôle et tu gagnes avec les Imposteurs. Sans le mod, caresse ton pet pour tuer le joueur le plus proche."));
             CustomRoles.Remove(id);
         });
     }
@@ -150,9 +150,8 @@ internal sealed class Loner : MeetingCommandRole
         CustomRoles.Remove(id);
         _hasRecruited = true;
         KillPower.SendOptions(recruit); // Son ancien rôle avait peut-être son propre cooldown ou sa propre vision.
-        recruit.RpcSetRole(RoleTypes.Impostor, true);
+        CustomRoles.Convert(recruit);
         KillPower.SetLabel(recruit, "");
-        GameData.Instance.RecomputeTaskCounts(); // Ses tâches ne comptent plus.
         Plugin.Logger.LogInfo($"{Time.time:0.0} s : {id} devient Imposteur");
 
         if (CustomRoles.OwnerOf(this) is { } loner && KillPower.IsAlive(loner)) KillPower.SendOptions(loner); // Il perd son bonus.

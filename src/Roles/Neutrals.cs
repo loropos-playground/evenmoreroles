@@ -7,11 +7,12 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Roles;
 
-/// <summary>Un Neutre joue pour lui. Pour le jeu, il est Coéquipier : GameEnd corrige l'écran de fin. Ses tâches ne servent qu'à faire semblant.</summary>
+/// <summary>Un Neutre joue pour lui. Pour le jeu, il est Coéquipier : GameEnd corrige l'écran de fin. Il n'a pas de tâches, sauf le Taskito.</summary>
 internal abstract class NeutralRole : CustomRole
 {
     public override Team Team => Team.Neutral;
     public override bool HasTasks => false;
+    public override byte[] ChooseTasks(byte[] tasks) => RoleTasks.KeepOne(tasks); // Retirée après l'écran de début.
 }
 
 /// <summary>Bouffon : il gagne seul s'il est éjecté à la suite d'un vote.</summary>
@@ -37,6 +38,9 @@ internal sealed class Jester : NeutralRole
         if (exiled.PlayerId == owner.PlayerId && !byJudge) GameEnd.WinAlone(this);
     }
 
+    /// <summary>Son vote contre lui-même s'affiche, mais ne compte pas.</summary>
+    public override int VoteWeight(PlayerControl voter, byte target) => target == voter.PlayerId ? 0 : 1;
+
     public override void OnUpdate(PlayerControl player) => StatusLine.Set(player, "Fais-toi éjecter", aboveName: false);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
@@ -51,7 +55,7 @@ internal sealed class Jester : NeutralRole
 internal sealed class Taskito : NeutralRole
 {
     private readonly Setting _extra = Setting.Count("taskito.taches-plus-celles-coequipiers", "Tâches en plus de celles des Coéquipiers", 3f, 1f, 10f);
-    private readonly Setting _long = Setting.Count("taskito.dont-taches-longues", "Dont tâches longues", 1f, 0f, 3f);
+    private readonly Setting _long = Setting.Count("taskito.dont-taches-longues", "Dont tâches longues", 0f, 0f, 3f);
 
     public Taskito()
     {
@@ -62,14 +66,16 @@ internal sealed class Taskito : NeutralRole
     public override string Id => "taskito";
     public override string Name => "Taskito";
     public override string Blurb => "Finis toutes tes tâches en vie";
-    public override string Description => "Il a plus de tâches que les autres. S'il les finit toutes en restant en vie, il gagne seul.";
+    public override string Description => "Il a plus de tâches que les autres, mais courtes. S'il les finit toutes en restant en vie, il gagne seul.";
 
     public override byte[] ChooseTasks(byte[] tasks)
     {
-        var longCount = Mathf.Min((int)_long.Value, (int)_extra.Value);
-        var chosen = tasks.Concat(RoleTasks.Pick(ShipStatus.Instance.LongTasks, longCount, tasks)).ToList();
-        // S'il manque des tâches longues sur la carte, des courtes les remplacent.
-        chosen.AddRange(RoleTasks.Pick(RoleTasks.FastTasks(), tasks.Length + (int)_extra.Value - chosen.Count, chosen));
+        var ship = ShipStatus.Instance;
+        var total = tasks.Length + (int)_extra.Value;
+        var chosen = RoleTasks.Pick(ship.LongTasks, Mathf.Min((int)_long.Value, total), new byte[0]).ToList();
+        chosen.AddRange(RoleTasks.Pick(ship.ShortTasks, total - chosen.Count, chosen));
+        // S'il manque des tâches courtes sur la carte, des communes les remplacent.
+        chosen.AddRange(RoleTasks.Pick(ship.CommonTasks, total - chosen.Count, chosen));
         return chosen.ToArray();
     }
 
@@ -81,7 +87,7 @@ internal sealed class Taskito : NeutralRole
     }
 }
 
-/// <summary>Pyromane : il huile un joueur en restant près de lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
+/// <summary>Pyromane : il huile un joueur en restant près de lui, ou en votant pour lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
 internal sealed class Arsonist : NeutralRole
 {
     private const float ShownTime = 3f;
@@ -96,6 +102,7 @@ internal sealed class Arsonist : NeutralRole
     private float _nextAt;
     private float _shownUntil;
     private bool _isMeeting;
+    private bool _isReadyShown;
 
     public Arsonist()
     {
@@ -107,50 +114,68 @@ internal sealed class Arsonist : NeutralRole
     public override string Id => "arsonist";
     public override string Name => "Pyromane";
     public override string Blurb => "Reste près des joueurs pour les huiler tous";
-    public override string Description => "Il doit huiler tous les joueurs vivants en restant près d'eux quelques secondes. Quand le dernier est huilé, il gagne seul.";
+    public override string Description => "Il doit huiler tous les joueurs vivants en restant près d'eux quelques secondes, ou en votant contre eux. Quand le dernier est huilé, il gagne seul.";
 
     public override void OnGameStart()
     {
         _oiled.Clear();
         _target = null;
         _nextAt = _shownUntil = 0f;
-        _isMeeting = false;
+        _isMeeting = _isReadyShown = false;
     }
 
-    public bool ShowsMark(byte playerId, byte viewerId) => _isMeeting && _oiled.Contains(playerId) && CustomRoles.Of(viewerId) == this;
+    /// <summary>Lui seul voit les joueurs huilés, avec leur pseudo en violet.</summary>
+    public bool IsOiledFor(byte playerId, byte viewerId) => _oiled.Contains(playerId) && CustomRoles.Of(viewerId) == this;
 
-    // Les marques se voient seulement en réunion.
     public override void BeforeMeeting()
     {
         _target = null;
         _isMeeting = true;
-        RoleDisplay.Refresh(CustomRoles.OwnerOf(this), _oiled.ToList());
     }
 
-    public override void OnOwnerDied() => HideMarks();
-
-    private void HideMarks()
+    // Son vote huile aussi, et compte comme un vrai vote. Il peut se huiler lui-même, mais cela ne compte pas pour gagner.
+    public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
-        if (!_isMeeting) return;
-        _isMeeting = false;
-        _nextAt = Time.time + _cooldown.Value;
-        RoleDisplay.Refresh(CustomRoles.OwnerOf(this), _oiled.ToList());
+        if (!_oiled.Add(target.PlayerId)) return false;
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {voter.PlayerId} huile {target.PlayerId} par son vote");
+        ModMessage.SendPrivate(voter, Highlight.Paint(Name, Team), target.PlayerId == voter.PlayerId
+            ? "Tu t'es huilé toi-même. Cela ne compte pas pour gagner."
+            : $"{Highlight.Bold(ModMessage.PlainName(target))} est huilé, et ton vote compte.");
+        RoleDisplay.Refresh(voter, new List<byte> { target.PlayerId });
+        return false;
     }
 
     public override void OnUpdate(PlayerControl player)
     {
-        HideMarks();
+        if (_isMeeting)
+        {
+            _isMeeting = false;
+            WaitCooldown();
+        }
+
         var others = new List<PlayerControl>();
         foreach (var other in PlayerControl.AllPlayerControls)
             if (KillPower.IsAlive(other) && other.PlayerId != player.PlayerId) others.Add(other);
 
-        if (Time.time >= _nextAt && !player.inVent) Oil(player, others);
+        if (Time.time >= _nextAt)
+        {
+            if (!_isReadyShown && others.Exists(other => !_oiled.Contains(other.PlayerId))) StatusLine.Notify(player, "Prêt à huiler un joueur", Id);
+            _isReadyShown = true;
+            if (!player.inVent) Oil(player, others);
+        }
+
         var done = others.Count(other => _oiled.Contains(other.PlayerId));
         var score = $"{done}/{others.Count}";
         var target = _target is { } id ? VotePower.FindAlive(id) : null;
         var progress = target == null ? "" : $"{VotePower.ColorName(target)} : {Mathf.CeilToInt(Mathf.Max(0f, _started + _duration.Value - Time.time))} s";
         StatusLine.Set(player, progress == "" ? $"{InlineIcons.Oil}Huilés : {score}" : $"{InlineIcons.Timer}{progress}\n{InlineIcons.Oil}Huilés : {score}", aboveName: progress != "" || Time.time < _shownUntil);
         if (others.Count > 0 && done == others.Count) GameEnd.WinAlone(this);
+    }
+
+    private void WaitCooldown()
+    {
+        _nextAt = Time.time + _cooldown.Value;
+        _isReadyShown = false;
     }
 
     private void Oil(PlayerControl player, List<PlayerControl> others)
@@ -171,7 +196,8 @@ internal sealed class Arsonist : NeutralRole
         if (target == null || Time.time < _started + _duration.Value) return;
         _oiled.Add(target.PlayerId);
         _target = null;
-        _nextAt = Time.time + _cooldown.Value;
+        WaitCooldown();
+        RoleDisplay.Refresh(player, new List<byte> { target.PlayerId });
         _shownUntil = Time.time + ShownTime;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} huile {target.PlayerId}");
     }
@@ -184,6 +210,7 @@ internal sealed class Hitman : NeutralRole
     private readonly Setting _tasks = Setting.Count("hitman.taches-recues-quand-devient-coequipier", "Tâches reçues quand il devient Coéquipier", 0f, 0f, 5f);
 
     private byte? _target;
+    private bool _isTold;
 
     public Hitman()
     {
@@ -194,16 +221,21 @@ internal sealed class Hitman : NeutralRole
     public override string Id => "hitman";
     public override string Name => "Hitman";
     public override string Blurb => "Fais éjecter ta cible";
-    public override string Description => "Il reçoit une cible, un Coéquipier dont lui seul voit le pseudo en violet. Si elle est éjectée en réunion pendant qu'il est en vie, il gagne seul.";
+    public override string Description => "Il reçoit une cible, un Coéquipier ou un Neutre dont lui seul voit le pseudo en violet. Si elle est éjectée en réunion pendant qu'il est en vie, il gagne seul.";
 
-    public override void OnGameStart() => _target = null;
+    public override void OnGameStart()
+    {
+        _target = null;
+        _isTold = false;
+    }
 
     public override byte? NamedTarget => _target;
 
     public override void OnMeetingStart(PlayerControl player)
     {
         var target = _target is { } id ? VotePower.FindAlive(id) : null;
-        if (target == null) return;
+        if (target == null || _isTold) return;
+        _isTold = true; // À la première réunion seulement : ensuite, le pseudo en violet suffit.
         Later.Run(RoleBriefing.Duration, () =>
         {
             if (KillPower.IsAlive(player) && KillPower.IsAlive(target))
@@ -236,9 +268,10 @@ internal sealed class Hitman : NeutralRole
 
     private void PickTarget(PlayerControl player)
     {
+        // Pas le Bouffon : son éjection ferait gagner les deux.
         var choices = new List<PlayerControl>();
         foreach (var other in PlayerControl.AllPlayerControls)
-            if (KillPower.IsAlive(other) && other.PlayerId != player.PlayerId && CustomRoles.TeamOf(other.Data) == Team.Crewmate) choices.Add(other);
+            if (KillPower.IsAlive(other) && other.PlayerId != player.PlayerId && !CustomRoles.IsImpostor(other.Data) && CustomRoles.Of(other.PlayerId) is not Jester) choices.Add(other);
         if (choices.Count == 0) return;
         _target = choices[Random.Range(0, choices.Count)].PlayerId;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} vise {_target}");
@@ -251,11 +284,11 @@ internal sealed class Hitman : NeutralRole
         _target = null;
         StatusLine.Set(player, "");
         CustomRoles.Remove(player.PlayerId);
-        // Sans tâche à recevoir, il garde sa fausse liste : une liste vide peut bloquer un jeu sans mod.
+        // Sans tâche à recevoir, sa liste reste vide.
         if (_tasks.Value > 0f) RoleTasks.Give(player, RoleTasks.Pick(RoleTasks.FastTasks(), (int)_tasks.Value, new byte[0]));
         else RoleTasks.Ignore(player.PlayerId);
         GameData.Instance.RecomputeTaskCounts();
-        RoleBriefing.AnnounceNewRole(player, _tasks.Value > 0f ? "" : "\nTes tâches ne comptent pas.");
+        RoleBriefing.AnnounceNewRole(player, _tasks.Value > 0f ? "" : "\nTu n'as pas de tâches.");
         RoleDisplay.Refresh(player);
     }
 }

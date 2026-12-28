@@ -100,6 +100,12 @@ internal abstract class CustomRole : ILobbyRole
     /// <summary>Vrai si son Kill Button sert au pouvoir au lieu de tuer.</summary>
     public virtual bool ReplacesKill => false;
 
+    /// <summary>Vrai pour un rôle qui tue sans être Imposteur : voir PetKill.</summary>
+    public virtual bool KillsWithPet => false;
+
+    /// <summary>Faux si un rôle qui tue avec son pet doit encore attendre, ou n'a plus de kill.</summary>
+    public virtual bool CanKillNow => true;
+
     /// <summary>Appelé chez l'hôte à la place d'un kill, si la cible peut être visée. Le pouvoir doit toujours répondre au joueur.</summary>
     public virtual void OnKillClick(PlayerControl killer, PlayerControl target) { }
 
@@ -115,8 +121,9 @@ internal abstract class CustomRole : ILobbyRole
     /// <summary>Sa cible, dont lui seul voit le pseudo en violet.</summary>
     public virtual byte? NamedTarget => null;
 
-    /// <summary>Nombre de voix de son vote.</summary>
-    public virtual int VoteWeight(PlayerControl voter) => 1;
+    /// <summary>Nombre de voix de son vote. À 0, il s'affiche sans compter.</summary>
+    /// <param name="target">Le joueur visé, ou <c>PlayerVoteArea.SkippedVote</c>.</param>
+    public virtual int VoteWeight(PlayerControl voter, byte target) => 1;
 
     /// <summary>
     /// Appelé chez l'hôte quand le joueur vote pour un joueur vivant, qui peut être lui-même.

@@ -11,7 +11,7 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class JudgePower
 {
-    private const float ExileMargin = 2f; // Même raison que pour FakeImpostor : son bouton est choisi à la fin de l'éjection.
+    private const float ExileMargin = 2f; // Une fois le texte de l'éjection calculé partout : son bouton est choisi à la fin de l'éjection.
 
     private static readonly Setting Uses = Setting.Count("judge.jugements-partie", "Jugements par partie", 1f, 1f, 5f);
     private static readonly Setting NeutralIsGuilty = Setting.Toggle("judge.neutre-compte-comme-coupable", "Un Neutre compte comme coupable", true);
@@ -57,11 +57,18 @@ internal static class JudgePower
         {
             var target = verdict.OverruledPlayerId.Value;
             Verdicts.Add((verdict.JudgePlayerId.Value, target));
-            if (!NeutralIsGuilty.Enabled || CustomRoles.Of(target)?.Team != Team.Neutral) continue;
+            if (!CustomRoles.IsConverted(target) && (!NeutralIsGuilty.Enabled || CustomRoles.Of(target)?.Team != Team.Neutral)) continue;
             if (GameData.Instance.GetPlayerById(target)?.Role is not { TeamType: RoleTeamTypes.Crewmate } role) continue;
             role.TeamType = RoleTeamTypes.Impostor;
             MadeGuilty.Add(role);
         }
+    }
+
+    /// <summary>Le Juge et l'accusé du verdict qui a éjecté ce joueur, s'il y en a un.</summary>
+    public static (byte Judge, byte Target)? VerdictOn(byte exiled)
+    {
+        var index = Verdicts.FindIndex(verdict => verdict.Target == exiled || verdict.Judge == exiled);
+        return index < 0 ? null : Verdicts[index];
     }
 
     [HarmonyFinalizer, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
@@ -78,10 +85,7 @@ internal static class JudgePower
         _resultSeen = true;
         if (!__instance.wasOverruled || __instance.exiledPlayer == null) return;
         var exiled = __instance.exiledPlayer.PlayerId;
-        var index = Verdicts.FindIndex(verdict => verdict.Target == exiled || verdict.Judge == exiled);
-        if (index < 0) return;
-
-        var (judge, target) = Verdicts[index];
+        if (VerdictOn(exiled) is not var (judge, target)) return;
         _winner = judge;
         Used[judge] = Used.GetValueOrDefault(judge) + 1;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {judge} accuse {target}, {(exiled == target ? "coupable" : "innocent")}, jugement {Used[judge]}");
@@ -101,7 +105,7 @@ internal static class JudgePower
         Later.Run(ExileMargin, () =>
         {
             if (VotePower.FindAlive(judge) is not { } player || player.Data.Role.Role != RoleTypes.Judge) return;
-            player.RpcSetRole(RoleTypes.Judge, true);
+            RoleChange.Apply(player, RoleTypes.Judge);
             Plugin.Logger.LogInfo($"Pouvoir : {Id} {judge} retrouve un jugement");
         });
     }

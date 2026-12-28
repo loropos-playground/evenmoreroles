@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Docteur : quand un corps est signalé, toute la table apprend depuis combien de temps environ ce joueur est mort.
-/// Il suffit qu'il soit dans la partie, même mort. Avec le mod, il n'a pas accès aux Vitals.
+/// Il suffit qu'il soit dans la partie, même mort.
 /// </summary>
 [HarmonyPatch]
 internal sealed class Doctor : CustomRole
@@ -40,6 +40,13 @@ internal sealed class Doctor : CustomRole
         if (!GameState.AmHost || !GameState.InGame || target == null || !DeathTimes.Remove(target.PlayerId, out var time)) return;
         if (Find() is not { } role) return;
 
+        if (Sabotages.AreCommsActive())
+        {
+            Plugin.Logger.LogInfo($"Pouvoir : {role.Id}, relevé bloqué par les Communications");
+            Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(Highlight.Paint(role.Name, role.Team), "Pas de relevé : les Communications étaient sabotées."));
+            return;
+        }
+
         var error = Random.Range(-(int)role._error.Value, (int)role._error.Value + 1);
         var seconds = Mathf.Max(0, Mathf.RoundToInt(Time.time - time) + error);
         var name = Highlight.Bold(System.Text.RegularExpressions.Regex.Replace(target.PlayerName ?? "", "<[^>]*>", ""));
@@ -53,12 +60,5 @@ internal sealed class Doctor : CustomRole
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && CustomRoles.Of(data.PlayerId) is Doctor role) return role;
         return null;
-    }
-
-    // Sans le mod, rien ne permet de lui fermer cet écran.
-    [HarmonyPostfix, HarmonyPatch(typeof(VitalsMinigame), nameof(VitalsMinigame.Begin))]
-    private static void CloseVitals(VitalsMinigame __instance)
-    {
-        if (GameState.InGame && !GameState.LocalPlayerIsDead && CustomRoles.OfLocalPlayer is Doctor) __instance.Close();
     }
 }

@@ -12,6 +12,8 @@ internal static class RoleTasks
     // Anciens Neutres devenus Coéquipiers sans vraies tâches.
     private static readonly HashSet<byte> Ignored = new();
 
+    private const float IntroMargin = 6f; // Les joueurs les plus lents finissent l'écran de début après l'hôte.
+
     private static bool _giving;
 
     public static void OnGameStart() => Ignored.Clear();
@@ -26,7 +28,30 @@ internal static class RoleTasks
         finally { _giving = false; }
     }
 
-    public static bool Count(byte playerId) => !Ignored.Contains(playerId) && CustomRoles.Of(playerId) is not { HasTasks: false };
+    public static bool Count(byte playerId) => !Ignored.Contains(playerId) && !CustomRoles.IsConverted(playerId) && CustomRoles.Of(playerId) is not { HasTasks: false };
+
+    /// <summary>
+    /// Une seule tâche, courte si possible, pour un rôle qui n'en a pas de vraies : avec une liste vide, le jeu sans mod
+    /// reste sur un écran noir au début de la partie.
+    /// </summary>
+    public static byte[] KeepOne(byte[] tasks)
+    {
+        if (tasks.Length <= 1) return tasks;
+        var fast = tasks.Where(id => ShipStatus.Instance.GetTaskById(id) is { Length: NormalPlayerTask.TaskLength.Short }).ToList();
+        return new[] { fast.Count > 0 ? fast[0] : tasks[0] };
+    }
+
+    // L'écran de début est passé chez tout le monde : la tâche qui l'empêchait de se bloquer peut partir.
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
+    private static void OnIntroEnded()
+    {
+        if (!GameState.AmHost || !GameState.InGame) return;
+        Later.Run(IntroMargin, () =>
+        {
+            foreach (var player in CustomRoles.Neutrals())
+                if (CustomRoles.Of(player.PlayerId) is NeutralRole and not Taskito) Give(player, new byte[0]);
+        });
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.RpcSetTasks))]
     private static void ChangeTasks(NetworkedPlayerInfo __instance, ref Il2CppStructArray<byte> taskTypeIds)
@@ -44,7 +69,7 @@ internal static class RoleTasks
         return pool.Select(task => (byte)task.Index).Where(id => !used.Contains(id)).Distinct().OrderBy(_ => UnityEngine.Random.value).Take(count).ToList();
     }
 
-    /// <summary>Tâches courtes et communes de la carte.</summary>
+    /// <summary>Tâches courtes et communes de la carte, les courtes en premier.</summary>
     public static IEnumerable<NormalPlayerTask> FastTasks() => ShipStatus.Instance.ShortTasks.Concat(ShipStatus.Instance.CommonTasks);
 
     [HarmonyPostfix, HarmonyPatch(typeof(GameData), nameof(GameData.RecomputeTaskCounts))]

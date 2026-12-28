@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using EvenMoreRoles.Chat;
 using HarmonyLib;
@@ -14,6 +15,7 @@ internal static class GameEnd
 {
     private const float Delay = 0.8f; // Le temps que les rôles arrivent chez tout le monde.
 
+    private static readonly List<RoleBehaviour> Counted = new();
     private static CustomRole? _solo;
     private static bool _waiting;
     private static bool _ready;
@@ -60,8 +62,13 @@ internal static class GameEnd
         SoloResult = $"{Highlight.Bold(ModMessage.PlainName(winner))} a gagné seul. Son rôle : {Highlight.Paint(_solo.Name, _solo.Team)}.";
         Stats.GameTracker.FinishSolo(winner.PlayerId);
         CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
-        foreach (var role in CustomRoles.InGame<FakeImpostor>()) role.Forget();
-        foreach (var player in PlayerControl.AllPlayerControls) SetFinalRole(player, player != null && player.PlayerId == winner.PlayerId);
+        // Les Coéquipiers perdent déjà avec cette fin : seuls le gagnant et les Imposteurs changent de rôle.
+        var players = new List<PlayerControl>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (player != null && player.Data != null && player.Data.Role != null) players.Add(player);
+        foreach (var player in players)
+            if (player.PlayerId == winner.PlayerId) SetFinalRole(player, true);
+            else if (player.Data.Role.IsImpostor || CustomRoles.IsConverted(player.PlayerId)) SetFinalRole(player, false);
         EndLater(GameOverReason.ImpostorsByKill, false);
     }
 
@@ -72,21 +79,11 @@ internal static class GameEnd
         if (_waiting || _solo != null) return false; // Le jeu redemande la fin à chaque image.
 
         CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
-        var mustWait = false;
-        foreach (var role in CustomRoles.InGame<FakeImpostor>()) mustWait |= role.TellTruthBeforeEnd();
-
-        // Pour le jeu, un Neutre est un Coéquipier : il gagnerait avec eux.
-        if (GameManager.Instance.DidHumansWin(endReason))
-        {
-            var losers = CustomRoles.Neutrals();
-            mustWait |= losers.Count > 0;
-            Later.Run(0.3f, () =>
-            {
-                foreach (var loser in losers) SetFinalRole(loser, true);
-            });
-        }
-
-        if (!mustWait) return true;
+        // Pour le jeu, un Neutre est un Coéquipier : il gagnerait avec eux. Un converti l'est peut-être aussi, il gagnerait avec le mauvais camp.
+        var fixedPlayers = CustomRoles.ConvertedPlayers();
+        if (GameManager.Instance.DidHumansWin(endReason)) fixedPlayers.AddRange(CustomRoles.Neutrals());
+        if (fixedPlayers.Count == 0) return true;
+        foreach (var player in fixedPlayers) SetFinalRole(player, true);
         EndLater(endReason, showAd);
         return false;
     }
@@ -101,17 +98,36 @@ internal static class GameEnd
         });
     }
 
-    private static void SetFinalRole(PlayerControl? player, bool asImpostor)
+    // Un rôle de fantôme, même pour un vivant : c'est le changement que le jeu accepte à tout moment, et il gagne ou perd avec le même camp.
+    private static void SetFinalRole(PlayerControl player, bool asImpostor)
     {
         if (player == null || player.Data == null || player.Data.Disconnected) return;
-        player.RpcSetRole(player.Data.IsDead
-            ? asImpostor ? RoleTypes.ImpostorGhost : RoleTypes.CrewmateGhost
-            : asImpostor ? RoleTypes.Impostor : RoleTypes.Crewmate, true);
+        RoleChange.Apply(player, asImpostor ? RoleTypes.ImpostorGhost : RoleTypes.CrewmateGhost);
     }
 
     // Les rôles changent juste avant la fin : le jeu en déduirait une autre victoire.
     [HarmonyPrefix, HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.CheckEndCriteria))]
-    private static bool KeepWaiting() => !GameState.AmHost || !IsHeld;
+    private static bool KeepWaiting()
+    {
+        if (!GameState.AmHost) return true;
+        if (IsHeld) return false;
+        // Un converti que le jeu croit encore Coéquipier compte comme Imposteur, le temps du calcul.
+        foreach (var player in CustomRoles.ConvertedPlayers())
+        {
+            if (player.Data.IsDead || player.Data.Role is not { TeamType: RoleTeamTypes.Crewmate } role) continue;
+            role.TeamType = RoleTeamTypes.Impostor;
+            Counted.Add(role);
+        }
+
+        return true;
+    }
+
+    [HarmonyFinalizer, HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.CheckEndCriteria))]
+    private static void AfterCount()
+    {
+        foreach (var role in Counted) role.TeamType = RoleTeamTypes.Crewmate;
+        Counted.Clear();
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CheckEndGameViaTasks))]
     private static bool KeepWaitingAfterTasks(ref bool __result)

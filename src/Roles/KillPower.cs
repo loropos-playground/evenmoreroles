@@ -36,16 +36,28 @@ internal static class KillPower
     private static bool OnClick(PlayerControl __instance, PlayerControl target, bool __runOriginal)
     {
         if (!__runOriginal || !GameState.AmHost || !GameState.InGame) return true;
-        if (CustomRoles.Of(__instance.PlayerId) is not { ReplacesKill: true } role) return true;
+        // Un converti est peut-être encore Coéquipier pour le jeu de son allié : le kill est refusé, sans cooldown.
+        if (target != null && target.PlayerId != __instance.PlayerId && target.Data != null && CustomRoles.IsImpostor(__instance.Data) && CustomRoles.IsImpostor(target.Data))
+        {
+            Plugin.Logger.LogInfo($"Kill refusé : {__instance.PlayerId} et {target.PlayerId} sont alliés");
+            __instance.isKilling = false;
+            ReleaseButton(__instance, target);
+            return false;
+        }
+
+        var role = CustomRoles.Of(__instance.PlayerId);
+        if (role is not { ReplacesKill: true } && !CustomRoles.IsConverted(__instance.PlayerId)) return true;
 
         __instance.isKilling = false;
-        if (CanTarget(__instance, target)) role.OnKillClick(__instance, target);
-        else __instance.RpcMurderPlayer(target, false);
+        PetKill.Restart(__instance);
+        if (!CanTarget(__instance, target)) __instance.RpcMurderPlayer(target, false);
+        else if (role is { ReplacesKill: true }) role.OnKillClick(__instance, target!);
+        else __instance.RpcMurderPlayer(target, true); // Le jeu refuserait le kill d'un joueur qu'il croit Coéquipier.
         return false;
     }
 
-    private static bool CanTarget(PlayerControl killer, PlayerControl target) =>
-        IsAlive(killer) && IsAlive(target) && !target.inVent && !target.inMovingPlat && !StatusLine.IsPaused && MeetingHud.Instance == null;
+    private static bool CanTarget(PlayerControl killer, PlayerControl? target) =>
+        IsAlive(killer) && IsAlive(target) && !target!.inVent && !target.inMovingPlat && !StatusLine.IsPaused && MeetingHud.Instance == null;
 
     // Distances de kill du jeu : courte, moyenne et longue.
     private static readonly float[] Distances = { 1f, 1.8f, 2.5f };

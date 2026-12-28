@@ -24,7 +24,6 @@ internal static class GameTracker
         "Bordeaux", "Rose pâle", "Banane", "Gris", "Beige", "Corail"
     };
 
-    private static readonly List<(byte Judge, byte Target)> Overrules = new();
     private static GameRecord? _game;
     private static bool _judgeEjection;
 
@@ -54,7 +53,6 @@ internal static class GameTracker
             };
         }
 
-        Overrules.Clear();
         _judgeEjection = false;
         _game = game;
         RefreshRoles();
@@ -104,7 +102,6 @@ internal static class GameTracker
     {
         if (_game == null) return;
         _game.Meetings++;
-        Overrules.Clear();
         RefreshRoles();
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var caller)) return;
         if (target == null) caller.Buzzes++;
@@ -135,18 +132,6 @@ internal static class GameTracker
         Safely(() => _game?.Votes.RemoveAll(v => v.Meeting == _game.Meetings && v.Voter == voter));
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.AddOrUpdateJudgeOverrule))]
-    private static void OnVerdict(PlayerId judgePlayerId, PlayerId targetPlayerId)
-    {
-        var judge = judgePlayerId.Value;
-        var target = targetPlayerId.Value;
-        Safely(() =>
-        {
-            Overrules.RemoveAll(o => o.Judge == judge);
-            Overrules.Add((judge, target));
-        });
-    }
-
     [HarmonyPrefix, HarmonyPatch(typeof(ExileController), nameof(ExileController.BeginForGameplay))]
     private static void OnEjection(NetworkedPlayerInfo player, bool wasOverruled) => Safely(() =>
     {
@@ -160,14 +145,12 @@ internal static class GameTracker
         }
 
         // Verdict juste : la cible est éjectée. Verdict faux : c'est le Juge.
-        var index = Overrules.FindIndex(o => o.Target == ejected.Slot || o.Judge == ejected.Slot);
-        if (index < 0)
+        if (JudgePower.VerdictOn(ejected.Slot) is not var (judge, target))
         {
             Plugin.Logger.LogWarning("Classement : verdict sans Juge connu, il ne sera pas compté.");
             return;
         }
 
-        var (judge, target) = Overrules[index];
         if (_game.Players.TryGetValue(target, out var judged)) _game.Verdicts.Add((judge, target, judged.Team));
     });
 
@@ -236,8 +219,8 @@ internal static class GameTracker
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
             var custom = CustomRoles.Of(player.Slot);
-            player.Role = custom?.Id ?? data.Role.Role.ToString();
-            player.Team = custom?.Team == Team.Neutral ? "neutral" : data.Role.IsImpostor ? "impostor" : "crewmate";
+            player.Role = custom?.Id ?? (CustomRoles.IsConverted(player.Slot) ? "Impostor" : data.Role.Role.ToString());
+            player.Team = custom?.Team == Team.Neutral ? "neutral" : CustomRoles.IsImpostor(data) ? "impostor" : "crewmate";
         }
     }
 

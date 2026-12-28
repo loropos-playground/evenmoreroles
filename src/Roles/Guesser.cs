@@ -122,18 +122,9 @@ internal sealed class NiceGuesser : Guesser
 
 internal sealed class EvilGuesser : Guesser
 {
-    private readonly Setting _plainCrewmate;
-
-    public EvilGuesser()
-    {
-        _plainCrewmate = Setting.Toggle($"{Id}.peut-deviner-coequipier-base", "Peut deviner le Coéquipier de base");
-        Options.Add(_plainCrewmate);
-    }
-
     public override string Id => "evil-guesser";
     public override string Name => "Méchant Devin";
     public override Team Team => Team.Impostor;
 
-    protected override IEnumerable<(string Name, Team Team)> Guessable() =>
-        ActiveCrewmates().Concat(ActiveNeutrals()).Concat(_plainCrewmate.Enabled ? new[] { (BaseRole.Crewmate.Name, Team.Crewmate) } : Enumerable.Empty<(string, Team)>());
+    protected override IEnumerable<(string Name, Team Team)> Guessable() => ActiveCrewmates().Concat(ActiveNeutrals());
 }

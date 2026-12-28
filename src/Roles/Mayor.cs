@@ -10,6 +10,8 @@ internal sealed class Mayor : CustomRole
     private readonly Setting _tasks = Setting.Count("mayor.taches-finir-debloquer-vote-double", "Tâches à finir pour débloquer le vote double", 4f, 0f, 10f);
     private readonly Setting _votes = Setting.Count("mayor.voix-vote", "Voix par vote", 2f, 2f, 5f);
 
+    private bool _isUnlocked;
+
     public Mayor()
     {
         Options.Add(_tasks);
@@ -22,11 +24,15 @@ internal sealed class Mayor : CustomRole
     public override string Description => "Une fois assez de tâches terminées, son vote pèse plus lourd que celui des autres.";
     public override Team Team => Team.Crewmate;
 
-    public override int VoteWeight(PlayerControl voter) => MissingTasks(voter) == 0 ? (int)_votes.Value : 1;
+    public override int VoteWeight(PlayerControl voter, byte target) => target != PlayerVoteArea.SkippedVote && MissingTasks(voter) == 0 ? (int)_votes.Value : 1;
+
+    public override void OnGameStart() => _isUnlocked = false;
 
     public override void OnUpdate(PlayerControl player)
     {
         var missing = MissingTasks(player);
+        if (missing == 0 && !_isUnlocked) StatusLine.Notify(player, _votes.Value == 2f ? "Vote compte double" : $"Vote compte {(int)_votes.Value} fois", Id);
+        _isUnlocked = missing == 0;
         StatusLine.Set(player, missing == 0 ? $"Ton vote compte {(int)_votes.Value} fois" : $"Vote renforcé dans {Tasks(missing)}", aboveName: false);
     }
 
@@ -34,7 +40,7 @@ internal sealed class Mayor : CustomRole
     {
         var missing = MissingTasks(player);
         var text = missing == 0
-            ? $"{Highlight.Bold($"Ton vote compte {(int)_votes.Value} fois")} pendant cette réunion."
+            ? $"{Highlight.Bold($"Ton vote compte {(int)_votes.Value} fois")} pendant cette réunion, sauf si tu passes."
             : $"Ton vote compte une seule fois. Il te reste {Highlight.Bold(Tasks(missing))} à finir pour le renforcer.";
         Later.Run(RoleBriefing.Duration, () =>
         {

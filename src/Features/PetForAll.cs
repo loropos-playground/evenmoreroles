@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using EvenMoreRoles.Roles;
 using EvenMoreRoles.Settings;
 using HarmonyLib;
 using UnityEngine;
@@ -8,6 +9,7 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Au début de la partie, l'hôte donne un pet au hasard aux joueurs qui n'en ont pas, visible par tous. Les autres gardent le leur.
+/// C'est aussi le cas sans le réglage si un rôle tue avec son pet : en donner un seulement à lui le trahirait.
 /// Chacun retrouve son apparence au lobby.
 /// </summary>
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
@@ -19,7 +21,7 @@ internal static class PetForAll
     [HarmonyPostfix]
     private static void OnMapLoaded()
     {
-        if (!GameState.AmHost || !GameSettings.PetForAll.Enabled) return;
+        if (!GameState.AmHost || !GameSettings.PetForAll.Enabled && !PetKill.IsNeeded) return;
         Later.Run(LoadingTime, () =>
         {
             var pets = Pets();

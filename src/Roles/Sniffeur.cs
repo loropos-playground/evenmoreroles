@@ -49,7 +49,7 @@ internal sealed class Sniffeur : CustomRole
         {
             // Un Imposteur caché dans un vent n'est pas croisé.
             if (other == null || other.PlayerId == player.PlayerId || other.inVent || VotePower.FindAlive(other.PlayerId) == null) continue;
-            if (!other.Data.Role.IsImpostor || Vector2.Distance(position, other.GetTruePosition()) > distance) continue;
+            if (!CustomRoles.IsImpostor(other.Data) || Vector2.Distance(position, other.GetTruePosition()) > distance) continue;
             // Ni à travers un mur, ni à travers une porte fermée.
             if (!PhysicsHelpers.AnythingBetween(position, other.GetTruePosition(), Constants.ShipAndObjectsMask, false)) _smelled.Add(other.PlayerId);
         }

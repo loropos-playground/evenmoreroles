@@ -52,6 +52,8 @@ Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`
 pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
 joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Un add-on hérite de `AddOn`. Les Neutres prennent
 la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
+Un rôle qui tue sans être Imposteur (`KillsWithPet`) passe par `PetKill.cs` : le pet sans le mod, un bouton dessiné avec le mod.
+`CustomRoles.Convert` fait changer un joueur de camp en cours de partie, et `RoleChange.cs` change son rôle du jeu.
 Un rôle qui agit en réunion hérite de `MeetingCommandRole` : une commande du chat pour tous, et des boutons pour ceux qui ont le mod
 (`MeetingButtons.cs`), qui envoient cette même commande à l'hôte.
 Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.

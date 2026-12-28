@@ -1,12 +1,11 @@
 using System.Collections.Generic;
-using AmongUs.GameOptions;
 using EvenMoreRoles.Chat;
 using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
 
-/// <summary>Voleur : son Kill Button vole le rôle d'un Imposteur ou d'un Neutre, qui meurt. Sur un Coéquipier, c'est le Voleur qui meurt.</summary>
-internal sealed class Thief : FakeImpostor
+/// <summary>Voleur : son kill vole le rôle d'un Imposteur ou d'un Neutre, qui meurt. Sur un Coéquipier, c'est le Voleur qui meurt.</summary>
+internal sealed class Thief : NeutralRole
 {
     private const float ChangeDelay = 0.3f; // Après le message de la mort.
 
@@ -26,28 +25,24 @@ internal sealed class Thief : FakeImpostor
     public override string Blurb => "Tue un Imposteur ou un Neutre pour voler son rôle";
 
     public override string Description => "Il tue un joueur pour lui voler son rôle. Si sa cible est Imposteur ou Neutre, elle meurt et il prend sa place. " +
-        "Si c'est un Coéquipier, le Voleur meurt et sa cible survit. S'il ne vole personne, il perd.";
+        "Si c'est un Coéquipier, le Voleur meurt et sa cible survit. S'il ne vole personne, il perd. Sans le mod, il tue en caressant son pet, sinon avec son bouton.";
 
-    public override Team Team => Team.Neutral;
     public override float? KillCooldown => _cooldown.Value;
-    // Au premier round, il n'y a pas d'éjection pour lui donner son bouton : sans le mod, il ne le verrait pas.
-    protected override bool CanUseButton => !_hasFired && Round > 1;
+    public override bool SendsOptionsAtStart => false; // Il n'a pas le Kill Button du jeu.
+    public override bool ReplacesKill => true;
+    public override bool KillsWithPet => true;
+    public override bool CanKillNow => !_hasFired;
 
-    public override void OnGameStart()
-    {
-        base.OnGameStart();
-        _hasFired = false;
-    }
+    public override void OnGameStart() => _hasFired = false;
 
     public override void OnUpdate(PlayerControl player)
     {
-        base.OnUpdate(player);
-        if (CanUseButton) KillPower.SetLabel(player, "Voler");
+        if (CanKillNow) KillPower.SetLabel(player, "Voler");
     }
 
     public override void OnKillClick(PlayerControl killer, PlayerControl target)
     {
-        if (!CanUseButton || killer.PlayerId == target.PlayerId)
+        if (!CanKillNow || killer.PlayerId == target.PlayerId)
         {
             KillPower.ReleaseButton(killer, target);
             return;
@@ -69,7 +64,6 @@ internal sealed class Thief : FakeImpostor
     {
         // Avant la mort, qui les effacerait.
         var stolen = CustomRoles.Of(target.PlayerId);
-        var baseType = stolen?.BaseType ?? target.Data.Role.Role;
         var tasks = new List<byte>();
         if (stolen is Taskito && target.Data.Tasks != null)
             foreach (var task in target.Data.Tasks)
@@ -86,8 +80,7 @@ internal sealed class Thief : FakeImpostor
         {
             if (!KillPower.IsAlive(thief)) return;
             KillPower.SendOptions(thief);
-            if (team == Team.Impostor) BecomeRealImpostor(thief, baseType);
-            else TellTruth(thief);
+            if (team == Team.Impostor) CustomRoles.Convert(thief);
             if (tasks.Count > 0) RoleTasks.Give(thief, tasks); // Le reste des tâches du Taskito.
             GameData.Instance.RecomputeTaskCounts();
         });

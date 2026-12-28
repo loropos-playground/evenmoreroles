@@ -21,6 +21,7 @@ internal static class VoteWeight
         if (__instance.state is MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding) return true;
 
         var all = new List<MeetingHud.VoterState>();
+        var ignored = new List<byte>(); // Leur vote s'affiche, mais ne compte pas.
         var extra = 0;
         foreach (var area in __instance.playerStates)
         {
@@ -29,10 +30,12 @@ internal static class VoteWeight
             all.Add(vote);
             var voter = IsVote(vote.VotedForId) ? VotePower.FindAlive(vote.VoterId) : null;
             if (voter == null || CustomRoles.Of(vote.VoterId) is not { } role) continue;
-            for (var weight = role.VoteWeight(voter); weight > 1; weight--, extra++) all.Add(vote);
+            var weight = role.VoteWeight(voter, vote.VotedForId);
+            if (weight == 0) ignored.Add(vote.VoterId);
+            for (; weight > 1; weight--, extra++) all.Add(vote);
         }
 
-        var (winner, tied) = Count(all);
+        var (winner, tied) = Count(all.Where(vote => !ignored.Contains(vote.VoterId)));
         var isTie = tied.Count > 1;
         var decider = isTie ? AddOns.FindAlive<Tiebreaker>() : null;
         if (decider is { } found)
@@ -42,7 +45,7 @@ internal static class VoteWeight
             else decider = null;
         }
 
-        if (extra == 0 && decider == null) return true;
+        if (extra == 0 && ignored.Count == 0 && decider == null) return true;
 
         Plugin.Logger.LogInfo($"Votes : {extra} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}{(decider == null ? "" : ", tranché par l'Arbitre")}");
         __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(all.ToArray()), isTie ? null : GameData.Instance.GetPlayerById(winner), isTie, false, 0);
@@ -51,7 +54,7 @@ internal static class VoteWeight
     }
 
     // « Passer » compte comme une cible. Il ne correspond à aucun joueur, donc personne n'est éjecté.
-    private static (byte Winner, List<byte> Tied) Count(List<MeetingHud.VoterState> votes)
+    private static (byte Winner, List<byte> Tied) Count(IEnumerable<MeetingHud.VoterState> votes)
     {
         var counts = new Dictionary<byte, int>();
         foreach (var vote in votes)

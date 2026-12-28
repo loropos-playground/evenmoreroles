@@ -76,9 +76,5 @@ internal sealed class Vampire : CustomRole
             if (VotePower.FindAlive(id) is { } victim) KillPower.KillFromAfar(_vampire, victim);
     }
 
-    public override void OnUpdate(PlayerControl player)
-    {
-        KillPower.SetLabel(player, "Mordre");
-        StatusLine.Set(player, _bitten.Count == 0 ? "" : $"Morsure : {Mathf.Max(1, Mathf.CeilToInt(_bitten.Values.Min() - Time.time))} s");
-    }
+    public override void OnUpdate(PlayerControl player) => KillPower.SetLabel(player, "Mordre");
 }

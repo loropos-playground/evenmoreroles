@@ -13,6 +13,8 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class StatusLine
 {
+    private const float NoticeTime = 5f;
+
     private sealed record Line(string Text, bool OnScreen, bool AboveName);
 
     // Chez l'hôte : ce que lit chaque joueur. L'alerte vient du pouvoir d'un autre, et passe avant la ligne de son propre rôle.
@@ -55,6 +57,13 @@ internal static class StatusLine
     /// <param name="source">Le rôle qui l'envoie : un joueur peut en recevoir plusieurs.</param>
     public static void SetAlert(PlayerControl player, string text, string source) =>
         Set(Alerts, (player.PlayerId, source), player, new Line(text, true, true));
+
+    /// <summary>Message vert de quelques secondes, au-dessus du pseudo sans le mod et en bas de l'écran avec le mod.</summary>
+    public static void Notify(PlayerControl player, string text, string source, bool onScreen = true)
+    {
+        Set(Alerts, (player.PlayerId, source), player, new Line($"<color=#40FF40>{text}</color>", onScreen, true));
+        Later.Run(NoticeTime, () => { if (player != null && player.Data != null) SetAlert(player, "", source); });
+    }
 
     private static void Set<TKey>(Dictionary<TKey, Line> lines, TKey key, PlayerControl player, Line line) where TKey : notnull
     {
