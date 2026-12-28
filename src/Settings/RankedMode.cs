@@ -29,9 +29,9 @@ internal static class RankedMode
     private static readonly RankedComposition[] Compositions =
     {
         new("L'enquête", "consigliere", "mercenary", "jester", "taskito", "voyante", "doctor", "mayor", "snitch"),
-        new("Sous pression", "inhibitor", "deathtask", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
+        new("Le duel des Devins", "inhibitor", "evil-guesser", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
         new("La nuit grise", "camouflager", "penguin", "arsonist", "hitman", "sniffeur", "hacker", JudgePower.Id, "doctor"),
-        new("La malédiction", "witch", "evil-guesser", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
+        new("La malédiction", "witch", "deathtask", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
         new("La traque", "bounty-hunter", "vampire", "jester", "arsonist", "double-agent", "snitch", "tosseur", "journalist")
     };
 
