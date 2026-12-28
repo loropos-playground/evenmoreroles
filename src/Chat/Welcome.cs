@@ -24,7 +24,7 @@ internal static class Welcome
         "Tu n'as <b>rien à installer</b> pour jouer.";
 
     private const string Commands = "Écris dans le chat :\n" +
-        "<b>/role</b> : voir les rôles et add-ons actifs\n" +
+        "<b>/role</b> : voir les rôles actifs\n" +
         "<b>/role Conseillère</b> ou <b>/r conseillere</b> : voir la description d'un rôle\n" +
         "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question.";
 

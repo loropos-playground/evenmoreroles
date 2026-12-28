@@ -51,7 +51,7 @@ internal static class RoleDisplay
         if (player.PlayerId == viewer.PlayerId)
         {
             name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
-            var addOn = AddOns.Suffix(player.PlayerId);
+            var addOn = player.Data.IsDead ? AddOns.Suffix(player.PlayerId) : "";
             if (role != null) name = WithRole(name, role.Name + addOn, role.Team);
             else if (addOn != "" || ShowsOwnBaseRole(player.Data)) name = WithRole(name, (Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Crewmate.Name) + addOn, CustomRoles.TeamOf(player.Data));
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;

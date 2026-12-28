@@ -49,11 +49,8 @@ internal static class AddOns
     /// <summary>Identifiants des add-ons d'un joueur, pour les statistiques.</summary>
     public static string[] IdsOf(byte playerId) => Owners.Where(owner => owner.Value == playerId).Select(owner => owner.Key.Id).ToArray();
 
-    /// <summary>« · Arbitre », à écrire après un nom de rôle, ou rien.</summary>
+    /// <summary>« · Arbitre », à écrire après un nom de rôle, ou rien. Seuls les morts le lisent : un joueur vivant ne sait pas qu'il a un add-on.</summary>
     public static string Suffix(byte playerId) => string.Concat(Owners.Where(owner => owner.Value == playerId).Select(owner => $" · {owner.Key.Name}"));
-
-    public static string Describe(byte playerId) => string.Concat(Owners.Where(owner => owner.Value == playerId)
-        .Select(owner => $"\nTu as aussi l'add-on {Highlight.Paint(owner.Key.Name, null)} : {Highlight.PaintNames(owner.Key.Description)}"));
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void ForgetLastGame()

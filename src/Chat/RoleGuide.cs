@@ -15,12 +15,12 @@ internal static class RoleGuide
     private const string Accented = "àâäáãéèêëîïíìôöóòõûüúùçñ";
     private const string Plain = "aaaaaeeeeiiiiooooouuuucn";
 
-    /// <summary>Rôles et add-ons que l'hôte a activés, une ligne par catégorie, avec les joueurs sans rôle spécial.</summary>
+    /// <summary>Rôles de la partie, sans les add-ons, une ligne par catégorie, avec les joueurs sans rôle spécial.</summary>
     public static string Composition()
     {
         var lines = Lines(withBaseRoles: false);
         return lines.Count == 0
-            ? "Aucun rôle spécial ni add-on n'est activé pour l'instant."
+            ? "Aucun rôle spécial n'est activé pour l'instant."
             : string.Join("\n", Lines(withBaseRoles: true).Prepend(RankedTitle()).Where(line => line != ""));
     }
 
@@ -41,9 +41,10 @@ internal static class RoleGuide
         return lines;
     }
 
-    /// <summary>Rôles d'une catégorie que tout le monde peut connaître. Le Solitaire est remplacé par deux rôles Imposteur au hasard.</summary>
+    /// <summary>Rôles d'une catégorie que tout le monde peut connaître. Les add-ons restent secrets. Le Solitaire est remplacé par deux rôles Imposteur au hasard.</summary>
     public static List<(string Name, int Count)> Announced(RoleCategory category, bool withBaseRoles)
     {
+        if (category.Team == null) return new List<(string Name, int Count)>();
         var roles = category.Roles.Where(IsAnnounced).Select(role => (role.Name, 1))
             .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => (role.NiceName, VanillaRoles.CountOf(role))))
             .ToList();
@@ -78,6 +79,7 @@ internal static class RoleGuide
         if (baseRole != null) return (title, Highlight.PaintNames(baseRole.Description));
 
         var role = CustomRoles.All.Concat<ILobbyRole>(AddOns.All).FirstOrDefault(r => r.Name == name);
+        if (role is AddOn) return (title, Highlight.PaintNames(role.Description)); // Dire s'il est activé l'annoncerait.
         if (role != null) return (title, DescribeCoded(role, role == known || IsAnnounced(role)));
 
         if (name == JudgePower.Name)
@@ -90,9 +92,14 @@ internal static class RoleGuide
         return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
     }
 
-    /// <summary>Titre et texte de la fiche du rôle d'un joueur vivant.</summary>
-    public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data) =>
-        Describe(ExactName(data), CustomRoles.Of(data.PlayerId));
+    /// <summary>Nom et concept du rôle d'un joueur vivant, sans les réglages : ils alourdissent le message. /role les donne.</summary>
+    public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data)
+    {
+        var name = ExactName(data);
+        var description = CustomRoles.Of(data.PlayerId)?.Description
+            ?? (name == JudgePower.Name ? JudgePower.Description : BaseRole.All.FirstOrDefault(role => role.Name == name)?.Description ?? "");
+        return (Highlight.PaintNames(name), Highlight.PaintNames(description));
+    }
 
     /// <summary>Nom du rôle d'un joueur vivant. Celui du Juge vient du jeu, dans la langue de l'hôte : on utilise le nôtre.</summary>
     public static string ExactName(NetworkedPlayerInfo data) =>

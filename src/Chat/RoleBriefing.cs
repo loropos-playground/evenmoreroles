@@ -34,7 +34,7 @@ internal static class RoleBriefing
     private static (string Title, string Text) BuildSheet(string title, NetworkedPlayerInfo data)
     {
         var (name, text) = RoleGuide.DescribeRoleOf(data);
-        return ($"{title} : {name}", text + AddOns.Describe(data.PlayerId));
+        return ($"{title} : {name}", text);
     }
 
     /// <summary>Il a changé de rôle pendant un round : il le lit quelques secondes à l'écran, et la fiche à la réunion suivante.</summary>

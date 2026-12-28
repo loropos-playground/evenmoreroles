@@ -102,7 +102,7 @@ internal static class DeadRoleInfo
         if (me == null || me.Data == null) return null;
         if (!dead && IsFooledBy(data)) return new KnownRole(DoubleAgent.FakeRole(data.PlayerId, me.PlayerId), Team.Impostor);
 
-        var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null || AddOns.Suffix(data.PlayerId) != "" || RoleDisplay.ShowsOwnBaseRole(data) : RoleDisplay.AreAllies(data, me.Data));
+        var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null || RoleDisplay.ShowsOwnBaseRole(data) : RoleDisplay.AreAllies(data, me.Data));
         return known && RolesWhenAlive.TryGetValue(data.PlayerId, out var role) ? role : null;
     }
 
@@ -154,7 +154,7 @@ internal static class DeadRoleInfo
 
     private static string Describe(KnownRole role, NetworkedPlayerInfo data, bool showTasks)
     {
-        var name = role.Name + (showTasks || PlayerControl.LocalPlayer.PlayerId == data.PlayerId ? AddOns.Suffix(data.PlayerId) : "");
+        var name = role.Name + (showTasks ? AddOns.Suffix(data.PlayerId) : "");
         if (!showTasks || role.Team != Team.Crewmate) return name;
         var (done, total) = TaskCount.Of(data);
         return $"{name} {done}/{total}";

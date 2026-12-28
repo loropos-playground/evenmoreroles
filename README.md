@@ -79,7 +79,7 @@ Ils ne jouent que pour eux-mêmes.
 
 ### Add-ons (2)
 
-Ils s'ajoutent au rôle d'un joueur.
+Ils s'ajoutent en secret au rôle d'un joueur : seuls les morts les voient.
 
 | Rôle | Pouvoir |
 | --- | --- |
@@ -128,15 +128,15 @@ et rien n'est enregistré.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
 
-| Composition | Imposteurs | Neutre | Coéquipiers | Add-on |
-| --- | --- | --- | --- | --- |
-| L'enquête | Conseillère, Vampire | Bouffon | Voyante, Docteur, Maire, Balance | Appât |
-| Le duel des Devins | Méchant Devin, Contremaître | Hitman | Gentil Devin, Traqueur, Journaliste, Agent double | Arbitre |
-| La nuit grise | Camoufleur, Mercenaire | Pyromane | Sniffeur, Hackeur, Juge, Docteur | Appât |
-| La malédiction | Sorcière, Inhibiteur | Taskito | Juge, Voyante, Tosseur, Maire | Arbitre |
-| La traque | Chasseur de primes, Pingouin | Bouffon | Agent double, Balance, Tosseur, Journaliste | Appât |
+| Composition | Imposteurs | Neutre | Coéquipiers |
+| --- | --- | --- | --- |
+| L'enquête | Conseillère, Vampire | Bouffon | Voyante, Docteur, Maire, Balance |
+| Le duel des Devins | Méchant Devin, Contremaître | Hitman | Gentil Devin, Traqueur, Journaliste, Agent double |
+| La nuit grise | Camoufleur, Mercenaire | Pyromane | Sniffeur, Hackeur, Juge, Docteur |
+| La malédiction | Sorcière, Inhibiteur | Taskito | Juge, Voyante, Tosseur, Maire |
+| La traque | Chasseur de primes, Pingouin | Bouffon | Agent double, Balance, Tosseur, Journaliste |
 
-Tout le lobby voit la composition dans le chat avant la partie.
+Un add-on s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 
 ### Réglages des rôles
 
@@ -149,7 +149,7 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 
 | Commande | Effet |
 | --- | --- |
-| `/cmd role` | Liste des rôles et add-ons actifs |
+| `/cmd role` | Liste des rôles actifs |
 | `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
 | `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
 

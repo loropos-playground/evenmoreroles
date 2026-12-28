@@ -55,7 +55,7 @@ internal static class VoteWeight
 
         Plugin.Logger.LogInfo($"Votes : {extra} voix en plus, résultat {(isTie ? "égalité" : $"{winner}")}{(decider == null ? "" : ", tranché par l'Arbitre")}");
         __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(all.ToArray()), isTie ? null : GameData.Instance.GetPlayerById(winner), isTie, false, 0);
-        if (decider is { AddOn.IsAnnounced: true }) Later.Run(0.5f, () => ModMessage.SendPublic("Vote", $"{Highlight.Bold("Égalité tranchée")} par l'{Highlight.Paint(decider.Value.AddOn.Name, null)}."));
+        if (decider is { AddOn.IsAnnounced: true }) Later.Run(0.5f, () => ModMessage.SendPublic("Vote", $"{Highlight.Bold("Égalité tranchée")}."));
         return false;
     }
 
