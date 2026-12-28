@@ -102,8 +102,8 @@ internal static class GameTracker
         }
 
         game.TestMode |= Features.TestMode.IsRunning;
-        GameRecap.Build(game, reason == SoloWin);
         if (RankedMode.IsGameRanked && LadderConfig.Enabled) LadderUploader.Save(game, reason);
+        GameRecap.Build(game, reason == SoloWin);
     });
 
     // ---------------------------------------------------------------- réunions
