@@ -41,7 +41,7 @@ internal sealed class GameRecord
     public readonly DateTime StartedAt = DateTime.UtcNow;
     public readonly Dictionary<byte, PlayerRecord> Players = new();
     public readonly List<(int Meeting, byte Voter, byte? Target, string? Team, string? Role)> Votes = new();
-    public readonly List<(byte Killer, byte Victim, string VictimTeam)> Kills = new();
+    public readonly List<(byte Killer, byte Victim, string VictimTeam, string Manner)> Kills = new();
     public readonly List<(int Meeting, byte Target, string Team)> Ejections = new();
     public readonly List<(byte Judge, byte Target, string Team)> Verdicts = new();
     public int MapId;

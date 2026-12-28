@@ -7,7 +7,7 @@ namespace EvenMoreRoles.Chat;
 
 /// <summary>
 /// Accueil en trois messages privés, une fois par joueur et par lobby : le lobby est moddé, les rôles actifs, les commandes.
-/// La composition revient à chaque retour dans le lobby, puis 10 s après le dernier changement de l'hôte, ou au lancement.
+/// Au retour dans le lobby, chacun lit le résumé de la partie, puis la composition. Elle revient aussi 10 s après le dernier changement de l'hôte, ou au lancement.
 /// L'hôte les reçoit aussi, pour voir ce que voient les autres.
 /// </summary>
 [HarmonyPatch]
@@ -90,8 +90,14 @@ internal static class Welcome
                 else // De retour après une partie.
                 {
                     var player = client.Character;
-                    if (Roles.GameEnd.SoloResult is { } result) ModMessage.SendPrivate(player, "Fin de partie", result);
-                    Later.Run(Roles.GameEnd.SoloResult == null ? 0f : TimeBetweenMessages, () => SendComposition(player));
+                    var delay = 0f;
+                    foreach (var (title, text) in Stats.GameRecap.Messages)
+                    {
+                        Later.Run(delay, () => { if (IsReady(player)) ModMessage.SendPrivate(player, title, text); });
+                        delay += TimeBetweenMessages;
+                    }
+
+                    Later.Run(delay, () => SendComposition(player));
                 }
 
                 return;

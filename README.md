@@ -124,7 +124,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 ### Parties Ranked
 
 Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
-et rien n'est enregistré.
+et rien n'est enregistré après le résumé de fin de partie.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
 
@@ -136,7 +136,7 @@ En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions
 | La malédiction | Sorcière, Inhibiteur | Taskito | Juge, Voyante, Tosseur, Maire |
 | La traque | Chasseur de primes, Pingouin | Bouffon | Agent double, Balance, Tosseur, Journaliste |
 
-Un add-on s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
+Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 
 ### Réglages des rôles
 
@@ -161,6 +161,7 @@ ou `/guess` suffit.
 ## Autres fonctionnalités
 
 - « Démarrer » devient « Annuler » pendant le compte à rebours de l'hôte.
+- Au retour dans le lobby, tout le monde lit un résumé de la partie : les gagnants et leurs rôles, les kills et les bons votes des Coéquipiers.
 - À l'arrivée d'un joueur, un message présente le mod, les rôles actifs et les commandes.
 - Chaque partie Ranked est enregistrée sur le PC de l'hôte. Celles des hôtes autorisés comptent pour le
   [classement](https://loropos-playground.github.io/evenmoreroles/). Chez les autres, le mod marche normalement et rien n'est envoyé.

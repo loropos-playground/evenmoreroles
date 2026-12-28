@@ -8,12 +8,12 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Settings;
 
-/// <summary>Une composition du mode Ranked : deux Imposteurs, un Neutre, quatre Coéquipiers et un add-on, par identifiant.</summary>
+/// <summary>Une composition du mode Ranked : deux Imposteurs, un Neutre et quatre Coéquipiers, par identifiant.</summary>
 internal sealed record RankedComposition(string Name, params string[] Ids);
 
 /// <summary>
 /// Mode Ranked : la partie compte pour le classement et ses rôles viennent d'une composition tirée au hasard.
-/// Sans lui, la partie est amicale : l'hôte choisit les rôles et aucune statistique n'est gardée.
+/// Sans lui, la partie est amicale : l'hôte choisit les rôles et aucune statistique n'est enregistrée.
 /// Il ne se coche que de 10 à 12 joueurs. L'hôte tire la composition dans le lobby et l'envoie aux joueurs qui ont le mod.
 /// </summary>
 [HarmonyPatch]
@@ -28,16 +28,17 @@ internal static class RankedMode
 
     private static readonly RankedComposition[] Compositions =
     {
-        new("L'enquête", "consigliere", "vampire", "jester", "voyante", "doctor", "mayor", "snitch", "bait"),
-        new("Le duel des Devins", "evil-guesser", "deathtask", "hitman", "nice-guesser", "tracker", "journalist", "double-agent", "tiebreaker"),
-        new("La nuit grise", "camouflager", "mercenary", "arsonist", "sniffeur", "hacker", JudgePower.Id, "doctor", "bait"),
-        new("La malédiction", "witch", "inhibitor", "taskito", JudgePower.Id, "voyante", "tosseur", "mayor", "tiebreaker"),
-        new("La traque", "bounty-hunter", "penguin", "jester", "double-agent", "snitch", "tosseur", "journalist", "bait")
+        new("L'enquête", "consigliere", "vampire", "jester", "voyante", "doctor", "mayor", "snitch"),
+        new("Le duel des Devins", "evil-guesser", "deathtask", "hitman", "nice-guesser", "tracker", "journalist", "double-agent"),
+        new("La nuit grise", "camouflager", "mercenary", "arsonist", "sniffeur", "hacker", JudgePower.Id, "doctor"),
+        new("La malédiction", "witch", "inhibitor", "taskito", JudgePower.Id, "voyante", "tosseur", "mayor"),
+        new("La traque", "bounty-hunter", "penguin", "jester", "double-agent", "snitch", "tosseur", "journalist")
     };
 
     private const byte None = 255;
 
     private static byte _current = None;
+    private static string _addOn = ""; // Tiré au lancement, chez l'hôte : le nom de la composition ne doit pas le trahir.
     private static bool _played; // La composition a servi : il en faut une autre au retour dans le lobby.
     private static int _gameId;
     private static bool _inLobby;
@@ -53,7 +54,7 @@ internal static class RankedMode
     public static bool IsGameRanked { get; private set; }
 
     /// <summary>Vrai si le rôle ou l'add-on est dans la partie : choisi par la composition en Ranked, par l'hôte sinon.</summary>
-    public static bool IsActive(string id, bool chosenByHost) => Current is { } composition ? composition.Ids.Contains(id) : chosenByHost;
+    public static bool IsActive(string id, bool chosenByHost) => Current is { } composition ? composition.Ids.Contains(id) || id == _addOn : chosenByHost;
 
     public static byte Index => _current;
 
@@ -141,6 +142,7 @@ internal static class RankedMode
         if (!wasInLobby)
         {
             _outSince = null;
+            _addOn = "";
             if (_played) Draw();
         }
 
@@ -166,9 +168,15 @@ internal static class RankedMode
     public static void OnDraw()
     {
         IsGameRanked = Current != null && HasRightPlayers && !TestMode.IsRunning;
-        if (Current != null) _played = true;
+        _addOn = "";
+        if (Current != null)
+        {
+            _played = true;
+            _addOn = AddOns.All[UnityEngine.Random.Range(0, AddOns.All.Length)].Id;
+        }
+
         Plugin.Logger.LogInfo(Current is { } composition
             ? $"Partie Ranked{(IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », {CustomRoles.CountPlayers()} joueurs"
-            : "Partie amicale : aucune statistique");
+            : "Partie amicale : rien ne sera enregistré");
     }
 }

@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Stats;
 
 /// <summary>
 /// Note chez l'hôte ce qui se passe pendant la partie : votes, kills, éjections, verdicts, tâches.
-/// Seulement en Ranked : une partie amicale n'est ni suivie ni enregistrée.
+/// Tout reste en mémoire pour le résumé de fin de partie. Seule une partie Ranked est enregistrée.
 /// L'hôte reçoit ces informations pour tout le lobby, donc les joueurs sans mod comptent aussi.
 /// </summary>
 [HarmonyPatch]
@@ -32,12 +32,16 @@ internal static class GameTracker
     // ---------------------------------------------------------------- début et fin
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-    private static void ForgetLastGame() => _game = null;
+    private static void ForgetLastGame()
+    {
+        _game = null;
+        GameRecap.Messages.Clear();
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
     private static void OnIntroEnded() => Safely(() =>
     {
-        if (_game != null || !RankedMode.IsGameRanked || !LadderConfig.Enabled || !GameState.AmHost || !GameState.InGame) return;
+        if (_game != null || !GameState.AmHost || !GameState.InGame) return;
         if (TutorialManager.InstanceExists || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
         var game = new GameRecord { MapId = GameOptionsManager.Instance.CurrentGameOptions.MapId };
@@ -98,7 +102,8 @@ internal static class GameTracker
         }
 
         game.TestMode |= Features.TestMode.IsRunning;
-        LadderUploader.Save(game, reason);
+        GameRecap.Build(game, reason == SoloWin);
+        if (RankedMode.IsGameRanked && LadderConfig.Enabled) LadderUploader.Save(game, reason);
     });
 
     // ---------------------------------------------------------------- réunions
@@ -169,8 +174,7 @@ internal static class GameTracker
         if ((resultFlags & MurderResultFlags.Succeeded) == 0) return;
         RefreshRoles(); // Avant que le jeu ne remplace le rôle de la victime par « fantôme ».
         if (!_game.Players.TryGetValue(target.PlayerId, out var victim)) return;
-        victim.KilledBy = Roles.KillPower.KillerId(__instance);
-        _game.Kills.Add((Roles.KillPower.KillerId(__instance), target.PlayerId, victim.Team));
+        AddKill(Roles.KillPower.KillerId(__instance), victim, fromAfar: __instance.PlayerId == target.PlayerId, withoutBody: false);
     });
 
     /// <summary>Kill d'un pouvoir qui ne passe pas par <c>MurderPlayer</c>. À appeler juste avant la mort.</summary>
@@ -179,9 +183,15 @@ internal static class GameTracker
         if (_game == null) return;
         RefreshRoles();
         if (!_game.Players.TryGetValue(target, out var victim)) return;
-        victim.KilledBy = killer;
-        _game.Kills.Add((killer, target, victim.Team));
+        AddKill(killer, victim, fromAfar: true, withoutBody: true);
     });
+
+    private static void AddKill(byte killer, PlayerRecord victim, bool fromAfar, bool withoutBody)
+    {
+        var role = _game!.Players.TryGetValue(killer, out var player) ? player.Role : "";
+        victim.KilledBy = killer;
+        _game.Kills.Add((killer, victim.Slot, victim.Team, GameRecap.MannerOf(role, killer == victim.Slot, fromAfar, withoutBody)));
+    }
 
     public static void OnGuess(byte guesser, bool isRight) => Safely(() =>
     {

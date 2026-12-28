@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using AmongUs.GameOptions;
-using EvenMoreRoles.Chat;
 using HarmonyLib;
 using UnityEngine;
 
@@ -26,15 +25,11 @@ internal static class GameEnd
     /// <summary>Vrai quand un Neutre a gagné mais que la partie n'est pas encore finie.</summary>
     public static bool IsSoloDecided => _solo != null;
 
-    /// <summary>Qui a gagné seul la dernière partie, pour le dire à tous dans le lobby.</summary>
-    public static string? SoloResult { get; private set; }
-
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
         _solo = null;
         _waiting = _ready = false;
-        SoloResult = null;
         _heldUntil = _freeAt = 0f;
     }
 
@@ -63,7 +58,6 @@ internal static class GameEnd
             return;
         }
 
-        SoloResult = $"{Highlight.Bold(ModMessage.PlainName(winner))} a gagné seul. Son rôle : {Highlight.Paint(_solo.Name, _solo.Team)}.";
         Stats.GameTracker.FinishSolo(winner.PlayerId);
         CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
         // Les Coéquipiers perdent déjà avec cette fin : seuls le gagnant et les Imposteurs changent de rôle.
