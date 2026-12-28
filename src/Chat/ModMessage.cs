@@ -14,7 +14,9 @@ namespace EvenMoreRoles.Chat;
 /// </summary>
 internal static class ModMessage
 {
+    private const byte GameDataToAll = 5;
     private const byte GameDataTo = 6;
+    private const byte DataFlag = 1;
     private const byte RpcFlag = 2;
 
     // Au-delà, les serveurs officiels peuvent refuser un message, qu'ils prennent pour un numéro de téléphone.
@@ -73,6 +75,26 @@ internal static class ModMessage
             {
                 foreach (var (player, name) in group) WriteName(writer, player, name);
             });
+    }
+
+    /// <summary>Envoie tout de suite à tous les fiches de joueurs qui attendent leur tour. Elles contiennent le vrai pseudo.</summary>
+    public static void SendPendingData()
+    {
+        foreach (var data in GameData.Instance.AllPlayers)
+        {
+            if (data == null || !data.IsDirty) continue;
+            var writer = MessageWriter.Get(SendOption.Reliable);
+            writer.StartMessage(GameDataToAll);
+            writer.Write(AmongUsClient.Instance.GameId);
+            writer.StartMessage(DataFlag);
+            writer.WritePacked(data.NetId);
+            data.Serialize(writer, false);
+            writer.EndMessage();
+            writer.EndMessage();
+            AmongUsClient.Instance.SendOrDisconnect(writer);
+            writer.Recycle();
+            data.ClearDirtyBits();
+        }
     }
 
     // Les vivants ne voient pas les messages des morts : il faut un expéditeur vivant, l'hôte si possible.

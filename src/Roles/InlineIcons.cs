@@ -15,7 +15,6 @@ internal static class InlineIcons
     public const string Target = "{target} ";
     public const string Contract = "{contract} ";
     public const string Timer = "{timer} ";
-    public const string Oil = "{oil} ";
     public const string Sabotage = "{sabotage} ";
     public const string Bell = "{bell} ";
 

@@ -96,10 +96,10 @@ internal sealed class Taskito : NeutralRole
     }
 }
 
-/// <summary>Pyromane : il huile un joueur en restant près de lui, ou en votant pour lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
+/// <summary>Pyromane : il huile un joueur en restant immobile près de lui, ou en votant pour lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
 internal sealed class Arsonist : NeutralRole
 {
-    private const float ShownTime = 3f;
+    private const float StillDistance = 0.1f; // La position reçue d'un autre joueur tremble un peu.
 
     private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("arsonist.cooldown-huilage", "Cooldown de l'huilage", 10f, 0f, 60f, 0.5f);
@@ -109,7 +109,7 @@ internal sealed class Arsonist : NeutralRole
     private byte? _target;
     private float _started;
     private float _nextAt;
-    private float _shownUntil;
+    private Vector2 _place; // Où il se trouvait au début de l'huilage.
     private bool _isMeeting;
     private bool _isReadyShown;
 
@@ -122,14 +122,14 @@ internal sealed class Arsonist : NeutralRole
 
     public override string Id => "arsonist";
     public override string Name => "Pyromane";
-    public override string Blurb => "Reste près des joueurs pour les huiler tous";
-    public override string Description => "Il doit huiler tous les joueurs vivants en restant près d'eux quelques secondes, ou en votant contre eux. Quand le dernier est huilé, il gagne seul.";
+    public override string Blurb => "Reste immobile près des joueurs pour les huiler tous";
+    public override string Description => "Il doit huiler tous les joueurs vivants en restant immobile près d'eux quelques secondes, ou en votant contre eux. Leur pseudo devient violet pour lui seul. Quand le dernier est huilé, il gagne seul.";
 
     public override void OnGameStart()
     {
         _oiled.Clear();
         _target = null;
-        _nextAt = _shownUntil = 0f;
+        _nextAt = 0f;
         _isMeeting = _isReadyShown = false;
     }
 
@@ -180,12 +180,8 @@ internal sealed class Arsonist : NeutralRole
             if (!player.inVent) Oil(player, others);
         }
 
-        var done = others.Count(other => _oiled.Contains(other.PlayerId));
-        var score = $"{done}/{others.Count}";
-        var target = _target is { } id ? VotePower.FindAlive(id) : null;
-        var progress = target == null ? "" : $"{VotePower.ColorName(target)} : {Mathf.CeilToInt(Mathf.Max(0f, _started + _duration.Value - Time.time))} s";
-        StatusLine.Set(player, progress == "" ? $"{InlineIcons.Oil}Huilés : {score}" : $"{InlineIcons.Timer}{progress}\n{InlineIcons.Oil}Huilés : {score}", aboveName: progress != "" || Time.time < _shownUntil);
-        if (others.Count > 0 && done == others.Count) GameEnd.WinAlone(this);
+        // Rien d'autre à l'écran : le pseudo en violet suffit à dire qui est huilé.
+        if (others.Count > 0 && others.All(other => _oiled.Contains(other.PlayerId))) GameEnd.WinAlone(this);
     }
 
     private void WaitCooldown()
@@ -207,6 +203,13 @@ internal sealed class Arsonist : NeutralRole
             target = others.Where(other => !_oiled.Contains(other.PlayerId) && IsClose(other)).OrderBy(other => Vector2.Distance(position, other.GetTruePosition())).FirstOrDefault();
             _target = target?.PlayerId;
             _started = Time.time;
+            _place = position;
+        }
+        else if (Vector2.Distance(position, _place) > StillDistance)
+        {
+            // Il doit rester immobile. Sa cible peut bouger, tant qu'elle reste à portée.
+            _started = Time.time;
+            _place = position;
         }
 
         if (target == null || Time.time < _started + _duration.Value) return;
@@ -214,7 +217,6 @@ internal sealed class Arsonist : NeutralRole
         _target = null;
         WaitCooldown();
         RoleDisplay.Refresh(player, new List<byte> { target.PlayerId });
-        _shownUntil = Time.time + ShownTime;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} huile {target.PlayerId}");
     }
 }

@@ -122,6 +122,23 @@ internal static class RoleDisplay
         }
     });
 
+    // Les cases de la réunion reprennent le pseudo gardé par le jeu. Il redevient normal dès que l'hôte renvoie la fiche d'un joueur,
+    // par exemple après une tâche ou un camouflage : tout est renvoyé juste avant l'annonce, les fiches en premier.
+    [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
+    private static void BeforeMeeting()
+    {
+        if (!GameState.AmHost || !GameState.InGame) return;
+        Chat.ModMessage.SendPendingData();
+        foreach (var viewer in PlayerControl.AllPlayerControls)
+        {
+            if (!IsHere(viewer) || viewer.AmOwner) continue;
+            var names = new System.Collections.Generic.List<(PlayerControl, string)>();
+            foreach (var player in PlayerControl.AllPlayerControls)
+                if (IsHere(player) && NameSeenBy(player, viewer) is var name && name != player.Data.PlayerName) names.Add((player, name));
+            Chat.ModMessage.SendNames(viewer, names);
+        }
+    }
+
     /// <summary>Renvoie à un joueur les pseudos tels qu'il doit les voir, tous ou seulement quelques-uns.</summary>
     public static void Refresh(PlayerControl? viewer, System.Collections.Generic.List<byte>? only = null)
     {

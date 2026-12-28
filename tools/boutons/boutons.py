@@ -23,7 +23,6 @@ def trait(d, couleur, w, bord=12):
     return p(d, w=w + 2 * bord) + p(d, stroke=couleur, w=w)
 
 
-GOUTTE = "M0 -40C-30 0 -34 38 0 40C34 38 30 0 0 -40Z"
 
 
 # ================================================================ style des boutons de pouvoir
@@ -233,12 +232,6 @@ def _():
 @image("icons/mark")
 def _():
     return groupe(128, 126, 1.5, p(CROIX, w=26) + p(CROIX, "#a63bff", "#a63bff", 6) + p("M0 -62V-34M-32 -27H-8", stroke="#e6b8ff", w=5))
-
-
-@image("icons/oil")
-def _():
-    flamme = p("M128 14C152 60 214 96 206 166C200 218 166 242 128 242C90 242 56 218 50 166C44 128 66 108 80 82C88 98 94 104 102 106C98 66 108 38 128 14Z", "#f0641a", w=18)
-    return flamme + groupe(128, 176, 1.15, p(GOUTTE, "#23262e", w=12)) + p("M112 178C110 194 114 204 122 208", stroke="#8b98a2", w=8)
 
 
 @image("icons/sabotage")

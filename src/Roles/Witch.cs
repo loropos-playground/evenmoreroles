@@ -24,7 +24,7 @@ internal sealed class Witch : CustomRole
     private int _markedThisRound;
     private byte? _clicked; // Premier clic, en attente d'un second.
     private int _click;
-    private float _nextMark;
+    private float _markReadyAt;
     private byte _witch;
     private bool _meetingPassed;
     private bool _diedBefore;
@@ -41,7 +41,7 @@ internal sealed class Witch : CustomRole
     public override string Name => "Sorcière";
     public override string Blurb => "Marque des joueurs : ils mourront si tu survis à la réunion";
 
-    public override string Description => "Un clic sur Kill marque un joueur, deux clics rapides le tuent. Les joueurs marqués l'apprennent à la réunion suivante. " +
+    public override string Description => "Un clic sur Kill marque un joueur, deux clics rapides le tuent. La marque a son propre cooldown. Les joueurs marqués l'apprennent à la réunion suivante. " +
         "Si la Sorcière est éjectée, ils sont sauvés. Sinon, ils meurent tous.";
 
     public override Team Team => Team.Impostor;
@@ -54,7 +54,7 @@ internal sealed class Witch : CustomRole
         _marked.Clear();
         _clicked = null;
         _markedThisRound = 0;
-        _nextMark = 0f;
+        _markReadyAt = 0f;
         _meetingPassed = _diedBefore = false;
     }
 
@@ -68,12 +68,12 @@ internal sealed class Witch : CustomRole
         {
             _clicked = null;
             _click++;
+            _markReadyAt = Time.time + _cooldown.Value; // Un vrai kill lance aussi le cooldown de la marque.
             killer.RpcMurderPlayer(target, true);
             return;
         }
 
-        KillPower.ReleaseButton(killer, target); // Pour permettre le second clic.
-        if (Time.time < _nextMark) return;
+        KillPower.ReleaseButton(killer, target); // Pour permettre le second clic. Son kill cooldown ne bouge pas.
         _clicked = target.PlayerId;
         var click = ++_click;
         Later.Run(DoubleClickTime, () =>
@@ -86,11 +86,18 @@ internal sealed class Witch : CustomRole
 
     private void AddMark(PlayerControl witch, PlayerControl target)
     {
-        if (!_marked.Add(target.PlayerId)) return;
+        if (_marked.Contains(target.PlayerId)) return;
+        if (Time.time < _markReadyAt)
+        {
+            // Son Kill Button reste prêt : rien d'autre ne lui dit que la marque ne l'est pas.
+            StatusLine.Notify(witch, $"Marque prête dans {Mathf.CeilToInt(_markReadyAt - Time.time)} s", Id);
+            return;
+        }
+
+        _marked.Add(target.PlayerId);
         _markedThisRound++;
-        _nextMark = Time.time + 1f; // Un clic peut partir avant que le cooldown n'arrive chez elle.
+        _markReadyAt = Time.time + _cooldown.Value;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {witch.PlayerId} marque {target.PlayerId}");
-        KillPower.RestartCooldown(witch, target, _cooldown.Value);
         if (!witch.AmOwner) ModMessage.SendName(witch, target, RoleDisplay.NameSeenBy(target, witch));
     }
 
@@ -105,6 +112,7 @@ internal sealed class Witch : CustomRole
         _clicked = null;
         _click++;
         _markedThisRound = 0;
+        _markReadyAt = 0f;
         _diedBefore = !KillPower.IsAlive(CustomRoles.OwnerOf(this));
         if (_diedBefore && _cancelled.Enabled) _marked.Clear();
         _marked.RemoveWhere(id => VotePower.FindAlive(id) == null);

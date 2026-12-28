@@ -86,6 +86,15 @@ internal static class DeadRoleInfo
         }
     }
 
+    // Le menu Hanter écrit seulement « Coéquipier » ou « Imposteur » : on y met le vrai rôle, dans la couleur de son camp.
+    [HarmonyPostfix, HarmonyPatch(typeof(HauntMenuMinigame), nameof(HauntMenuMinigame.FixedUpdate))]
+    private static void UpdateHaunt(HauntMenuMinigame __instance)
+    {
+        var target = __instance.HauntTarget;
+        if (__instance.FilterText == null || target == null || target.Data == null || !GameState.LocalPlayerIsDead) return;
+        if (RoleToShow(target.Data, true) is { } role) SetText(__instance.FilterText, Chat.Highlight.Paint(role.Name, role.Team));
+    }
+
     /// <summary>Mort, tous les rôles. Vivant, son propre rôle du mod et celui des autres Imposteurs si on en est un.</summary>
     private static KnownRole? RoleToShow(NetworkedPlayerInfo data, bool dead)
     {

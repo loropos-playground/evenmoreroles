@@ -104,8 +104,11 @@ internal abstract class MenuRole : AbilityRole
 internal abstract class VanishRole : AbilityRole
 {
     private const float FirstKillCooldown = 10f; // Le jeu raccourcit celui du début de partie.
+    private const float VanishTime = 1.5f; // La fin de son animation peut le rendre de nouveau invisible, pour lui seul.
 
     private float _killReadyAt;
+    private float _readyAt;
+    private int _request;
     private bool _isFirstRound;
 
     public override RoleTypes BaseType => RoleTypes.Phantom;
@@ -116,7 +119,8 @@ internal abstract class VanishRole : AbilityRole
     public override void OnGameStart()
     {
         base.OnGameStart();
-        _killReadyAt = 0f;
+        _killReadyAt = _readyAt = 0f;
+        _request++;
         _isFirstRound = true;
     }
 
@@ -124,14 +128,18 @@ internal abstract class VanishRole : AbilityRole
     {
         base.BeforeMeeting();
         _killReadyAt = 0f;
+        _request++;
         _isFirstRound = false;
     }
 
     public override void OnUpdate(PlayerControl player)
     {
+        // Avant le cooldown du nouveau round, au cas où son bouton serait resté sur « Apparaître ».
+        if (_killReadyAt == 0f && !_isFirstRound && !player.AmOwner) Send(player, writer => WriteAppear(writer, player));
         base.OnUpdate(player);
         if (_killReadyAt != 0f) return;
         var cooldown = GameManager.Instance.LogicOptions.GetKillCooldown();
+        if (!_isFirstRound) _readyAt = Time.time + (AbilityCooldown ?? 0f);
         _killReadyAt = Time.time + (_isFirstRound ? Mathf.Min(cooldown, FirstKillCooldown) : cooldown);
     }
 
@@ -142,12 +150,15 @@ internal abstract class VanishRole : AbilityRole
             role._killReadyAt = Time.time + GameManager.Instance.LogicOptions.GetKillCooldown();
     }
 
-    // La demande d'un autre joueur. Le jeu ne passe pas toujours par CheckVanish pour la traiter : il faut la lire à l'arrivée.
+    // Les demandes d'un autre joueur : disparaître, ou apparaître si son bouton est resté bloqué. Le jeu ne passe pas toujours par CheckVanish pour la traiter : il faut la lire à l'arrivée.
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
     private static bool OnRequest(PlayerControl __instance, byte callId)
     {
-        if (callId != (byte)RpcCalls.CheckVanish || !GameState.AmHost || !GameState.InGame || CustomRoles.Of(__instance.PlayerId) is not VanishRole role) return true;
-        role.Refuse(__instance, role.CanPress(__instance) && role.Press(__instance));
+        if (callId is not ((byte)RpcCalls.CheckVanish or (byte)RpcCalls.CheckAppear) || !GameState.AmHost || !GameState.InGame || CustomRoles.Of(__instance.PlayerId) is not VanishRole role) return true;
+        var isUsed = callId == (byte)RpcCalls.CheckVanish && role.CanPress(__instance) && role.Press(__instance);
+        if (isUsed) role._readyAt = Time.time + (role.AbilityCooldown ?? 0f);
+        Plugin.Logger.LogInfo($"Pouvoir : {role.Id} {__instance.PlayerId} demande à {(callId == (byte)RpcCalls.CheckVanish ? "disparaître" : "apparaître")}, pouvoir {(isUsed ? "lancé" : "non lancé")}");
+        role.Refuse(__instance);
         return false;
     }
 
@@ -164,36 +175,79 @@ internal abstract class VanishRole : AbilityRole
     private bool CanPress(PlayerControl player) => KillPower.IsAlive(player) && !StatusLine.IsPaused && MeetingHud.Instance == null;
 
     // Son jeu l'a déjà rendu invisible, pour lui seul. Recevoir de nouveau son rôle remet tout à zéro : le cooldown doit suivre dans le même envoi.
-    private void Refuse(PlayerControl player, bool isUsed)
+    // La fin de son animation peut pourtant arriver après et bloquer son bouton sur « Apparaître » : on lui redit d'apparaître un peu plus tard.
+    private void Refuse(PlayerControl player)
+    {
+        var request = ++_request;
+        Send(player, writer =>
+        {
+            WriteAppear(writer, player);
+            WriteRole(writer, player);
+            if (Time.time < _readyAt) WriteCooldown(writer, player);
+        });
+        GiveBackKillCooldown(player);
+
+        Later.Run(VanishTime, () =>
+        {
+            if (request != _request || !KillPower.IsAlive(player) || StatusLine.IsPaused || MeetingHud.Instance != null) return;
+            var isUsed = Time.time < _readyAt;
+            Send(player, writer =>
+            {
+                WriteAppear(writer, player);
+                // Apparaître peut lancer le cooldown : sans pouvoir lancé, son rôle le remet à zéro.
+                if (isUsed) WriteCooldown(writer, player);
+                else WriteRole(writer, player);
+            });
+            if (!isUsed) GiveBackKillCooldown(player);
+        });
+    }
+
+    // Son Kill cooldown peut repartir de zéro avec son rôle : on lui rend ce qu'il en restait.
+    private void GiveBackKillCooldown(PlayerControl player) => Later.Run(0.2f, () =>
+    {
+        if (!KillPower.IsAlive(player) || StatusLine.IsPaused || MeetingHud.Instance != null) return;
+        KillPower.RestartCooldown(player, player, Mathf.Max(_killReadyAt - Time.time, 1f)); // Le temps que ses vrais réglages lui reviennent.
+    });
+
+    private static void Send(PlayerControl player, System.Action<MessageWriter> write)
     {
         var writer = MessageWriter.Get(SendOption.Reliable);
         writer.StartMessage(6); // Données de jeu pour un seul joueur.
         writer.Write(AmongUsClient.Instance.GameId);
         writer.WritePacked(player.OwnerId);
-
-        writer.StartMessage(2);
-        writer.WritePacked(player.NetId);
-        writer.Write((byte)RpcCalls.SetRole);
-        writer.Write((ushort)(player.Data.IsDead ? player.Data.Role.Role : BaseType));
-        writer.Write(true); // Remplace le rôle déjà reçu.
-        writer.EndMessage();
-
-        if (isUsed)
-        {
-            writer.StartMessage(2);
-            writer.WritePacked(player.NetId);
-            writer.Write((byte)RpcCalls.ProtectPlayer);
-            writer.WriteNetObject(player);
-            writer.Write(0);
-            writer.EndMessage();
-        }
-
+        write(writer);
         writer.EndMessage();
         AmongUsClient.Instance.SendOrDisconnect(writer);
         writer.Recycle();
+    }
 
-        // Son Kill cooldown peut repartir de zéro avec son rôle : on lui rend ce qu'il en restait.
-        var left = Mathf.Max(_killReadyAt - Time.time, 1f); // Le temps que ses vrais réglages lui reviennent.
-        Later.Run(0.2f, () => { if (KillPower.IsAlive(player) && MeetingHud.Instance == null) KillPower.RestartCooldown(player, player, left); });
+    private static void WriteAppear(MessageWriter writer, PlayerControl player)
+    {
+        StartRpc(writer, player, RpcCalls.StartAppear);
+        writer.Write(false); // Sans animation.
+        writer.EndMessage();
+    }
+
+    private void WriteRole(MessageWriter writer, PlayerControl player)
+    {
+        StartRpc(writer, player, RpcCalls.SetRole);
+        writer.Write((ushort)(player.Data.IsDead ? player.Data.Role.Role : BaseType));
+        writer.Write(true); // Remplace le rôle déjà reçu.
+        writer.EndMessage();
+    }
+
+    private static void WriteCooldown(MessageWriter writer, PlayerControl player)
+    {
+        StartRpc(writer, player, RpcCalls.ProtectPlayer);
+        writer.WriteNetObject(player);
+        writer.Write(0);
+        writer.EndMessage();
+    }
+
+    private static void StartRpc(MessageWriter writer, PlayerControl player, RpcCalls call)
+    {
+        writer.StartMessage(2);
+        writer.WritePacked(player.NetId);
+        writer.Write((byte)call);
     }
 }

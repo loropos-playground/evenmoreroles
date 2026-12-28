@@ -64,6 +64,10 @@ internal static class GameTracker
         if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), player => TeamWon(player.Team, endReason), data => data.Role.DidWin(endReason));
     }
 
+    /// <summary>Un camp gagne, mais l'hôte doit encore changer des rôles pour l'écran de fin. Un converti a peut-être gardé un rôle Coéquipier.</summary>
+    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(), player => TeamWon(player.Team, endReason),
+        data => CustomRoles.IsConverted(data.PlayerId) ? TeamWon("impostor", endReason) : data.Role.DidWin(endReason));
+
     /// <summary>Un Neutre gagne seul : tous les autres ont perdu.</summary>
     public static void FinishSolo(byte winner) => Finish(SoloWin, _ => false, data => data.PlayerId == winner);
 

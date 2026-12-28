@@ -14,11 +14,13 @@ namespace EvenMoreRoles.Roles;
 internal static class GameEnd
 {
     private const float Delay = 0.8f; // Le temps que les rôles arrivent chez tout le monde.
+    private const float EjectionMargin = 3f; // Après une éjection, les autres jeux peuvent encore remplacer le rôle du mort par le leur.
 
     private static readonly List<RoleBehaviour> Counted = new();
     private static CustomRole? _solo;
     private static bool _waiting;
     private static bool _ready;
+    private static float _freeAt;
     private static float _heldUntil;
 
     /// <summary>Vrai quand un Neutre a gagné mais que la partie n'est pas encore finie.</summary>
@@ -33,7 +35,7 @@ internal static class GameEnd
         _solo = null;
         _waiting = _ready = false;
         SoloResult = null;
-        _heldUntil = 0f;
+        _heldUntil = _freeAt = 0f;
     }
 
     /// <summary>Le jeu ne cherche plus de gagnant pendant ce temps : un pouvoir est en train de changer les camps.</summary>
@@ -52,7 +54,9 @@ internal static class GameEnd
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update()
     {
-        if (_solo == null || _waiting || _ready || !GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null || ExileController.Instance != null) return;
+        if (_solo == null || _waiting || _ready || !GameState.AmHost || !GameState.InGame) return;
+        if (MeetingHud.Instance != null || ExileController.Instance != null) _freeAt = Time.time + EjectionMargin;
+        if (Time.time < _freeAt) return;
         if (CustomRoles.OwnerOf(_solo) is not { } winner)
         {
             _solo = null; // Parti juste avant.
@@ -83,6 +87,7 @@ internal static class GameEnd
         var fixedPlayers = CustomRoles.ConvertedPlayers();
         if (GameManager.Instance.DidHumansWin(endReason)) fixedPlayers.AddRange(CustomRoles.Neutrals());
         if (fixedPlayers.Count == 0) return true;
+        Stats.GameTracker.FinishTeam(endReason); // Avant : un rôle de fantôme tue un vivant pour le jeu.
         foreach (var player in fixedPlayers) SetFinalRole(player, true);
         EndLater(endReason, showAd);
         return false;
