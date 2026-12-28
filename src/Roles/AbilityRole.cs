@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using Hazel;
@@ -84,6 +85,64 @@ internal abstract class MenuRole : AbilityRole
 
     /// <summary>Appelé chez l'hôte quand il choisit un joueur. Renvoie vrai si le pouvoir est lancé.</summary>
     protected abstract bool Choose(PlayerControl player, PlayerControl target);
+
+    /// <summary>Faux si ce joueur est trop loin. Avec le mod, le menu ne le montre pas.</summary>
+    protected virtual bool IsInReach(PlayerControl player, PlayerControl target) => true;
+
+    // ---------------------------------------------------------------- menu, chez le joueur qui a le mod
+
+    private static readonly List<(ShapeshifterPanel Panel, byte Player)> Panels = new();
+    private static bool _justOpened;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ShapeshifterMinigame), nameof(ShapeshifterMinigame.Begin))]
+    private static void OnMenuOpening()
+    {
+        Panels.Clear();
+        _justOpened = true;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ShapeshifterPanel), nameof(ShapeshifterPanel.SetPlayer))]
+    private static void OnPanelCreated(ShapeshifterPanel __instance, NetworkedPlayerInfo playerInfo)
+    {
+        if (GameState.InGame && playerInfo != null) Panels.Add((__instance, playerInfo.PlayerId));
+    }
+
+    // Les autres joueurs bougent pendant que le menu est ouvert : il suit.
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    private static void ShowPlayersInReach()
+    {
+        if (Panels.Count == 0) return;
+        var menu = Minigame.Instance == null ? null : Minigame.Instance.TryCast<ShapeshifterMinigame>();
+        if (menu == null || !GameState.InGame || CustomRoles.OfLocalPlayer is not MenuRole role)
+        {
+            Panels.Clear();
+            return;
+        }
+
+        var shown = 0;
+        foreach (var (panel, id) in Panels)
+        {
+            if (panel == null) continue;
+            var target = VotePower.FindAlive(id);
+            var isShown = target != null && role.IsInReach(PlayerControl.LocalPlayer, target);
+            if (panel.gameObject.activeSelf != isShown) panel.gameObject.SetActive(isShown);
+            if (!isShown) continue;
+            // Les cases du jeu : trois par ligne.
+            panel.transform.localPosition = new Vector3(menu.XStart + shown % 3 * menu.XOffset, menu.YStart + shown / 3 * menu.YOffset, panel.transform.localPosition.z);
+            shown++;
+        }
+
+        if (_justOpened && shown == 0)
+        {
+            Panels.Clear();
+            menu.Close();
+            HudManager.Instance.Notifier.AddDisconnectMessage("Aucun joueur assez proche.");
+        }
+
+        _justOpened = false;
+    }
+
+    // ---------------------------------------------------------------- choix, chez l'hôte
 
     // L'hôte passe par la première méthode, les autres joueurs par la seconde.
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckShapeshift))]

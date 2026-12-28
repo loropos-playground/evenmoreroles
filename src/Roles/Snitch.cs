@@ -10,13 +10,11 @@ namespace EvenMoreRoles.Roles;
 internal sealed class Snitch : CustomRole
 {
     private readonly Setting _tasksLeft = Setting.Count("snitch.tasks-left", "Tâches restantes quand elle est repérée", 1f, 1f, 5f);
-    private readonly Setting _colors = Setting.Toggle("snitch.fleches-couleur-imposteurs", "Donner aussi la couleur des Imposteurs");
     private readonly Setting _neutrals = Setting.Toggle("snitch.fleches-aussi-vers-neutres", "Flèches aussi vers les Neutres");
 
     public Snitch()
     {
         Options.Add(_tasksLeft);
-        Options.Add(_colors);
         Options.Add(_neutrals);
     }
 
@@ -25,7 +23,7 @@ internal sealed class Snitch : CustomRole
     public override string Blurb => "Finis tes tâches pour trouver les Imposteurs";
 
     public override string Description => "Quand elle a presque fini ses tâches, les Imposteurs voient une flèche qui pointe vers elle. " +
-        "Si elle survit et termine la dernière, c'est elle qui voit des flèches vers les Imposteurs.";
+        $"Si elle survit et termine sa dernière tâche, c'est elle qui voit des flèches vers les Imposteurs{(_neutrals.Enabled ? " et les Neutres" : "")}.";
 
     public override Team Team => Team.Crewmate;
 
@@ -42,8 +40,7 @@ internal sealed class Snitch : CustomRole
             var team = CustomRoles.TeamOf(other.Data);
             if (team == Team.Impostor) StatusLine.SetAlert(other, $"{Name} {Arrow.To(other, player.GetTruePosition())}", Id);
             if (left > 0 || team != Team.Impostor && (team != Team.Neutral || !_neutrals.Enabled)) continue;
-            var arrow = Arrow.To(player, other.GetTruePosition());
-            found.Add(_colors.Enabled ? $"{VotePower.ColorName(other)} {arrow}" : arrow);
+            found.Add(Arrow.To(player, other.GetTruePosition())); // Sans couleur : elle doit aller voir qui est au bout.
         }
 
         StatusLine.Set(player, string.Join("  ", found));

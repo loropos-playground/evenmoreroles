@@ -6,17 +6,19 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Contremaître : il choisit un joueur dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
+/// Contremaître : il choisit un joueur proche dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
 /// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
 /// </summary>
 internal sealed class Foreman : MenuRole
 {
     private const float StayTime = 3f;
+    private const float Margin = 0.5f; // L'hôte voit les autres joueurs avec un peu de retard.
 
     private readonly Setting _time = Setting.Seconds("deathtask.temps-finir-tache", "Temps pour finir la tâche", 40f, 10f, 120f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("deathtask.cooldown-pouvoir", "Cooldown du pouvoir", 45f, 1f, 120f, 0.5f);
     private readonly Setting _delayMin = Setting.Seconds("deathtask.delay-min", "Délai minimum avant la tâche", 2f, 0f, 20f, 1f);
     private readonly Setting _delayMax = Setting.Seconds("deathtask.delay-max", "Délai maximum avant la tâche", 10f, 0f, 20f, 1f);
+    private readonly Setting _distance = Setting.Count("deathtask.distance", "Distance pour désigner un joueur (1 courte, 3 longue)", 3f, 1f, 3f);
 
     private PlayerControl? _victim;
     private byte _foreman;
@@ -34,13 +36,14 @@ internal sealed class Foreman : MenuRole
         Options.Add(_cooldown);
         Options.Add(_delayMin);
         Options.Add(_delayMax);
+        Options.Add(_distance);
     }
 
     public override string Id => "deathtask";
     public override string Name => "Contremaître";
     public override string Blurb => "Impose une tâche à un joueur : s'il échoue, il meurt";
 
-    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
+    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur proche de lui et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
         "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
 
     public override float? AbilityCooldown => _cooldown.Value;
@@ -54,9 +57,20 @@ internal sealed class Foreman : MenuRole
 
     // ---------------------------------------------------------------- choix de la victime
 
+    protected override bool IsInReach(PlayerControl foreman, PlayerControl target) => DistanceTo(foreman, target) <= KillPower.DistanceOf(_distance);
+
+    private static float DistanceTo(PlayerControl foreman, PlayerControl target) => Vector2.Distance(foreman.GetTruePosition(), target.GetTruePosition());
+
     protected override bool Choose(PlayerControl foreman, PlayerControl target)
     {
         if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target)) return false;
+        // Sans le mod, le menu montre tout le monde : c'est l'hôte qui refuse. Son cooldown ne repart pas.
+        if (DistanceTo(foreman, target) > KillPower.DistanceOf(_distance) + Margin)
+        {
+            Plugin.Logger.LogInfo($"Contremaître : {target.PlayerId} est trop loin de {foreman.PlayerId}");
+            StatusLine.Notify(foreman, "Trop loin", Id);
+            return false;
+        }
 
         _victim = target;
         _foreman = foreman.PlayerId;

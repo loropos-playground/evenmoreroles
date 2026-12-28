@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Journaliste : il note tout seul les duos qu'il voit arrêtés devant une même tâche. À chaque réunion,
-/// un de ces duos est révélé à tous. Il ne peut pas lire ses notes. Un Imposteur qui fait semblant est noté comme les autres.
+/// un de ces duos est révélé à tous. Un même duo peut être noté de nouveau à une autre manche. Il ne peut pas lire ses notes. Un Imposteur qui fait semblant est noté comme les autres.
 /// </summary>
 internal sealed class Journalist : CustomRole
 {
@@ -27,7 +27,7 @@ internal sealed class Journalist : CustomRole
     private readonly Setting _distance = Setting.Count("journalist.distance", "Distance pour croiser un duo (1 courte, 3 longue)", 3f, 1f, 3f);
     private readonly Setting _revealed = Setting.Count("journalist.duos-reveles-reunion", "Duos révélés par réunion", 1f, 1f, 3f);
 
-    private readonly HashSet<(byte, byte)> _known = new(); // Toute la partie.
+    private readonly HashSet<(byte, byte)> _known = new(); // Cette manche.
     private readonly List<string> _notes = new();          // Cette manche.
     private readonly Dictionary<byte, (Vector2 Position, float Since)> _still = new();
 
@@ -42,8 +42,8 @@ internal sealed class Journalist : CustomRole
     public override string Name => "Journaliste";
     public override string Blurb => "Croise des duos sur une même tâche, la table en apprendra un";
 
-    public override string Description => "Il note automatiquement les duos qu'il croise sur une même tâche. " +
-        "À chaque réunion, un de ces duos est révélé à toute la table.";
+    public override string Description => $"Il note automatiquement {(_perRound.Value > 1f ? $"jusqu'à {(int)_perRound.Value} duos" : "un duo")} par manche, quand il les croise sur une même tâche. " +
+        $"À chaque réunion, {(_revealed.Value > 1f && _perRound.Value > 1f ? $"{(int)Mathf.Min(_revealed.Value, _perRound.Value)} de ces duos sont révélés" : "un de ces duos est révélé")} à toute la table.";
 
     public override Team Team => Team.Crewmate;
 
@@ -102,6 +102,7 @@ internal sealed class Journalist : CustomRole
     {
         var notes = _notes.OrderBy(_ => Random.value).ToList();
         _notes.Clear();
+        _known.Clear();
         _still.Clear();
         var title = Highlight.Paint(Name, Team);
         if (notes.Count == 0) return;

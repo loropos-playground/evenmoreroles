@@ -23,7 +23,8 @@ internal sealed class Hacker : CustomRole
     public override string Id => "hacker";
     public override string Name => "Hackeur";
     public override string Blurb => "Apprends en réunion combien de joueurs étaient dans chaque salle";
-    public override string Description => "Au début de chaque réunion, il apprend en privé combien de joueurs vivants se trouvaient dans chaque salle juste avant. Il ne sait pas lesquels.";
+    public override string Description => "Au début de chaque réunion, il apprend en privé combien de joueurs vivants se trouvaient dans chaque salle au moment du report/buzz." +
+        (_blocked.Enabled ? " Si les communications sont sabotées, il n'apprend rien." : "");
     public override Team Team => Team.Crewmate;
 
     public override void OnGameStart() => _used = 0;

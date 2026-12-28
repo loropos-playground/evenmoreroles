@@ -22,7 +22,8 @@ internal sealed class Doctor : CustomRole
     public override string Id => "doctor";
     public override string Name => "Docteur";
     public override string Blurb => "La table apprend depuis quand un corps signalé est mort";
-    public override string Description => "Grâce à lui, toute la table apprend depuis combien de temps environ un corps signalé est mort.";
+    public override string Description => "Grâce à lui, toute la table apprend le timing approximatif d'un corps signalé. " +
+        "Si les communications sont sabotées, le timing n'est pas donné.";
     public override Team Team => Team.Crewmate;
 
     public override void OnGameStart() => DeathTimes.Clear();

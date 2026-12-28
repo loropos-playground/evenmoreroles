@@ -22,8 +22,11 @@ internal abstract class Guesser : MeetingCommandRole
         Options.Add(_perGame);
     }
 
-    public override string Description => "Pendant une réunion, il peut tenter de deviner le rôle d'un joueur. " +
-        "S'il a raison, ce joueur meurt aussitôt. S'il se trompe, c'est lui qui meurt.";
+    public override string Description => $"Pendant une réunion, il peut tenter de deviner {Guessed}. " +
+        "S'il a raison, ce joueur meurt aussitôt. S'il se trompe, c'est lui qui meurt et il ne peut plus participer à la réunion.";
+
+    /// <summary>Les rôles qu'il peut deviner, pour sa fiche.</summary>
+    protected abstract string Guessed { get; }
 
     public override string Blurb => "Devine un rôle en réunion : une erreur te tue";
     public override string Command => "guess";
@@ -107,6 +110,7 @@ internal sealed class NiceGuesser : Guesser
 
     public override string Id => "nice-guesser";
     public override string Name => "Gentil Devin";
+    protected override string Guessed => _crewmates.Enabled ? "le rôle d'un joueur" : "le rôle Imposteur ou Neutre d'un joueur";
     public override Team Team => Team.Crewmate;
 
     // Le Solitaire est toujours possible, présent ou non : le refuser ou l'accepter selon la partie le trahirait.
@@ -124,6 +128,8 @@ internal sealed class EvilGuesser : Guesser
 {
     public override string Id => "evil-guesser";
     public override string Name => "Méchant Devin";
+    protected override string Guessed => "le rôle d'un joueur Coéquipier ou Neutre";
+    public override string Description => base.Description + " Un Coéquipier sans pouvoir ne peut pas être deviné.";
     public override Team Team => Team.Impostor;
 
     protected override IEnumerable<(string Name, Team Team)> Guessable() => ActiveCrewmates().Concat(ActiveNeutrals());

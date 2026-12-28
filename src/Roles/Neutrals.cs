@@ -41,8 +41,6 @@ internal sealed class Jester : NeutralRole
     /// <summary>Son vote contre lui-même s'affiche, mais ne compte pas.</summary>
     public override int VoteWeight(PlayerControl voter, byte target) => target == voter.PlayerId ? 0 : 1;
 
-    public override void OnUpdate(PlayerControl player) => StatusLine.Set(player, "Fais-toi éjecter", aboveName: false);
-
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
     private static bool OnReport(PlayerControl __instance, NetworkedPlayerInfo target)
     {
@@ -123,7 +121,7 @@ internal sealed class Arsonist : NeutralRole
     public override string Id => "arsonist";
     public override string Name => "Pyromane";
     public override string Blurb => "Reste immobile près des joueurs pour les huiler tous";
-    public override string Description => "Il doit huiler tous les joueurs vivants en restant immobile près d'eux quelques secondes, ou en votant contre eux. Leur pseudo devient violet pour lui seul. Quand le dernier est huilé, il gagne seul.";
+    public override string Description => "Il doit huiler tous les joueurs vivants en restant immobile près d'eux quelques secondes, ou en votant contre eux. Leur pseudo devient violet pour lui seul. Quand le dernier joueur est huilé, il gagne seul.";
 
     public override void OnGameStart()
     {

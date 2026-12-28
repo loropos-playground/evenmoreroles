@@ -21,7 +21,7 @@ internal sealed class Mayor : CustomRole
     public override string Id => "mayor";
     public override string Name => "Maire";
     public override string Blurb => "Finis tes tâches pour que ton vote compte plus";
-    public override string Description => "Une fois assez de tâches terminées, son vote pèse plus lourd que celui des autres.";
+    public override string Description => $"Une fois assez de tâches terminées, son vote compte {(int)_votes.Value} voix. S'il passe, son vote compte pour un vote simple.";
     public override Team Team => Team.Crewmate;
 
     public override int VoteWeight(PlayerControl voter, byte target) => target != PlayerVoteArea.SkippedVote && MissingTasks(voter) == 0 ? (int)_votes.Value : 1;

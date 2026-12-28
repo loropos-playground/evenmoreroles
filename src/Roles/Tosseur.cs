@@ -22,7 +22,7 @@ internal sealed class Tosseur : CustomRole
     public override string Blurb => "Vote en réunion pour comparer les camps de deux joueurs";
 
     public override string Description => "Pendant une réunion, il vote pour deux joueurs l'un après l'autre et apprend en privé s'ils sont du même camp. " +
-        "Ces deux votes sont annulés, puis il revote. Il peut voter pour lui-même.";
+        "Ces deux votes sont annulés, puis il revote. Il peut voter pour lui-même pour comparer son propre camp avec celui d'un autre joueur.";
 
     public override Team Team => Team.Crewmate;
 

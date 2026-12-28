@@ -31,7 +31,7 @@ internal sealed class Tracker : CustomRole
     public override string Blurb => "Vote en réunion pour suivre un joueur";
 
     public override string Description => "En réunion, il choisit un joueur à suivre en votant pour lui. Son vote est annulé, puis il revote. " +
-        "Il sait ensuite dans quelle salle ce joueur se trouve, jusqu'à la fin de la partie.";
+        $"Il sait ensuite dans quelle salle ce joueur se trouve, jusqu'à la fin de la partie. L'information est mise à jour {(_delay.Value > 1f ? $"toutes les {_delay.Value:0} secondes" : "chaque seconde")}.";
 
     public override Team Team => Team.Crewmate;
 
