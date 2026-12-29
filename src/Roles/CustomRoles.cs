@@ -176,8 +176,7 @@ internal static class CustomRoles
             impostors = _testImpostor == null ? 0 : 1;
         }
 
-        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive && r != _hostChoice?.Role
-            && !(r is EvilGuesser && _hostChoice?.Role is DoubleAgent)));
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive && r != _hostChoice?.Role));
         var slots = Shuffle(Enumerable.Range(0, impostors));
         // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur. Activé, il est toujours là : la composition annonce deux
         // autres rôles à sa place, et ils seraient faux sans lui.
@@ -264,8 +263,7 @@ internal static class CustomRoles
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
 
-        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role && !DoubleAgent.IsUseless(r, Impostors.Count)
-            && !(r is DoubleAgent && Get<EvilGuesser>() != null)));
+        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role && !DoubleAgent.IsUseless(r, Impostors.Count)));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }

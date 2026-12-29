@@ -26,11 +26,8 @@ internal sealed class DoubleAgent : CustomRole
 
     public override Team Team => Team.Crewmate;
 
-    /// <summary>
-    /// Vrai pour l'Agent double s'il ne peut pas être dans la partie : l'Imposteur est seul et sait qu'il n'a pas d'allié,
-    /// ou le Méchant Devin est sûr d'être tiré. Ces deux rôles ne jouent jamais ensemble.
-    /// </summary>
-    public static bool IsUseless(ILobbyRole role, int impostors) => role is DoubleAgent && (impostors < 2 || EvilGuesser.IsSureToPlay(impostors));
+    /// <summary>Vrai pour l'Agent double si l'Imposteur est seul : il sait alors qu'il n'a pas d'allié, donc ce rôle ne trompe personne et n'est pas tiré.</summary>
+    public static bool IsUseless(ILobbyRole role, int impostors) => role is DoubleAgent && impostors < 2;
 
     /// <summary>Vrai si ce joueur trompe celui qui regarde.</summary>
     public static bool Fools(NetworkedPlayerInfo player, NetworkedPlayerInfo viewer) => GameState.InGame && player.PlayerId != viewer.PlayerId

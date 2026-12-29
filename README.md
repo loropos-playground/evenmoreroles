@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.39.10). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.39.11). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -124,7 +124,7 @@ Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyroman
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |
 | L'enquête | Conseillère, Mercenaire | Voyante, Docteur, Maire, Balance |
-| Le duel des Devins | Inhibiteur, Méchant Devin | Gentil Devin, Traqueur, Journaliste, Sniffeur |
+| Le duel des Devins | Inhibiteur, Méchant Devin | Gentil Devin, Traqueur, Journaliste, Agent double |
 | La nuit grise | Camoufleur, Pingouin | Sniffeur, Hackeur, Juge, Docteur |
 | La malédiction | Sorcière, Contremaître | Juge, Voyante, Tosseur, Maire |
 | La traque | Chasseur de primes, Vampire | Agent double, Balance, Tosseur, Journaliste |

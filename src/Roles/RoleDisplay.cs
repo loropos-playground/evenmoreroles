@@ -70,9 +70,9 @@ internal static class RoleDisplay
 
         name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
         if (DoubleAgent.Fools(player.Data, viewer.Data))
-            return WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
+            return !KnowsAllyRoles(viewer.PlayerId) ? DoubleAgent.PaintRed(name) : WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
         if (IsConvertedAlly(player.Data, viewer.Data)) name = DoubleAgent.PaintRed(name);
-        return AreAllies(player.Data, viewer.Data) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
+        return AreAllies(player.Data, viewer.Data) && KnowsAllyRoles(viewer.PlayerId) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
 
     /// <summary>Un rôle sans pouvoir du mod qu'il faut pourtant lui écrire : le Juge, ou l'Imposteur qu'il est devenu.</summary>
@@ -99,7 +99,13 @@ internal static class RoleDisplay
         return string.Concat(lines.Select(line => $"<size=70%>{line}</size>\n")) + name + string.Concat(lines.Select(_ => "\n<size=70%>\u00A0</size>"));
     }
 
-    /// <summary>Vrai pour deux Imposteurs différents : ils connaissent leurs rôles.</summary>
+    /// <summary>
+    /// Faux pour le Méchant Devin : il voit ses alliés et l'Agent double en rouge, sans rôle. Sinon, deux fois le même rôle
+    /// lui montrerait qu'un des deux est l'Agent double, et il pourrait le deviner.
+    /// </summary>
+    public static bool KnowsAllyRoles(byte viewer) => CustomRoles.Of(viewer) is not EvilGuesser;
+
+    /// <summary>Vrai pour deux Imposteurs différents.</summary>
     public static bool AreAllies(NetworkedPlayerInfo a, NetworkedPlayerInfo b) =>
         GameState.InGame && a.PlayerId != b.PlayerId && a.Role != null && b.Role != null
         && CustomRoles.TeamOf(a) == Team.Impostor && CustomRoles.TeamOf(b) == Team.Impostor;

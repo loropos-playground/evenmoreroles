@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Une fois mort, affiche les tâches de chaque joueur, si elles comptent, puis son rôle : « Nova 3/10 Voyante »,
 /// au-dessus des têtes, et à côté du pseudo en réunion. Pour les joueurs sans le mod, l'hôte écrit la même chose dans les pseudos (DeadNames).
-/// De son vivant, un joueur ne voit que son propre rôle du mod et celui de ses alliés Imposteurs.
+/// De son vivant, un joueur ne voit que son propre rôle du mod et celui de ses alliés Imposteurs, sauf le Méchant Devin.
 /// </summary>
 [HarmonyPatch]
 internal static class DeadRoleInfo
@@ -100,6 +100,7 @@ internal static class DeadRoleInfo
     {
         var me = PlayerControl.LocalPlayer;
         if (me == null || me.Data == null) return null;
+        if (!dead && me.PlayerId != data.PlayerId && !RoleDisplay.KnowsAllyRoles(me.PlayerId)) return null;
         if (!dead && IsFooledBy(data)) return new KnownRole(DoubleAgent.FakeRole(data.PlayerId, me.PlayerId), Team.Impostor);
 
         var known = dead || (me.PlayerId == data.PlayerId ? CustomRoles.Of(data.PlayerId) != null || RoleDisplay.ShowsOwnBaseRole(data) : RoleDisplay.AreAllies(data, me.Data));
