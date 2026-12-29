@@ -113,6 +113,8 @@ ou `/guess` suffit.
 Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs, ou moins avec le mode test : la partie est alors un essai, hors du classement. Sinon la partie est **amicale** : tu choisis les rôles
 et rien n'est enregistré après le résumé de fin de partie.
 
+Chaque joueur doit être connecté à son compte Among Us : un invité, sans code ami, ne reçoit pas de points. L'hôte est prévenu au lancement.
+
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
 Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman :
 

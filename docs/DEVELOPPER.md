@@ -93,10 +93,10 @@ l'hôte (`IsActive`). Ses réglages imposés sont dans `src/Settings/RankedSetti
 sont changés dans le lobby puis rendus à l'hôte. Une partie amicale n'est suivie qu'en mémoire, pour le résumé envoyé au retour dans le lobby (`GameRecap.cs`), et jamais enregistrée. Le journal garde le rôle de chaque joueur et la fin de la partie.
 
 Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
-changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script
+changer, modifie aussi `site/app.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script
 peut être relancé sans perdre les parties. Les codes ami restent privés, le site ne lit que des identifiants anonymes.
 
-`site/` est publié par GitHub Pages à chaque fusion dans `main`. Ajouter `?exemple` à l'adresse affiche des joueurs fictifs.
+`site/` est publié par GitHub Pages à chaque fusion dans `main`.
 
 ## Compiler
 
