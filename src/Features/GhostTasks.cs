@@ -83,7 +83,7 @@ internal static class GhostTasks
         Plugin.Logger.LogInfo($"Tâches : {id} en est à {done}/{total}");
         if (done < total) return true;
         ModMessage.SendPrivate(data.Object, Title, "Toutes tes tâches sont validées.");
-        if (!data.Object.AmOwner) Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && GameState.InGame) EmptyList(data); });
+        if (!data.Object.AmOwner) Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && data.Object != null && GameState.InGame) EmptyList(data); });
         return false;
     }
 

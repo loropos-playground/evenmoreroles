@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.37.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.38.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -113,15 +113,16 @@ ou `/guess` suffit.
 Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
 et rien n'est enregistré après le résumé de fin de partie.
 
-En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
+En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
+Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman :
 
-| Composition | Imposteurs | Neutres | Coéquipiers |
-| --- | --- | --- | --- |
-| L'enquête | Conseillère, Mercenaire | Bouffon, Taskito | Voyante, Docteur, Maire, Balance |
-| Le duel des Devins | Inhibiteur, Méchant Devin | Hitman, Taskito | Gentil Devin, Traqueur, Journaliste, Agent double |
-| La nuit grise | Camoufleur, Pingouin | Pyromane, Hitman | Sniffeur, Hackeur, Juge, Docteur |
-| La malédiction | Sorcière, Contremaître | Taskito, Bouffon | Juge, Voyante, Tosseur, Maire |
-| La traque | Chasseur de primes, Vampire | Bouffon, Pyromane | Agent double, Balance, Tosseur, Journaliste |
+| Composition | Imposteurs | Coéquipiers |
+| --- | --- | --- |
+| L'enquête | Conseillère, Mercenaire | Voyante, Docteur, Maire, Balance |
+| Le duel des Devins | Inhibiteur, Méchant Devin | Gentil Devin, Traqueur, Journaliste, Agent double |
+| La nuit grise | Camoufleur, Pingouin | Sniffeur, Hackeur, Juge, Docteur |
+| La malédiction | Sorcière, Contremaître | Juge, Voyante, Tosseur, Maire |
+| La traque | Chasseur de primes, Vampire | Agent double, Balance, Tosseur, Journaliste |
 
 Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 

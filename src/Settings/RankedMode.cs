@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Settings;
 
-/// <summary>Une composition du mode Ranked : deux Imposteurs, deux Neutres (un qui gagne par les votes, un sur la carte) et quatre Coéquipiers, par identifiant.</summary>
+/// <summary>Une composition du mode Ranked : deux Imposteurs, quatre Coéquipiers et les deux Neutres tirés, par identifiant.</summary>
 internal sealed record RankedComposition(string Name, params string[] Ids);
 
 /// <summary>
@@ -24,14 +24,19 @@ internal static class RankedMode
     // Après une partie, les joueurs reviennent un par un dans le lobby : on leur laisse le temps avant de décocher.
     private const float ReturnTime = 45f;
 
-    private static readonly RankedComposition[] Compositions =
+    // Tous les Neutres de la V1 : chaque composition en tire deux.
+    private static readonly string[] Neutrals = { "jester", "taskito", "arsonist", "hitman" };
+
+    // Une entrée par composition et par paire de Neutres : un seul numéro à envoyer aux joueurs qui ont le mod.
+    private static readonly RankedComposition[] Compositions = new RankedComposition[]
     {
-        new("L'enquête", "consigliere", "mercenary", "jester", "taskito", "voyante", "doctor", "mayor", "snitch"),
-        new("Le duel des Devins", "inhibitor", "evil-guesser", "hitman", "taskito", "nice-guesser", "tracker", "journalist", "double-agent"),
-        new("La nuit grise", "camouflager", "penguin", "arsonist", "hitman", "sniffeur", "hacker", JudgePower.Id, "doctor"),
-        new("La malédiction", "witch", "deathtask", "taskito", "jester", JudgePower.Id, "voyante", "tosseur", "mayor"),
-        new("La traque", "bounty-hunter", "vampire", "jester", "arsonist", "double-agent", "snitch", "tosseur", "journalist")
-    };
+        new("L'enquête", "consigliere", "mercenary", "voyante", "doctor", "mayor", "snitch"),
+        new("Le duel des Devins", "inhibitor", "evil-guesser", "nice-guesser", "tracker", "journalist", "double-agent"),
+        new("La nuit grise", "camouflager", "penguin", "sniffeur", "hacker", JudgePower.Id, "doctor"),
+        new("La malédiction", "witch", "deathtask", JudgePower.Id, "voyante", "tosseur", "mayor"),
+        new("La traque", "bounty-hunter", "vampire", "double-agent", "snitch", "tosseur", "journalist")
+    }.SelectMany(composition => Neutrals.SelectMany((first, index) => Neutrals.Skip(index + 1)
+        .Select(second => composition with { Ids = composition.Ids.Append(first).Append(second).ToArray() }))).ToArray();
 
     private const byte None = 255;
 
@@ -85,7 +90,7 @@ internal static class RankedMode
         RankedSettings.Apply();
         SettingsMenu.Refresh(); // Même si les réglages du jeu étaient déjà les bons, ceux du mod changent.
         Tell("Ranked : les réglages de la partie sont imposés.");
-        Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} »");
+        Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
     }
 
     private static void Uncheck()
@@ -108,10 +113,10 @@ internal static class RankedMode
         if (HudManager.InstanceExists && HudManager.Instance.Notifier != null) HudManager.Instance.Notifier.AddDisconnectMessage(text);
     }
 
-    /// <summary>Jamais deux fois la même de suite.</summary>
+    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres.</summary>
     private static void Draw()
     {
-        var others = Enumerable.Range(0, Compositions.Length).Where(index => index != _current).ToArray();
+        var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
     }
@@ -175,7 +180,7 @@ internal static class RankedMode
         }
 
         Plugin.Logger.LogInfo(Current is { } composition
-            ? $"Partie Ranked{(IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », {CustomRoles.CountPlayers()} joueurs"
+            ? $"Partie Ranked{(IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », Neutres {string.Join(", ", composition.Ids.TakeLast(2))}, {CustomRoles.CountPlayers()} joueurs"
             : "Partie amicale : rien ne sera enregistré");
     }
 }
