@@ -245,7 +245,12 @@ internal static class GameTracker
     public static string FriendCodeOf(NetworkedPlayerInfo data)
     {
         if (!string.IsNullOrEmpty(data.FriendCode)) return data.FriendCode;
-        return AmongUsClient.Instance.GetClientFromPlayerInfo(data)?.FriendCode ?? "";
+        try { return AmongUsClient.Instance.GetClientFromPlayerInfo(data)?.FriendCode ?? ""; }
+        catch (Exception e)
+        {
+            Plugin.Logger.LogWarning($"Classement : code ami de {data.PlayerId} illisible. {e.Message}"); // Ne doit pas gêner le lancement.
+            return "";
+        }
     }
 
     /// <summary>Pour un joueur déjà parti, dont le jeu n'a plus le rôle.</summary>
