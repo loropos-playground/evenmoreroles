@@ -2,12 +2,12 @@
 
 ![Écran d'accueil du mod, avec l'ombre d'un Vampire derrière un joueur](assets/home/scene-vampire.jpg)
 
-Mod **host-only** pour Among Us : seul l'hôte l'installe, et tout le lobby joue avec 29 rôles et 2 add-ons, sur PC, mobile ou
+Mod **host-only** pour Among Us : seul l'hôte l'installe, et tout le lobby joue avec 26 rôles et 2 add-ons, sur PC, mobile ou
 console.
 
-**[Voir les rôles et le classement](https://loropos-playground.github.io/evenmoreroles/)**
+**[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test. Aucune version n'est encore en téléchargement, et certains rôles récents n'ont pas fini leurs tests en jeu.
+> Mod privé, en cours de test (version 0.33.1). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -25,6 +25,8 @@ ajoute seulement du confort.
 | Voir les dessins des boutons, les icônes et la cible du Traqueur sur la carte | ✅ | ✅ | ❌ |
 | Avoir l'écran d'accueil du mod | ✅ | ✅ | ❌ |
 | Choisir les réglages et les rôles | ✅ | ❌ | ❌ |
+
+**Pour rejoindre une partie sans le mod :** rien à installer, il suffit du code du lobby.
 
 Les lobbies en ligne sont déclarés comme moddés, comme le demandent les règles d'Innersloth.
 
@@ -90,6 +92,47 @@ Ils s'ajoutent en secret au rôle d'un joueur : seuls les morts les voient.
 
 Les rôles spéciaux du jeu d'origine sont masqués, sauf le Juge.
 
+## Commandes du chat
+
+Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en privé.
+
+| Commande | Effet |
+| --- | --- |
+| `/cmd role` | Liste des rôles actifs |
+| `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
+| `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
+| `/task` | Pour un Coéquipier mort : ses tâches se valident une à une, toutes les 10 secondes, sauf pendant une réunion. `/tasks`, `/tache` et `/tâches` marchent aussi. |
+
+**Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
+ou `/guess` suffit.
+
+**Avec le mod, les Devins n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant, puis choisissent le rôle dans une liste.
+
+## Parties Ranked
+
+Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
+et rien n'est enregistré après le résumé de fin de partie.
+
+En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
+
+| Composition | Imposteurs | Neutres | Coéquipiers |
+| --- | --- | --- | --- |
+| L'enquête | Conseillère, Mercenaire | Bouffon, Taskito | Voyante, Docteur, Maire, Balance |
+| Le duel des Devins | Inhibiteur, Méchant Devin | Hitman, Taskito | Gentil Devin, Traqueur, Journaliste, Agent double |
+| La nuit grise | Camoufleur, Pingouin | Pyromane, Hitman | Sniffeur, Hackeur, Juge, Docteur |
+| La malédiction | Sorcière, Contremaître | Taskito, Bouffon | Juge, Voyante, Tosseur, Maire |
+| La traque | Chasseur de primes, Vampire | Bouffon, Pyromane | Agent double, Balance, Tosseur, Journaliste |
+
+Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
+
+Les réglages de la partie, du mod et des rôles sont aussi imposés, pour que toutes les parties se valent : carte Polus, kill cooldown de 21 s,
+2 tâches longues et 8 courtes, votes anonymes. La liste complète est sur la page
+[Réglages Ranked](https://loropos-playground.github.io/evenmoreroles/#/ranked). L'hôte ne peut plus les changer, et retrouve les siens quand il décoche Ranked.
+
+Les parties Ranked des hôtes autorisés comptent pour le [classement](https://loropos-playground.github.io/evenmoreroles/). Chez les autres, le mod
+marche normalement et rien n'est envoyé. Le calcul des points est expliqué sur la page
+[Système de points](https://loropos-playground.github.io/evenmoreroles/#/points).
+
 ## Réglages
 
 ### Réglages du jeu, plus précis
@@ -122,69 +165,17 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | /task actif | Un Coéquipier mort peut écrire `/task` pour valider ses tâches sans les faire. Activé par défaut. | Oui, non | Tout le lobby |
 | Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs | Oui, non | Hôte |
 
-### Parties Ranked
-
-Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
-et rien n'est enregistré après le résumé de fin de partie.
-
-En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite :
-
-| Composition | Imposteurs | Neutres | Coéquipiers |
-| --- | --- | --- | --- |
-| L'enquête | Conseillère, Mercenaire | Bouffon, Taskito | Voyante, Docteur, Maire, Balance |
-| Le duel des Devins | Inhibiteur, Méchant Devin | Hitman, Taskito | Gentil Devin, Traqueur, Journaliste, Agent double |
-| La nuit grise | Camoufleur, Pingouin | Pyromane, Hitman | Sniffeur, Hackeur, Juge, Docteur |
-| La malédiction | Sorcière, Contremaître | Taskito, Bouffon | Juge, Voyante, Tosseur, Maire |
-| La traque | Chasseur de primes, Vampire | Bouffon, Pyromane | Agent double, Balance, Tosseur, Journaliste |
-
-Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
-
-Les réglages sont aussi imposés, pour que toutes les parties se valent. L'hôte ne peut plus les changer, et retrouve les siens quand il
-décoche Ranked. Dans le chat, `/role` suivi d'un rôle donne les réglages imposés de ce rôle. Pour la partie :
-
-| Réglage | Valeur en Ranked |
-| --- | --- |
-| Carte | Polus, réacteurs à réparer en 30 s |
-| Kill | cooldown de 21 s, distance courte |
-| Vision | Coéquipiers 0,4 et Imposteurs 1,5 |
-| Vitesse | 1 |
-| Bouton d'urgence | 1 par joueur, cooldown de 17 s |
-| Réunion | pas de temps de discussion, 180 s pour voter |
-| Votes | anonymes, éjections non confirmées |
-| Tâches | 2 longues et 8 courtes, communes comprises, sans animation visible |
-| Barre de tâches | mise à jour pendant les réunions |
-| Bouclier anti T1 | 60 s |
-| Pour les morts | votes en temps réel avec le mod, pet caché |
-| Autres | fils en ordre aléatoire, scanner à plusieurs, `/task` actif, pas de pet ajouté |
-
 ### Réglages des rôles
 
 L'onglet « Réglages des rôles » range les rôles par camp. La loupe d'un rôle ouvre ses réglages, détaillés sur
 [la page de chaque rôle](https://loropos-playground.github.io/evenmoreroles/#/roles).
-
-## Commandes du chat
-
-Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en privé.
-
-| Commande | Effet |
-| --- | --- |
-| `/cmd role` | Liste des rôles actifs |
-| `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
-| `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
-| `/task` | Pour un Coéquipier mort : ses tâches se valident une à une, toutes les 10 secondes, sauf pendant une réunion. `/tasks`, `/tache` et `/tâches` marchent aussi. |
-
-**Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
-ou `/guess` suffit.
-
-**Avec le mod, les Devins n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant, puis choisissent le rôle dans une liste.
 
 ## Autres fonctionnalités
 
 - « Démarrer » devient « Annuler » pendant le compte à rebours de l'hôte.
 - Au retour dans le lobby, tout le monde lit un résumé de la partie : les gagnants et leurs rôles, les kills et les bons votes des Coéquipiers.
 - À l'arrivée d'un joueur, un message présente le mod, les rôles actifs et les commandes.
-- Chaque partie Ranked est enregistrée sur le PC de l'hôte. Celles des hôtes autorisés comptent pour le
-  [classement](https://loropos-playground.github.io/evenmoreroles/). Chez les autres, le mod marche normalement et rien n'est envoyé.
+- Chaque partie Ranked est aussi enregistrée sur le PC de l'hôte.
 
 ## Installer le mod
 
@@ -200,7 +191,7 @@ Il faut Among Us sur PC, version Steam pour Windows, et le fichier `EvenMoreRole
 5. Mets `EvenMoreRoles.dll` dans `BepInEx/plugins/`. N'y laisse pas d'autre mod de rôles.
 6. Relance le jeu. L'écran d'accueil d'Even More Roles s'affiche.
 
-**Désinstaller :** retire `EvenMoreRoles.dll` de `BepInEx/plugins/`. **Rejoindre une partie sans le mod :** rien à installer, il suffit du code du lobby.
+**Désinstaller :** retire `EvenMoreRoles.dll` de `BepInEx/plugins/`.
 
 ## Origine du mod
 
@@ -211,6 +202,11 @@ Le code des rôles, du chat, des statistiques, de l'écran d'accueil et du site 
 - **Idées de rôles :** beaucoup existent déjà dans d'autres mods, en particulier
   [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles) de Gurge44. Leur code n'est pas repris ici.
 - **Outils :** [BepInEx](https://github.com/BepInEx/BepInEx) et [Harmony](https://github.com/pardeike/Harmony). Titres en Amatic SC, sous licence SIL Open Font License.
+
+## Licence
+
+Le code est visible, mais il n'a pas de licence : il n'est pas permis de le copier ou de le redistribuer sans l'accord d'Oropo. Les parties
+adaptées de BetterVanilla restent sous licence MIT.
 
 Les textes de licence sont dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Pour modifier le mod, voir [docs/DEVELOPPER.md](docs/DEVELOPPER.md).
 

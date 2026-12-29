@@ -17,6 +17,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 
 | Réglage | Fichier dans `src/Features/` | Qui en profite |
 | --- | --- | --- |
+| Ranked (10 à 12 joueurs) | `src/Settings/RankedMode.cs` et `RankedSettings.cs` | Tout le lobby |
 | Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
 | Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
 | Ajouter un pet à tous les joueurs de la partie | `PetForAll.cs` | Tout le lobby |
@@ -25,6 +26,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Communes en non communes (elles comptent parmi les courtes) | `MixCommonTasks.cs` | Tout le lobby |
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Scanner à plusieurs | `SharedScan.cs` | Tout le lobby |
+| /task actif (activé par défaut) | `GhostTasks.cs` | Tout le lobby |
 | Mode test (1 à 3 joueurs, ignoré à partir de 4) : F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs` | Hôte |
 
 ## Rôles
@@ -112,4 +114,4 @@ Avant d'ajouter un patch, vérifier que l'adresse (RVA) de la cible n'est qu'à 
 ## Branches
 
 `main` contient toujours la version à jour du mod, du site et de la base. Chaque tâche part de `main` sur une branche courte,
-supprimée une fois fusionnée. L'ancien mod, basé sur Endless Host Roles, est archivé sous le tag `ancien-mod`.
+supprimée une fois fusionnée.
