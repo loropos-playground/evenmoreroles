@@ -44,7 +44,7 @@ internal static class DeadRoleInfo
             if (name == null) continue;
 
             // L'hôte envoie des rôles à côté des pseudos (RoleDisplay). Avec le mod, notre étiquette les remplace.
-            if (!dead && !player.AmOwner && Camouflager.HidesNames) SetText(name, Camouflager.HiddenName);
+            if (!dead && !player.AmOwner && (Camouflager.HidesNames || Camouflager.StillGrayInMeeting)) SetText(name, Camouflager.HiddenName);
             else
             {
                 // Après un camouflage, l'hôte ne reçoit pas son propre message pour retrouver les pseudos.

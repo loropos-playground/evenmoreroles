@@ -28,7 +28,9 @@ internal sealed class Camouflager : MenuRole
     private bool _active;
     private float _endAt;
     private int _use;
+    private const float MeetingDelay = 3f; // L'animation du buzz ou du corps cache alors les joueurs.
     private static bool _repaintsMeeting;
+    private readonly Dictionary<byte, Look> _grayInMeeting = new();
 
     public Camouflager()
     {
@@ -48,6 +50,9 @@ internal sealed class Camouflager : MenuRole
     protected override string ButtonLabel => "Camoufler";
     protected override bool NeedsTarget => false;
 
+    /// <summary>Vrai chez l'hôte au tout début d'une réunion : les joueurs sont encore gris, mais plus leurs fiches.</summary>
+    public static bool StillGrayInMeeting => GameState.AmHost && GameState.InGame && CustomRoles.Get<Camouflager>() is { _grayInMeeting.Count: > 0 } role && role._hidesNames.Enabled;
+
     /// <summary>Vrai chez l'hôte quand les pseudos des autres joueurs sont cachés.</summary>
     public static bool HidesNames => GameState.AmHost && GameState.InGame && CustomRoles.Get<Camouflager>() is { _active: true } role && role._hidesNames.Enabled;
 
@@ -55,6 +60,8 @@ internal sealed class Camouflager : MenuRole
     {
         base.OnGameStart();
         _looks.Clear();
+        _grayInMeeting.Clear();
+        _repaintsMeeting = false;
         _active = false;
         _use++;
     }
@@ -92,20 +99,22 @@ internal sealed class Camouflager : MenuRole
         Wear(player, new Look(Gray, HatData.EmptyId, SkinData.EmptyId, VisorData.EmptyId, PetData.EmptyId), true);
     }
 
-    private static void Wear(PlayerControl player, Look look, bool withPet)
+    /// <param name="always">Vrai si la fiche du joueur est déjà juste, mais pas ce qu'on voit de lui.</param>
+    private static void Wear(PlayerControl player, Look look, bool withPet, bool always = false)
     {
         var outfit = player.Data.DefaultOutfit;
-        if (outfit.ColorId != look.Color) player.RpcSetColor((byte)look.Color);
-        if (outfit.HatId != look.Hat) player.RpcSetHat(look.Hat);
-        if (outfit.SkinId != look.Skin) player.RpcSetSkin(look.Skin);
-        if (outfit.VisorId != look.Visor) player.RpcSetVisor(look.Visor);
-        if (withPet && outfit.PetId != look.Pet) player.RpcSetPet(look.Pet);
+        if (always || outfit.ColorId != look.Color) player.RpcSetColor((byte)look.Color);
+        if (always || outfit.HatId != look.Hat) player.RpcSetHat(look.Hat);
+        if (always || outfit.SkinId != look.Skin) player.RpcSetSkin(look.Skin);
+        if (always || outfit.VisorId != look.Visor) player.RpcSetVisor(look.Visor);
+        if (withPet && (always || outfit.PetId != look.Pet)) player.RpcSetPet(look.Pet);
     }
 
     /// <summary>Rend à chacun son apparence. Sans effet si personne n'est camouflé.</summary>
-    /// <param name="atOnce">Vrai avant une réunion ou la fin : les couleurs doivent être justes dès que l'écran suivant est créé.</param>
+    /// <param name="atOnce">Vrai avant la fin de la partie : les couleurs doivent être justes dès que l'écran suivant est créé.</param>
     public void Stop(bool atOnce)
     {
+        if (atOnce) ShowRealLooks(atOnce: true);
         if (!_active) return;
         _active = false;
         Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, fin du camouflage");
@@ -121,10 +130,58 @@ internal sealed class Camouflager : MenuRole
         RefreshNames();
     }
 
-    private static void GiveBack(byte id, Look look)
+    private static void GiveBack(byte id, Look look, bool always = false)
     {
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (player != null && player.PlayerId == id && player.Data is { Disconnected: false }) Wear(player, look, !player.Data.IsDead);
+            if (player != null && player.PlayerId == id && player.Data is { Disconnected: false }) Wear(player, look, !player.Data.IsDead, always);
+    }
+
+    /// <summary>
+    /// Les cases de la réunion lisent la fiche des joueurs : elle redevient juste tout de suite. Les joueurs sur la carte restent gris quelques secondes de plus,
+    /// sinon on reconnaîtrait ceux qui sont autour de soi juste avant l'animation.
+    /// </summary>
+    private void StopForMeeting()
+    {
+        if (!_active) return;
+        _active = false;
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, fin du camouflage pour une réunion");
+        foreach (var data in GameData.Instance.AllPlayers)
+        {
+            if (data == null) continue;
+            if (_looks.TryGetValue(data.PlayerId, out var look))
+            {
+                var outfit = data.DefaultOutfit;
+                outfit.ColorId = look.Color;
+                outfit.HatId = look.Hat;
+                outfit.SkinId = look.Skin;
+                outfit.VisorId = look.Visor;
+                if (!data.IsDead) outfit.PetId = look.Pet;
+                _grayInMeeting[data.PlayerId] = look;
+            }
+
+            data.MarkDirty(); // Même sans camouflage : sa fiche rend aussi son pseudo aux autres.
+        }
+
+        _looks.Clear();
+        Chat.ModMessage.SendPendingData();
+        var use = _use;
+        Later.Run(MeetingDelay, () => { if (_use == use) ShowRealLooks(atOnce: false); });
+    }
+
+    private void ShowRealLooks(bool atOnce)
+    {
+        if (_grayInMeeting.Count == 0) return;
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, les joueurs retrouvent leurs couleurs");
+        var delay = 0f;
+        foreach (var (id, look) in _grayInMeeting)
+        {
+            if (atOnce) GiveBack(id, look, true);
+            else Later.Run(delay, () => GiveBack(id, look, true));
+            delay += TimeBetweenPlayers;
+        }
+
+        _grayInMeeting.Clear();
+        RefreshNames();
     }
 
     private void RefreshNames()
@@ -137,14 +194,14 @@ internal sealed class Camouflager : MenuRole
     {
         base.BeforeMeeting();
         _repaintsMeeting = _active && MeetingHud.Instance != null;
-        Stop(atOnce: true); // La réunion doit montrer les vraies couleurs.
+        StopForMeeting();
     }
 
     // Chez l'hôte, le jeu ouvre l'écran de la réunion avant de l'annoncer : ses cases garderaient le gris jusqu'au bout.
     [HarmonyPrefix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OpenMeetingRoom))]
     private static void OnMeetingOpening()
     {
-        if (GameState.AmHost && GameState.InGame) CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
+        if (GameState.AmHost && GameState.InGame) CustomRoles.Get<Camouflager>()?.StopForMeeting();
     }
 
     // Si l'écran était quand même déjà ouvert, ses cases sont refaites.
