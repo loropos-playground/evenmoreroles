@@ -21,16 +21,13 @@ internal static class RoleGuide
         var lines = Lines(withBaseRoles: false);
         return lines.Count == 0
             ? "Aucun rôle spécial n'est activé pour l'instant."
-            : string.Join("\n", Lines(withBaseRoles: true).Prepend(RankedTitle()).Append(RankedWarning()).Where(line => line != ""));
+            : string.Join("\n", Lines(withBaseRoles: true).Prepend(RankedTitle()).Where(line => line != ""));
     }
 
     /// <summary>Seulement les choix de l'hôte : ce texte ne change pas quand un joueur arrive ou part.</summary>
     public static string ChosenRoles() => $"{RankedTitle()}\n{string.Join("\n", Lines(withBaseRoles: false))}";
 
     private static string RankedTitle() => RankedMode.Current is { } composition ? $"<b>Partie Ranked</b> : {composition.Name}" : "";
-
-    // Sans lui, un mort ne devinerait pas qu'il doit rester.
-    private static string RankedWarning() => RankedMode.Current == null ? "" : "Reste jusqu'à la fin, même mort : partir compte comme une défaite.";
 
     private static List<string> Lines(bool withBaseRoles)
     {
