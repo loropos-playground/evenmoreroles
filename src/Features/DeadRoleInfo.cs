@@ -8,7 +8,7 @@ using UnityEngine;
 namespace EvenMoreRoles.Features;
 
 /// <summary>
-/// Une fois mort, affiche le rôle de chaque joueur (et ses tâches s'il est crewmate),
+/// Une fois mort, affiche les tâches de chaque joueur, si elles comptent, puis son rôle : « Nova 3/10 Voyante »,
 /// au-dessus des têtes, et à côté du pseudo en réunion. Visible seulement par les joueurs qui ont le mod.
 /// De son vivant, un joueur ne voit que son propre rôle du mod et celui de ses alliés Imposteurs.
 /// </summary>
@@ -72,7 +72,7 @@ internal static class DeadRoleInfo
             if (IsRedAlly(data)) name = DoubleAgent.PaintRed(name);
             if (RoleToShow(data, dead) is { } role)
             {
-                name = RoleDisplay.WithRole(name, Describe(role, data, dead), role.Team);
+                name = RoleDisplay.WithNote(name, Describe(role, data, dead));
                 FitOnOneLine(area.NameText);
             }
             else if (MeetingNotes.On(id) is { } note)
@@ -149,15 +149,16 @@ internal static class DeadRoleInfo
         if (label == null) PlayerLabels[id] = label = CreateLabel(name);
         if (!label.gameObject.activeSelf) label.gameObject.SetActive(true);
         SetText(label, Describe(role, player.Data, showTasks));
-        label.color = CustomRole.ColorOf(role.Team);
+        label.color = Color.white; // Le texte donne la couleur du rôle, les tâches restent blanches.
     }
 
     private static string Describe(KnownRole role, NetworkedPlayerInfo data, bool showTasks)
     {
-        var name = role.Name + (showTasks ? AddOns.Suffix(data.PlayerId) : "");
-        if (!showTasks || role.Team != Team.Crewmate) return name;
-        var (done, total) = TaskCount.Of(data);
-        return $"{name} {done}/{total}";
+        var name = RoleDisplay.PaintRole(role.Name + (showTasks ? AddOns.Suffix(data.PlayerId) : ""), role.Team);
+        if (!showTasks) return name;
+        // Celles du Taskito ne comptent pas pour les Coéquipiers, mais elles le font gagner.
+        var (done, total) = role.Team == Team.Crewmate ? TaskCount.Of(data) : CustomRoles.Of(data.PlayerId) is Taskito ? TaskCount.All(data) : (0, 0);
+        return total > 0 ? $"{done}/{total} {name}" : name;
     }
 
     private static void SetText(TextMeshPro text, string value)

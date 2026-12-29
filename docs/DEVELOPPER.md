@@ -7,7 +7,7 @@ Pour jouer, voir le [README](../README.md).
 | Fichier | Rôle | Qui en profite |
 | --- | --- | --- |
 | `src/Features/FineSettings.cs` | Vision et vitesse par 0,1, cooldown de kill par 0,5 s, durées de réunion par 1 s, jusqu'à 8 tâches courtes (Maj : dix fois plus vite) | Tout le lobby, si l'hôte a le mod |
-| `src/Features/DeadRoleInfo.cs` | Rôle et tâches de chaque joueur une fois mort | Joueurs avec le mod |
+| `src/Features/DeadRoleInfo.cs` | Tâches et rôle de chaque joueur une fois mort | Joueurs avec le mod |
 | `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
 | `src/Features/CancelStart.cs` | « Démarrer » devient « Annuler » pendant le compte à rebours | Hôte |
 | `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |

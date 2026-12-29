@@ -19,7 +19,7 @@ ajoute seulement du confort.
 | Jouer avec tous les rôles | ✅ | ✅ | ✅ |
 | Recevoir la fiche de son rôle en message privé | ✅ | ✅ | ✅ |
 | Utiliser les commandes du chat | ✅ | ✅ | ✅ |
-| Voir les rôles et les tâches de chacun une fois mort | ✅ | ✅ | ❌ |
+| Voir les tâches et le rôle de chacun une fois mort, comme « Nova 3/10 Voyante » | ✅ | ✅ | ❌ |
 | Dézoomer à la molette une fois mort | ✅ | ✅ | ❌ |
 | Voir les votes en temps réel une fois mort | ✅ | ✅ | ❌ |
 | Voir les dessins des boutons, les icônes et la cible du Traqueur sur la carte | ✅ | ✅ | ❌ |

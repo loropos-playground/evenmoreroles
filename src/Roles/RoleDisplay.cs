@@ -16,9 +16,15 @@ internal static class RoleDisplay
 
     private static readonly Regex Number = new(@"^<b>\d+</b> ");
 
+    // Le bleu du jeu est presque blanc : à côté d'un pseudo blanc, on ne verrait pas la couleur du camp.
+    private const string CrewmateBlue = "4DA6FF";
+
     /// <summary>Pseudo suivi du rôle, sur une seule ligne : en dessous, il toucherait le nom de la couleur (mode daltonien).</summary>
-    public static string WithRole(string name, string role, Team team) =>
-        $"{name}{Separator}<color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(CustomRole.ColorOf(team))}>{role}</color></size>";
+    public static string WithRole(string name, string role, Team team) => WithNote(name, PaintRole(role, team));
+
+    /// <summary>Rôle à la couleur de son camp : rouge, bleu ou orange.</summary>
+    public static string PaintRole(string role, Team team) =>
+        $"<color=#{(team == Team.Crewmate ? CrewmateBlue : UnityEngine.ColorUtility.ToHtmlStringRGB(CustomRole.ColorOf(team)))}>{role}</color>";
 
     /// <summary>Pseudo suivi d'un texte déjà coloré.</summary>
     public static string WithNote(string name, string note) => $"{name}{Separator}{note}</size>";
