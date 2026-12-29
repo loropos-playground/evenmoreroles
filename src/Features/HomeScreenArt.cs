@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace EvenMoreRoles.Features;
@@ -21,8 +22,8 @@ internal static class HomeScreenArt
     private static readonly Color Impostor = new Color32(255, 106, 94, 255);
     private static readonly Color Crewmate = new Color32(125, 184, 255, 255);
 
-    /// <summary>Chaque rôle a son propre décor.</summary>
-    public static readonly HomeRole[] Roles =
+    /// <summary>Chaque rôle a son propre décor. L'ordre est tiré au hasard une fois par lancement du jeu, et les chevrons le suivent.</summary>
+    public static readonly HomeRole[] Roles = new HomeRole[]
     {
         new("vampire", "Sa morsure tue quatre secondes plus tard.", new Color32(255, 90, 80, 255)),
         new("witch", "Ses victimes marquées meurent après le meeting.", Impostor),
@@ -31,7 +32,7 @@ internal static class HomeScreenArt
         new("arsonist", "Il huile tout le monde, et gagne seul.", new Color32(255, 179, 71, 255)),
         new("journalist", "Il révèle un duo croisé pendant la manche.", Crewmate),
         new("doctor", "Il sait depuis quand un corps est mort.", Crewmate),
-    };
+    }.OrderBy(_ => System.Random.Shared.Next()).ToArray();
 
     private static readonly Dictionary<string, Sprite> Cache = new();
 

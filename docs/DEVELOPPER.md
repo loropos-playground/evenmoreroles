@@ -11,7 +11,7 @@ Pour jouer, voir le [README](../README.md).
 | `src/Features/DeadNames.cs` | La même chose dans les pseudos, envoyée par l'hôte à chaque mort | Joueurs sans le mod |
 | `src/Features/DeadZoom.cs` | Dézoom à la molette une fois mort | Joueurs avec le mod |
 | `src/Features/CancelStart.cs` | « Démarrer » devient « Annuler » pendant le compte à rebours | Hôte |
-| `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, à changer avec les chevrons | Joueurs avec le mod |
+| `src/Features/HomeScreen.cs` | Écran d'accueil avec l'ombre d'un rôle, dans un ordre tiré au hasard à chaque lancement, à changer avec les chevrons | Joueurs avec le mod |
 
 Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Roles » (`src/Settings/`) :
 
