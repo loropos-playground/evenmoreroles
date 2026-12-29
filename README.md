@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.38.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.39.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -110,7 +110,7 @@ ou `/guess` suffit.
 
 ## Parties Ranked
 
-Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs. Sinon la partie est **amicale** : tu choisis les rôles
+Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs, ou moins avec le mode test : la partie est alors un essai, hors du classement. Sinon la partie est **amicale** : tu choisis les rôles
 et rien n'est enregistré après le résumé de fin de partie.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
@@ -164,7 +164,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Fils en ordre aléatoire | L'ordre des panneaux de fils change | Oui, non | Joueurs avec le mod |
 | Scanner à plusieurs | Plusieurs joueurs passent au scanner en même temps | Oui, non | Tout le lobby |
 | /task actif | Un Coéquipier mort peut écrire `/task` pour valider ses tâches sans les faire. Activé par défaut. | Oui, non | Tout le lobby |
-| Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs. À 2 ou 3, il y a toujours un Imposteur. L'hôte choisit son rôle avec `/test`, par exemple `/test vampire`, et finit la partie avec la touche F8. | Oui, non | Hôte |
+| Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs. À 2 ou 3, il y a toujours un Imposteur. L'hôte choisit son rôle avec `/test`, par exemple `/test vampire`, et finit la partie avec la touche F8. Sous 10 joueurs, il permet aussi un essai Ranked. | Oui, non | Hôte |
 
 ### Réglages des rôles
 

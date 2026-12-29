@@ -46,7 +46,7 @@ internal sealed class GameRecord
     public readonly List<(byte Judge, byte Target, string Team)> Verdicts = new();
     public int MapId;
     public int Meetings;
-    public bool TestMode;
+    public bool IsTest; // Partie Ranked d'essai : la base la range à part du classement.
 
     public int Seconds => (int)(DateTime.UtcNow - StartedAt).TotalSeconds;
 
@@ -54,6 +54,7 @@ internal sealed class GameRecord
     {
         game_id = Id,
         mod_version = Plugin.Version,
+        test = IsTest,
         map_id = MapId,
         started_at = StartedAt,
         ended_at = endedAt,

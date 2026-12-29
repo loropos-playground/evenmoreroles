@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using EvenMoreRoles.Features;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
 using UnityEngine;
@@ -13,7 +12,7 @@ internal sealed record RankedComposition(string Name, params string[] Ids);
 /// <summary>
 /// Mode Ranked : la partie compte pour le classement, ses rôles viennent d'une composition tirée au hasard et ses réglages sont imposés (<see cref="RankedSettings"/>).
 /// Sans lui, la partie est amicale : l'hôte choisit les rôles et aucune statistique n'est enregistrée.
-/// Il ne se coche que de 10 à 12 joueurs. L'hôte tire la composition dans le lobby et l'envoie aux joueurs qui ont le mod.
+/// Il ne se coche que de 10 à 12 joueurs, ou moins en mode test : la partie est alors envoyée comme un essai, hors du classement. L'hôte tire la composition dans le lobby et l'envoie aux joueurs qui ont le mod.
 /// </summary>
 [HarmonyPatch]
 internal static class RankedMode
@@ -56,6 +55,9 @@ internal static class RankedMode
     /// <summary>Vrai si la partie en cours compte pour le classement. Fixé au tirage : des joueurs qui partent n'y changent rien.</summary>
     public static bool IsGameRanked { get; private set; }
 
+    /// <summary>Vrai si cette partie Ranked est un essai : envoyée elle aussi, mais à part du classement. Fixé au tirage.</summary>
+    public static bool IsGameTest { get; private set; }
+
     /// <summary>Vrai si le rôle ou l'add-on est dans la partie : choisi par la composition en Ranked, par l'hôte sinon.</summary>
     public static bool IsActive(string id, bool chosenByHost) => Current is { } composition ? composition.Ids.Contains(id) || id == _addOn : chosenByHost;
 
@@ -63,7 +65,10 @@ internal static class RankedMode
 
     public static void Receive(byte index) => _current = index;
 
-    private static bool HasRightPlayers => CustomRoles.CountPlayers() is >= MinPlayers and <= MaxPlayers;
+    private static bool HasRightPlayers => IsTestLobby || CustomRoles.CountPlayers() is >= MinPlayers and <= MaxPlayers;
+
+    // À partir de 10 joueurs, le mode test est ignoré : la partie compte.
+    private static bool IsTestLobby => GameSettings.TestMode.Enabled && CustomRoles.CountPlayers() < MinPlayers;
 
     // ---------------------------------------------------------------- réglage du lobby
 
@@ -89,7 +94,7 @@ internal static class RankedMode
         if (_current == None) Draw();
         RankedSettings.Apply();
         SettingsMenu.Refresh(); // Même si les réglages du jeu étaient déjà les bons, ceux du mod changent.
-        Tell("Ranked : les réglages de la partie sont imposés.");
+        Tell(IsTestLobby ? "Ranked en mode test : la partie sera un essai, hors du classement." : "Ranked : les réglages de la partie sont imposés.");
         Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
     }
 
@@ -171,7 +176,8 @@ internal static class RankedMode
     /// <summary>Au tirage des rôles, chez l'hôte.</summary>
     public static void OnDraw()
     {
-        IsGameRanked = Current != null && HasRightPlayers && !TestMode.IsRunning;
+        IsGameRanked = Current != null && HasRightPlayers;
+        IsGameTest = IsGameRanked && IsTestLobby;
         _addOn = "";
         if (Current != null)
         {
@@ -180,7 +186,7 @@ internal static class RankedMode
         }
 
         Plugin.Logger.LogInfo(Current is { } composition
-            ? $"Partie Ranked{(IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », Neutres {string.Join(", ", composition.Ids.TakeLast(2))}, {CustomRoles.CountPlayers()} joueurs"
+            ? $"Partie Ranked{(IsGameTest ? " d'essai" : IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », Neutres {string.Join(", ", composition.Ids.TakeLast(2))}, {CustomRoles.CountPlayers()} joueurs"
             : "Partie amicale : rien ne sera enregistré");
     }
 }

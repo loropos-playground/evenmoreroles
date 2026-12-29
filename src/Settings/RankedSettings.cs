@@ -59,7 +59,6 @@ internal static class RankedSettings
         ["FilsAleatoires"] = Yes,
         ["ScannerAPlusieurs"] = Yes,
         ["TaskActif"] = Yes,
-        ["ModeTest"] = No,
 
         ["camouflager.duree-camouflage"] = 15f,
         ["camouflager.cooldown-camouflage"] = 45f,

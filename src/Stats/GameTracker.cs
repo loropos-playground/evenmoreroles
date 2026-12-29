@@ -101,7 +101,7 @@ internal static class GameTracker
             if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = TaskCount.Of(data);
         }
 
-        game.TestMode |= Features.TestMode.IsRunning;
+        game.IsTest = RankedMode.IsGameTest;
         if (RankedMode.IsGameRanked && LadderConfig.Enabled) LadderUploader.Save(game, reason);
         GameRecap.Build(game, reason == SoloWin);
     });

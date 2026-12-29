@@ -6,7 +6,7 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Pour essayer le mod seul ou à deux ou trois : la partie démarre avec un joueur et ne se termine que si un Neutre gagne.
-/// À partir de quatre joueurs, le réglage est ignoré et la partie se termine normalement.
+/// À partir de quatre joueurs, la partie se termine normalement. Sous 10 joueurs, il permet aussi un essai Ranked (RankedMode.IsGameTest).
 /// /test suivi d'un rôle : le choisir (TestRole). F8 : finir la partie, par une victoire des Imposteurs. F9 : se tuer. F10 : lancer le sabotage des réacteurs sur Polus.
 /// </summary>
 [HarmonyPatch]
@@ -76,7 +76,8 @@ internal static class TestMode
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Shortcuts()
     {
-        if (!IsRunning || !GameState.InGame || MeetingHud.Instance != null || ExileController.Instance != null) return;
+        var isRankedTest = GameState.AmHost && RankedMode.IsGameTest; // À 6 joueurs par exemple : la partie se termine normalement, ou avec F8.
+        if (!IsRunning && !isRankedTest || !GameState.InGame || MeetingHud.Instance != null || ExileController.Instance != null) return;
         var player = PlayerControl.LocalPlayer;
         if (player == null || player.Data == null) return;
 
@@ -86,6 +87,7 @@ internal static class TestMode
             return;
         }
 
+        if (!IsRunning) return;
         if (Input.GetKeyDown(KeyCode.F9) && !player.Data.IsDead)
             player.RpcMurderPlayer(player, !FirstDeathShield.IsProtected(player));
 
