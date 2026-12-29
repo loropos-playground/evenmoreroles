@@ -27,9 +27,7 @@ svg{display:block;flex:none}
 .fr:hover .fx,.fx:focus-visible{opacity:1}.fx:hover{color:var(--t1);background:#2a2d33}
 @media (hover:none){.fx{opacity:1}}
 .pane{flex:1;min-width:0;margin:8px 8px 8px 0;border:1px solid var(--ln);border-radius:10px;background:var(--pan);display:flex;flex-direction:column;overflow:hidden}
-.demo{display:flex;flex-wrap:wrap;gap:4px 16px;padding:9px 24px;border-bottom:1px solid var(--ln);background:#1a1810;color:var(--addon);font-size:13px}
 #toast{position:fixed;left:50%;bottom:28px;z-index:9;max-width:calc(100vw - 32px);padding:12px 20px;border:1px solid var(--bd);border-radius:10px;background:var(--sel);font-weight:500;opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity .2s,transform .2s,visibility .2s}#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
-.demo a{color:var(--t1);text-decoration:underline;text-underline-offset:3px}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;min-height:52px;padding:8px 16px 8px 24px;border-bottom:1px solid var(--ln)}
 .head h1{font-size:15px;font-weight:600}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
@@ -155,6 +153,8 @@ a.btn{background:var(--rai)}.btn:hover{background:var(--sel)}
 .art .rl li{display:block;padding:0;border:0}.rl a{display:inline-flex;align-items:center;gap:9px;min-height:28px;font-weight:500}.rl a:hover{text-decoration:underline;text-underline-offset:3px}
 .art .draw{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:4px}.comp th,.comp td{vertical-align:top}.comp tbody th,.comp tbody td{padding-top:14px;padding-bottom:14px}.comp th small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--t3)}.comp tbody th{line-height:28px}.comp th small{line-height:1.45}
 .art .cps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}.art .cps>li{display:block;padding:16px;border:1px solid var(--ln);border-radius:10px}.art .cps h3{margin:0 0 8px}
+/* Le classement perd des colonnes quand la place manque : le panneau de droite les montre déjà. */
+@media (max-width:1360px){.w3{display:none!important}}@media (max-width:1260px){.w2{display:none!important}}@media (max-width:1120px){#placed .xl{display:none!important}}@media (min-width:821px) and (max-width:1040px){#placed th,#placed td{padding-left:8px;padding-right:8px}}
 @media (max-width:1180px){.three{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
 @media (max-width:1040px){.det{width:280px}.xl{display:none!important}}
 @media (max-width:820px){
