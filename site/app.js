@@ -1,8 +1,5 @@
 "use strict";
 const cfg = window.LADDER_CONFIG || {};
-const demo = new URLSearchParams(location.search).has("exemple") || !(cfg.supabaseUrl && cfg.supabaseAnonKey);
-// ?essai : les parties envoyées en mode test, gardées à part du vrai classement.
-const test = !demo && new URLSearchParams(location.search).has("essai"), VIEWS = test ? ["leaderboard_test", "match_results_test"] : ["leaderboard", "match_results"];
 const TEAMS = { impostor: ["Imposteur", "Imposteurs"], crewmate: ["Coéquipier", "Coéquipiers"], neutral: ["Neutre", "Neutres"], addon: ["Add-on", "Add-ons"], coven: ["Coven", "Coven"] };
 // Rôles du jeu de base, qui n’ont pas de fiche dans roles.json.
 const VANILLA = { impostor: "Imposteur", engineer: "Ingénieur", scientist: "Scientifique", guardianangel: "Ange gardien", shapeshifter: "Métamorphe", phantom: "Fantôme" };
@@ -59,7 +56,7 @@ const badge = (i, s = 16) => svg(UI.badge, DIVISIONS[i][2], s, 3.5);
 const division = elo => `<span class="divi">${badge(divAt(elo))}${DIVISIONS[divAt(elo)][0]}</span>`;
 
 let roles = [], rk = null, players = null, rows = [], season = null, history = [], error = null;
-let latest = null, checked = null, missing = false; // dernière partie reçue, heure de la dernière vérification, vues d’essai absentes
+let latest = null; // identifiant de la dernière partie reçue
 const S = { pq: "", sel: null, team: "all", rq: "", role: null };
 
 /* ---------- données ---------- */
@@ -85,20 +82,17 @@ async function get(file) {
   return r.json();
 }
 async function data() {
-  if (demo) return window.demoData(roles, { START, PLACEMENT, PLACEMENT_FACTOR });
-  const seasons = all("season_info?select=*&order=season");
-  const [p, g, h, n] = await Promise.all([all(`${VIEWS[0]}?select=*&order=id`), all(`${VIEWS[1]}?select=*&order=game_id,player_id`), test ? [] : all("season_history?select=*&order=season,player_id"), seasons]).catch(async e => {
-    if (!test || e.status !== 404) throw e;
-    missing = true;
-    return [[], [], [], await seasons];
-  });
+  const [p, g, h, n] = await Promise.all([all("leaderboard?select=*&order=id"), all("match_results?select=*&order=game_id,player_id"), all("season_history?select=*&order=season,player_id"), all("season_info?select=*&order=season")]);
   return { players: p, rows: g, history: h, season: n[0] };
 }
+// La base cache déjà l’Elo et les points d’un joueur en placement. Le site les retire aussi, pour ne jamais les montrer.
+const HIDDEN = { points: null, detail: null, streak_factor: null, elo_before: null, elo_after: null };
 function take(d) {
-  rows = d.rows.sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
-  season = d.season; history = d.history; checked = new Date();
-  latest = rows[0] ? { id: rows[0].game_id, at: rows[0].ended_at } : null;
-  players = d.players.map(p => ({ ...p, rows: rows.filter(v => v.player_id === p.id) }));
+  const wait = new Set(d.players.filter(p => p.elo == null || p.games < PLACEMENT).map(p => p.id));
+  season = d.season; history = d.history;
+  rows = d.rows.map(v => v.season === season.season && wait.has(v.player_id) ? { ...v, ...HIDDEN } : v).sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
+  latest = rows[0]?.game_id ?? null;
+  players = d.players.map(p => ({ ...p, elo: wait.has(p.id) ? null : p.elo, rows: rows.filter(v => v.player_id === p.id) }));
 }
 async function load() {
   try {
@@ -109,31 +103,26 @@ async function load() {
 }
 
 /* ---------- actualisation : le site regarde seul si une partie est arrivée ---------- */
-const EVERY = test ? 15000 : 60000;
+const EVERY = 60000;
 let busy = false;
 async function check() {
-  if (demo || busy || !players || error || document.hidden) return;
+  if (busy || !players || error || document.hidden) return;
   busy = true;
   try {
-    const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/${VIEWS[1]}?select=game_id&order=ended_at.desc,game_id.desc&limit=1`, { headers: { apikey: cfg.supabaseAnonKey } });
+    const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/match_results?select=game_id&order=ended_at.desc,game_id.desc&limit=1`, { headers: { apikey: cfg.supabaseAnonKey } });
     if (res.ok) {
       const [g] = await res.json();
-      if (missing || g?.game_id !== latest?.id) {
+      if ((g?.game_id ?? null) !== latest) {
         const old = new Set(rows.map(v => v.game_id));
-        missing = false;
         take(await data());
         refresh();
         const fresh = new Set(rows.map(v => v.game_id).filter(id => !old.has(id))).size;
         if (fresh) toast(fresh > 1 ? `${fresh} nouvelles parties reçues` : "Nouvelle partie reçue");
       }
-      checked = new Date();
     }
   } catch (e) { console.warn("Actualisation impossible, nouvel essai plus tard.", e); }
   busy = false;
-  if ($("check")) $("check").textContent = checkText();
 }
-const clock = d => d.toLocaleTimeString("fr-FR");
-const checkText = () => `${missing ? "La base n’est pas encore prête." : latest ? `Dernière partie : ${when(latest.at)}.` : "Aucune partie reçue pour l’instant."} Vérifié à ${clock(checked)}.`;
 function toast(t) {
   const el = $("toast");
   el.textContent = t; el.classList.add("on");
@@ -228,10 +217,8 @@ function render() {
   else if (a === "joueur") v = playerView(b, c || "resume");
   else v = ladderView();
   document.title = `${v[0]} · Even More Roles`;
-  const banner = demo ? `<div class="demo"><span>Joueurs et parties d’exemple.</span>${cfg.supabaseUrl ? `<a href="./">Voir le vrai classement</a>` : ""}</div>`
-    : test ? `<div class="demo"><span>Parties d’essai, elles ne comptent pas.</span>${checked ? `<span id="check">${checkText()}</span>` : ""}<a href="./">Voir le vrai classement</a></div>` : "";
   const keep = last && last.a === a && last.b === b ? pane.querySelector(".list")?.scrollTop : 0;
-  pane.innerHTML = banner + v[1];
+  pane.innerHTML = v[1];
   if (last && !(last.a === a && last.b === b)) { window.scrollTo(0, 0); pane.focus({ preventScroll: true }); }
   else if (keep && last.c === c) pane.querySelector(".list")?.scrollTo(0, keep);
   last = { a, b, c, done: !!(players || error) };
@@ -265,7 +252,7 @@ function fillLadder() {
   $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n">${lastPoints(p)}</td><td class="n lg w2">${p.games}</td><td class="n lg w2">${pct(p.wins, p.games)}</td><td class="n lg w3">${streakText(p.streak)}</td><td class="lg xl">${quick("p", p.id, p.last_name)}</td></tr>`).join("");
   $("placed").hidden = !vis.length;
   $("empty").hidden = vis.length > 0 || visWait.length > 0 && !!q;
-  $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : test ? "Aucune partie d’essai pour l’instant. Cette page s’actualise toute seule." : "Aucune partie classée cette saison pour l’instant.";
+  $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : "Aucune partie classée cette saison pour l’instant.";
   $("placing").hidden = !visWait.length;
   $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
   $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${s.games}/${PLACEMENT})</p>${steps(s.games)}<p class="dim">Son Elo reste caché jusqu’à la ${PLACEMENT}e partie.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
@@ -339,12 +326,12 @@ function death(v) {
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
 function detail(v) {
-  if (v.points == null) return `<p class="dim">Les points de cette partie s’afficheront à la fin du placement.</p>`;
   return `<ul class="pts">${v.detail.map(([k, n]) => `<li>${esc(REASONS[k]?.(v, n) ?? k)} ${signed(n)}</li>`).join("")}${+v.streak_factor > 1 ? `<li>Série de ${v.won ? "victoires" : "défaites"} <b>${factor(v.streak_factor)}</b></li>` : ""}${v.placement ? `<li>Placement <b>${factor(PLACEMENT_FACTOR)}</b></li>` : ""}</ul>`;
 }
 function tabGames(p, g) {
   if (!g.length) return `<p class="dim">Aucune partie classée.</p>`;
-  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th><th class="n" scope="col">Points</th><th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th></tr></thead><tbody>${g.slice(0, 20).map((v, i) => `<tr class="row"><td><button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button></td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td><td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td><td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td></tr><tr class="more" id="d${i}" data-game="${esc(v.game_id)}" hidden><td colspan="7">${detail(v)}</td></tr>`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${Math.min(20, g.length)} dernières parties.` : "Sa seule partie."} Clique sur une partie pour voir le détail de ses points.</p>`;
+  const list = g.slice(0, 20), pts = list.some(v => v.points != null), wait = list.some(v => v.points == null);
+  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th>${pts ? `<th class="n" scope="col">Points</th>` : ""}<th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th></tr></thead><tbody>${list.map((v, i) => `<tr class="row"><td>${v.points == null ? when(v.ended_at) : `<button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button>`}</td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td>${pts ? `<td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td>` : ""}<td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td></tr>${v.points == null ? "" : `<tr class="more" id="d${i}" data-game="${esc(v.game_id)}" hidden><td colspan="7">${detail(v)}</td></tr>`}`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${list.length} dernières parties.` : "Sa seule partie."}${pts ? " Clique sur une partie pour voir le détail de ses points." : ""}${wait ? ` Les points restent cachés pendant les ${PLACEMENT} matchs de placement.` : ""}</p>`;
 }
 // Les saisons durent 3 mois et se suivent : leurs dates se déduisent de la saison en cours.
 function seasonDates(n) {
