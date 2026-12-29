@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
+using EvenMoreRoles.Features;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
 
@@ -13,6 +15,8 @@ namespace EvenMoreRoles.Chat;
 internal static class ChatCommands
 {
     private const string PrivatePrefix = "/cmd";
+
+    private static readonly string[] TaskCommands = { "/task", "/tasks", "/tache", "/taches", "/tâche", "/tâches" };
 
     // Commandes des pouvoirs, avec leurs autres écritures.
     private static readonly Dictionary<string, string[]> PowerCommands = new()
@@ -35,7 +39,7 @@ internal static class ChatCommands
     private static bool OnSend(ChatController __instance)
     {
         var field = __instance.freeChatField;
-        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _)) return true;
+        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _) && !IsTaskCommand(field.Text)) return true;
 
         if (GameState.AmHost)
         {
@@ -55,6 +59,12 @@ internal static class ChatCommands
         if (TryParsePower(text, out var command, out var arguments))
         {
             MeetingCommandRole.Run(player, command, arguments);
+            return true;
+        }
+
+        if (IsTaskCommand(text))
+        {
+            GhostTasks.Start(player);
             return true;
         }
 
@@ -80,6 +90,12 @@ internal static class ChatCommands
         return false;
     }
 
+    private static bool IsTaskCommand(string? text)
+    {
+        text = WithoutPrefix(text);
+        return Array.Exists(TaskCommands, command => StartsWithWord(text, command));
+    }
+
     private static bool TryParsePower(string? text, out string command, out string arguments)
     {
         text = WithoutPrefix(text);
@@ -98,7 +114,7 @@ internal static class ChatCommands
 
     private static string WithoutPrefix(string? text)
     {
-        text = text?.Trim() ?? "";
+        text = text?.Trim().Normalize(NormalizationForm.FormC) ?? ""; // Certains claviers envoient l'accent à part.
         return StartsWithWord(text, PrivatePrefix) ? "/" + text[PrivatePrefix.Length..].TrimStart().TrimStart('/') : text;
     }
 

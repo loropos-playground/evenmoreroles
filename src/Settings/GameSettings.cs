@@ -21,12 +21,13 @@ internal static class GameSettings
     public static readonly Setting MixCommonTasks = Setting.Toggle("CommunesNonCommunes", "Communes en non communes");
     public static readonly Setting ShuffleWires = Setting.Toggle("FilsAleatoires", "Fils en ordre aléatoire");
     public static readonly Setting SharedScan = Setting.Toggle("ScannerAPlusieurs", "Scanner à plusieurs");
+    public static readonly Setting TaskCommand = Setting.Toggle("TaskActif", "/task actif", true);
     public static readonly Setting TestMode = Setting.Toggle("ModeTest", "Mode test (1 à 3 joueurs)");
 
     /// <summary>Réglages de l'onglet « Paramètres de jeu ». Ceux des rôles sont dans « Réglages des rôles ».</summary>
     public static readonly Setting[] General =
     {
-        Ranked, LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TestMode
+        Ranked, LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TaskCommand, TestMode
     };
 
     /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>

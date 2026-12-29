@@ -13,7 +13,6 @@ namespace EvenMoreRoles.Settings;
 /// <summary>
 /// Réglages imposés en Ranked, les mêmes à chaque partie. Ceux du mod remplacent la valeur de l'hôte sans l'effacer (<see cref="Setting.Value"/>).
 /// Ceux du jeu sont vraiment changés, pour que les joueurs sans le mod les reçoivent : l'hôte retrouve les siens quand il décoche Ranked.
-/// « Ajouter un pet à tous les joueurs » reste au choix de l'hôte.
 /// </summary>
 [HarmonyPatch]
 internal static class RankedSettings
@@ -52,12 +51,14 @@ internal static class RankedSettings
     {
         ["VotesEnTempsReel"] = Yes,
         ["CacherPetDesMorts"] = Yes,
+        ["PetPourTous"] = No, // Aucun rôle jouable n'a besoin d'un pet.
         ["ReacteursPolus"] = 30f,
         ["BouclierAntiT1"] = Yes,
         ["DureeBouclier"] = 60f,
         ["CommunesNonCommunes"] = Yes,
         ["FilsAleatoires"] = Yes,
         ["ScannerAPlusieurs"] = Yes,
+        ["TaskActif"] = Yes,
         ["ModeTest"] = No,
 
         ["camouflager.duree-camouflage"] = 15f,

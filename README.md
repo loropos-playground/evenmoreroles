@@ -119,6 +119,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Communes en non communes | Les tâches communes sont tirées parmi les courtes | Oui, non | Tout le lobby |
 | Fils en ordre aléatoire | L'ordre des panneaux de fils change | Oui, non | Joueurs avec le mod |
 | Scanner à plusieurs | Plusieurs joueurs passent au scanner en même temps | Oui, non | Tout le lobby |
+| /task actif | Un Coéquipier mort peut écrire `/task` pour valider ses tâches sans les faire. Activé par défaut. | Oui, non | Tout le lobby |
 | Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs | Oui, non | Hôte |
 
 ### Parties Ranked
@@ -139,8 +140,7 @@ En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions
 Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 
 Les réglages sont aussi imposés, pour que toutes les parties se valent. L'hôte ne peut plus les changer, et retrouve les siens quand il
-décoche Ranked. Seul « Ajouter un pet à tous les joueurs » reste à son choix. Dans le chat, `/role` suivi d'un rôle donne les réglages imposés
-de ce rôle. Pour la partie :
+décoche Ranked. Dans le chat, `/role` suivi d'un rôle donne les réglages imposés de ce rôle. Pour la partie :
 
 | Réglage | Valeur en Ranked |
 | --- | --- |
@@ -155,7 +155,7 @@ de ce rôle. Pour la partie :
 | Barre de tâches | mise à jour pendant les réunions |
 | Bouclier anti T1 | 60 s |
 | Pour les morts | votes en temps réel avec le mod, pet caché |
-| Autres | fils en ordre aléatoire, scanner à plusieurs |
+| Autres | fils en ordre aléatoire, scanner à plusieurs, `/task` actif, pas de pet ajouté |
 
 ### Réglages des rôles
 
@@ -171,6 +171,7 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 | `/cmd role` | Liste des rôles actifs |
 | `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
 | `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
+| `/task` | Pour un Coéquipier mort : ses tâches se valident une à une, toutes les 10 secondes, sauf pendant une réunion. `/tasks`, `/tache` et `/tâches` marchent aussi. |
 
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.

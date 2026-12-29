@@ -23,10 +23,11 @@ internal static class Welcome
     private const string Hello = "<b>Bienvenue !</b> Ce lobby est <b>moddé</b> : il ajoute des rôles à la partie. " +
         "Tu n'as <b>rien à installer</b> pour jouer.";
 
-    private const string Commands = "Écris dans le chat :\n" +
+    private static string Commands => "Écris dans le chat :\n" +
         "<b>/role</b> : voir les rôles actifs\n" +
         "<b>/role Conseillère</b> ou <b>/r conseillere</b> : voir la description d'un rôle\n" +
-        "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question.";
+        "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question." +
+        (Settings.GameSettings.TaskCommand.Enabled ? "\n<b>/task</b> : une fois mort, valider tes tâches de Coéquipier sans les faire" : "");
 
     // Par numéro de joueur dans le jeu. Un joueur qui part et revient en a un nouveau.
     private static readonly HashSet<int> Greeted = new();
