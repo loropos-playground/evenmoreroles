@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.33.1). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.34.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -163,7 +163,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Fils en ordre aléatoire | L'ordre des panneaux de fils change | Oui, non | Joueurs avec le mod |
 | Scanner à plusieurs | Plusieurs joueurs passent au scanner en même temps | Oui, non | Tout le lobby |
 | /task actif | Un Coéquipier mort peut écrire `/task` pour valider ses tâches sans les faire. Activé par défaut. | Oui, non | Tout le lobby |
-| Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs | Oui, non | Hôte |
+| Mode test | Permet de lancer une partie à 1, 2 ou 3 joueurs. L'hôte choisit alors son rôle avec `/test`, par exemple `/test vampire`. | Oui, non | Hôte |
 
 ### Réglages des rôles
 

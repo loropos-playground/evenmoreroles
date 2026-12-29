@@ -37,6 +37,11 @@ internal static class CustomRoles
     private static readonly HashSet<byte> NotPlainCrewmates = new(); // Imposteurs et rôles gardés du jeu, comme le Juge.
     private static bool _selecting;
     private static int _impostorsSeen;
+
+    // Mode test : l'hôte a choisi son rôle. Les autres gardent le bon nombre d'Imposteurs.
+    private static Features.TestRole.Choice? _hostChoice;
+    private static int _impostorsWanted;
+    private static bool _impostorMissing; // L'hôte a refusé une place d'Imposteur : elle va au Coéquipier suivant.
     private static float _nextUpdate;
     private static bool _introEnded;
     private static bool _meetingAnnounced;
@@ -152,6 +157,8 @@ internal static class CustomRoles
         RobbedNeutrals.Clear();
         RoleTasks.OnGameStart();
         _impostorsSeen = 0;
+        _hostChoice = null;
+        _impostorMissing = false;
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
@@ -160,8 +167,11 @@ internal static class CustomRoles
         foreach (var role in All) role.OnGameStart();
 
         var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CountPlayers());
+        _hostChoice = Features.TestRole.ForThisGame;
+        if (_hostChoice is { } choice && RoleManager.IsImpostorRole(choice.Type)) impostors = Math.Max(0, impostors - 1);
+        _impostorsWanted = impostors;
 
-        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive));
+        var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive && r != _hostChoice?.Role));
         var slots = Shuffle(Enumerable.Range(0, impostors));
         // Le Solitaire est seul : le jeu ne tire alors qu'un Imposteur. Activé, il est toujours là : la composition annonce deux
         // autres rôles à sa place, et ils seraient faux sans lui.
@@ -179,12 +189,40 @@ internal static class CustomRoles
     private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
     {
         if (!_selecting) return;
+        if (_hostChoice != null)
+        {
+            if (__instance.AmOwner)
+            {
+                GiveHostChoice(__instance.PlayerId, ref roleType);
+                return;
+            }
+
+            if (RoleManager.IsImpostorRole(roleType) && _impostorsSeen >= _impostorsWanted) roleType = RoleTypes.Crewmate;
+            else if (_impostorMissing && roleType == RoleTypes.Crewmate)
+            {
+                _impostorMissing = false;
+                roleType = RoleTypes.Impostor;
+            }
+        }
+
         if (roleType != RoleTypes.Crewmate) NotPlainCrewmates.Add(__instance.PlayerId);
         if (!RoleManager.IsImpostorRole(roleType)) return;
         Impostors.Add(__instance.PlayerId);
         if (!ImpostorSlots.Remove(_impostorsSeen++, out var role)) return;
         Assigned[__instance.PlayerId] = role;
         roleType = role.BaseType;
+    }
+
+    private static void GiveHostChoice(byte host, ref RoleTypes roleType)
+    {
+        var choice = _hostChoice!;
+        var isImpostor = RoleManager.IsImpostorRole(choice.Type);
+        _impostorMissing = !isImpostor && RoleManager.IsImpostorRole(roleType);
+        NotPlainCrewmates.Add(host); // Il ne participe pas au tirage des autres rôles.
+        if (isImpostor) Impostors.Add(host);
+        if (choice.Role != null) Assigned[host] = choice.Role;
+        roleType = choice.Type;
+        Plugin.Logger.LogInfo($"Tirage : l'hôte a choisi {choice.Name}, donné comme {choice.Type}");
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
@@ -210,7 +248,7 @@ internal static class CustomRoles
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
 
-        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive));
+        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }

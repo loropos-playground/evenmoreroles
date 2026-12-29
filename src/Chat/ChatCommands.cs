@@ -15,6 +15,7 @@ namespace EvenMoreRoles.Chat;
 internal static class ChatCommands
 {
     private const string PrivatePrefix = "/cmd";
+    private const string TestCommand = "/test";
 
     private static readonly string[] TaskCommands = { "/task", "/tasks", "/tache", "/taches", "/tâche", "/tâches" };
 
@@ -39,7 +40,14 @@ internal static class ChatCommands
     private static bool OnSend(ChatController __instance)
     {
         var field = __instance.freeChatField;
-        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _) && !IsTaskCommand(field.Text)) return true;
+        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _) && !IsTaskCommand(field.Text) && !IsTestCommand(field.Text)) return true;
+
+        if (IsTestCommand(field.Text))
+        {
+            TestRole.Choose(PlayerControl.LocalPlayer, WithoutPrefix(field.Text)[TestCommand.Length..].Trim());
+            field.Clear();
+            return false;
+        }
 
         if (GameState.AmHost)
         {
@@ -89,6 +97,9 @@ internal static class ChatCommands
 
         return false;
     }
+
+    // Seulement pour l'hôte : elle choisit son propre rôle.
+    private static bool IsTestCommand(string? text) => GameState.AmHost && StartsWithWord(WithoutPrefix(text), TestCommand);
 
     private static bool IsTaskCommand(string? text)
     {

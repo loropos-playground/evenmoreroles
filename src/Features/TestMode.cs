@@ -7,7 +7,7 @@ namespace EvenMoreRoles.Features;
 /// <summary>
 /// Pour essayer le mod seul ou à deux ou trois : la partie démarre avec un joueur et ne se termine jamais.
 /// À partir de quatre joueurs, le réglage est ignoré et la partie se termine normalement.
-/// F9 : se tuer. F10 : lancer le sabotage des réacteurs sur Polus.
+/// /test suivi d'un rôle : le choisir (TestRole). F9 : se tuer. F10 : lancer le sabotage des réacteurs sur Polus.
 /// </summary>
 [HarmonyPatch]
 internal static class TestMode
@@ -21,13 +21,16 @@ internal static class TestMode
     /// <summary>Vrai si la partie en cours est un test. Fixé au lancement : des joueurs qui partent n'y changent rien.</summary>
     public static bool IsRunning { get; private set; }
 
+    /// <summary>Vrai si une partie lancée avec les joueurs présents serait un test.</summary>
+    public static bool WillRun => Chosen && Roles.CustomRoles.CountPlayers() < NormalGamePlayers;
+
     private static bool Chosen => GameState.AmHost && GameSettings.TestMode.Enabled;
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
         var players = Roles.CustomRoles.CountPlayers();
-        IsRunning = Chosen && players < NormalGamePlayers;
+        IsRunning = WillRun;
         _endLogged = false;
         if (GameState.AmHost) Plugin.Logger.LogInfo($"Partie lancée à {players} joueur(s), mode test : {(IsRunning ? "oui" : "non")}");
     }
