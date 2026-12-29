@@ -21,14 +21,15 @@ internal static class HomeScreenArt
     private static readonly Color Impostor = new Color32(255, 106, 94, 255);
     private static readonly Color Crewmate = new Color32(125, 184, 255, 255);
 
-    /// <summary>Le Vampire, le Bouffon et le Pyromane ont leur propre décor ; les autres restent devant le mur du vaisseau.</summary>
+    /// <summary>Chaque rôle a son propre décor.</summary>
     public static readonly HomeRole[] Roles =
     {
         new("vampire", "Sa morsure tue quatre secondes plus tard.", new Color32(255, 90, 80, 255)),
         new("witch", "Ses victimes marquées meurent après le meeting.", Impostor),
         new("jester", "Il gagne seul si tu votes contre lui.", new Color32(255, 210, 87, 255)),
+        new("deathtask", "Il donne une tâche à finir à temps, sinon tu meurs.", Impostor),
         new("arsonist", "Il huile tout le monde, et gagne seul.", new Color32(255, 179, 71, 255)),
-        new("mayor", "Son vote compte double.", Crewmate),
+        new("journalist", "Il révèle un duo croisé pendant la manche.", Crewmate),
         new("doctor", "Il sait depuis quand un corps est mort.", Crewmate),
     };
 
