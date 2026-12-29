@@ -7,7 +7,7 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Icônes au milieu d'un texte centré en bas de l'écran, pour ceux qui ont le mod. Dans le texte, une icône s'écrit « {timer} »
+/// Icônes au milieu d'un texte centré en haut de l'écran, pour ceux qui ont le mod. Dans le texte, une icône s'écrit « {timer} »
 /// et une flèche reste une flèche : le dessin se pose sur un caractère invisible, qui lui garde la place.
 /// </summary>
 internal static class InlineIcons
@@ -28,14 +28,14 @@ internal static class InlineIcons
     /// <summary>Le même texte sans les icônes, pour les joueurs sans le mod.</summary>
     public static string Remove(string text) => Named.Replace(text, "");
 
-    /// <summary>Écrit le texte et pose ses icônes. Le texte doit être centré et aligné en bas.</summary>
+    /// <summary>Écrit le texte et pose ses icônes. Le texte doit être centré et aligné en haut.</summary>
     public static void Write(TextMeshPro label, string text)
     {
         var lines = text.Split('\n');
         var height = label.GetPreferredValues(Placeholder).y;
         var lineHeight = label.GetPreferredValues($"{Placeholder}\n{Placeholder}").y - height;
         var edge = label.GetPreferredValues(Edge).x;
-        var bottom = label.rectTransform.rect.yMin;
+        var top = label.rectTransform.rect.yMax;
         var used = 0;
 
         for (var i = 0; i < lines.Length; i++)
@@ -58,7 +58,7 @@ internal static class InlineIcons
             if (icons.Count == 0) continue;
 
             var left = -Width(written) / 2f;
-            var y = bottom + (lines.Length - 1 - i) * lineHeight + height / 2f;
+            var y = top - i * lineHeight - height / 2f;
             foreach (var (name, angle, start, end) in icons)
                 Place(label, used++, name, angle, new Vector3(left + (start + end) / 2f, y, -0.1f), height * 0.85f);
         }

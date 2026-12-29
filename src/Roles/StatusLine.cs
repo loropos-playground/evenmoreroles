@@ -8,12 +8,13 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Information d'un pouvoir qui change pendant la partie, pour un seul joueur, par exemple la salle d'un joueur suivi.
-/// Sans le mod, elle est écrite au-dessus de son pseudo. Avec le mod, en bas de son écran. Elle disparaît pendant les réunions.
+/// Sans le mod, elle est écrite au-dessus de son pseudo. Avec le mod, en haut de son écran. Elle disparaît pendant les réunions.
 /// </summary>
 [HarmonyPatch]
 internal static class StatusLine
 {
     private const float NoticeTime = 5f;
+    private const float FromTop = 0.57f; // Juste sous la barre des tâches. L'écran fait 6 de haut.
 
     private sealed record Line(string Text, bool OnScreen, bool AboveName);
 
@@ -58,7 +59,7 @@ internal static class StatusLine
     public static void SetAlert(PlayerControl player, string text, string source) =>
         Set(Alerts, (player.PlayerId, source), player, new Line(text, true, true));
 
-    /// <summary>Message vert de quelques secondes, au-dessus du pseudo sans le mod et en bas de l'écran avec le mod.</summary>
+    /// <summary>Message vert de quelques secondes, au-dessus du pseudo sans le mod et en haut de l'écran avec le mod.</summary>
     public static void Notify(PlayerControl player, string text, string source, bool onScreen = true)
     {
         Set(Alerts, (player.PlayerId, source), player, new Line($"<color=#40FF40>{text}</color>", onScreen, true));
@@ -128,7 +129,7 @@ internal static class StatusLine
         if (_label == null)
         {
             if (!visible || __instance.roomTracker == null || __instance.roomTracker.text == null) return;
-            _label = CreateLabel(__instance.roomTracker);
+            _label = CreateLabel(__instance);
             _drawn = "";
         }
 
@@ -138,23 +139,24 @@ internal static class StatusLine
         InlineIcons.Write(_label, _mine);
     }
 
-    // Juste au-dessus du nom de la salle où l'on est, avec la même écriture. On ne copie pas l'objet du jeu,
-    // qui peut porter le composant qui suit la salle.
-    private static TextMeshPro CreateLabel(RoomTracker room)
+    // Au milieu, juste sous la barre des tâches, avec l'écriture du nom de la salle. En bas, le texte passait sur le ping.
+    // On ne copie pas l'objet du jeu, qui peut porter le composant qui suit la salle.
+    private static TextMeshPro CreateLabel(HudManager hud)
     {
-        var model = room.text;
+        var model = hud.roomTracker.text;
         var item = new GameObject("EMR_StatusLine") { layer = model.gameObject.layer };
         item.transform.SetParent(model.transform.parent, false);
         item.transform.localScale = model.transform.localScale;
-        item.transform.localPosition = new Vector3(model.transform.localPosition.x, room.TargetY + 0.4f, model.transform.localPosition.z);
+        var center = hud.UICamera.transform.position;
+        item.transform.position = new Vector3(center.x, center.y + hud.UICamera.orthographicSize - FromTop, model.transform.position.z);
 
         var label = item.AddComponent<TextMeshPro>();
         label.font = model.font;
         label.fontSharedMaterial = model.fontSharedMaterial;
         label.fontSize = model.fontSize * 0.8f;
         label.enableWordWrapping = false;
-        label.alignment = TextAlignmentOptions.Bottom;
-        label.rectTransform.pivot = new Vector2(0.5f, 0f);
+        label.alignment = TextAlignmentOptions.Top;
+        label.rectTransform.pivot = new Vector2(0.5f, 1f);
         label.rectTransform.sizeDelta = new Vector2(8f, 1f);
         return label;
     }

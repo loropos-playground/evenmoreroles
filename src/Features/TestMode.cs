@@ -76,7 +76,7 @@ internal static class TestMode
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Shortcuts()
     {
-        if (!IsRunning || !GameState.InGame || MeetingHud.Instance != null) return;
+        if (!IsRunning || !GameState.InGame || MeetingHud.Instance != null || ExileController.Instance != null) return;
         var player = PlayerControl.LocalPlayer;
         if (player == null || player.Data == null) return;
 
