@@ -1,11 +1,12 @@
 "use strict";
 const cfg = window.LADDER_CONFIG || {};
 const demo = new URLSearchParams(location.search).has("exemple") || !(cfg.supabaseUrl && cfg.supabaseAnonKey);
+// ?essai : les parties envoyées en mode test, gardées à part du vrai classement.
+const test = !demo && new URLSearchParams(location.search).has("essai"), VIEWS = test ? ["leaderboard_test", "match_results_test"] : ["leaderboard", "match_results"];
 const TEAMS = { impostor: ["Imposteur", "Imposteurs"], crewmate: ["Coéquipier", "Coéquipiers"], neutral: ["Neutre", "Neutres"], addon: ["Add-on", "Add-ons"], coven: ["Coven", "Coven"] };
 // Rôles du jeu de base, qui n’ont pas de fiche dans roles.json.
 const VANILLA = { impostor: "Imposteur", engineer: "Ingénieur", scientist: "Scientifique", guardianangel: "Ange gardien", shapeshifter: "Métamorphe", phantom: "Fantôme" };
 const CAMPS = ["crewmate", "impostor", "neutral"];
-const MAPS = { 0: "The Skeld", 1: "MIRA HQ", 2: "Polus", 3: "Skeld inversé", 4: "Airship", 5: "The Fungle" };
 const COLORS = { Rouge: "#d8434a", Bleu: "#4a6cf0", Vert: "#2f9e57", Rose: "#e58fc0", Orange: "#ee8a3a", Jaune: "#ecd95a", Blanc: "#e6eaf0", Violet: "#8d6be0", Marron: "#8a6038", Cyan: "#4fd6d6", Noir: "#4a5058", "Citron vert": "#6fe04b", Bordeaux: "#7a2f3f", "Rose pâle": "#f0c9d8", Banane: "#f3e6a4", Gris: "#8793a0", Beige: "#a39379", Corail: "#ec7a78" };
 // Le barème affiché ici doit rester le même que celui de supabase/schema.sql.
 const START = 300, PLACEMENT = 5, PLACEMENT_FACTOR = 2.5, MIN_PLAYERS = 10, MAX_PLAYERS = 12;
@@ -13,7 +14,7 @@ const DIVISIONS = [["Fer", 0, "#8d8580"], ["Bronze", 100, "#c08457"], ["Argent",
 const REASONS = { win: () => "Victoire", loss: () => "Défaite", votes: v => v.good_votes > 1 ? `${v.good_votes} bons votes` : "1 bon vote", jester: () => "Vote contre le Bouffon", ejections: (v, n) => n > 3 ? `${n / 3} Coéquipiers éjectés` : "Coéquipier éjecté", kills: v => plural(v.kills, "kill"), judge_ok: () => "Jugement réussi", judge_bad: () => "Jugement raté", sheriff_ok: () => "Tir réussi (Shérif)", sheriff_bad: () => "Tir raté (Shérif)", guess_ok: v => v.guesses_ok > 1 ? `${v.guesses_ok} rôles devinés` : "Rôle deviné", guess_bad: () => "Mauvaise réponse (Devin)", tasks_all: () => "Toutes ses tâches", tasks_half: () => "Moitié de ses tâches", alive: () => "Vivant à la fin" };
 const UI = {
   stats: "M16 4a12 12 0 1 0 12 12H16zM21 3a11 11 0 0 1 8 8h-8z", ladder: "M4 28V17h7v11M12.5 28V6h7v22M21 28V12h7v16", roles: "M4 5h10v10H4zM18 5h10v10H18zM4 19h10v9H4zM18 19h10v9H18z",
-  user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z", open: "M12 6h14v14M26 6L7 25"
+  user: "M16 5a5.5 5.5 0 1 0 .01 0zM6 28c0-7 4-10 10-10s10 3 10 10", star: "M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z", x: "M8 8l16 16M24 8L8 24", ask: "M16 4a12 12 0 1 0 .01 0zM12 13c0-5 8-5 8 0 0 3-4 3-4 6M16 23h.01", points: "M5 27h22M7 21l6-7 5 4 8-11M20 7h6v6", badge: "M16 3l11 6v14l-11 6-11-6V9z", open: "M12 6h14v14M26 6L7 25", ranked: "M16 3l10 4v8c0 7-4 11-10 14C10 26 6 22 6 15V7zM11.5 15.5l3.2 3.2 6-6.5"
 };
 // Icônes des chiffres d’une fiche : [dessin, couleur].
 const RED = "var(--impostor)", BLUE = "var(--crewmate)", GREEN = "var(--up)", GOLD = "var(--addon)", GREY = "var(--t2)";
@@ -26,12 +27,12 @@ const I = {
   first: ["M8 28V5M8 6h17l-4 5 4 5H8", RED], round1: [SQUARE + "M14 13l3-2v10", RED], round2: [SQUARE + "M13 13c0-3 6-3 6 0 0 2-6 5-6 8h6", RED], clock: [CLOCK, GREY], part: ["M9 4h14M9 28h14M11 4c0 7 10 17 10 24M21 4c0 7-10 17-10 24", GREEN],
   skip: ["M5 7l11 9-11 9zM17 7l11 9-11 9z", GREY], report: ["M5 13v6h5l12 6V7l-12 6zM27 13v6", BLUE], button: ["M16 4a8 8 0 0 0-8 8v7l-3 4h22l-3-4v-7a8 8 0 0 0-8-8zM13 28h6", RED],
   tasks: ["M7 6h18v22H7zM12 3h8v5h-8zM12 18l3 3 5-6", BLUE], timer: ["M16 8a10 10 0 1 0 .01 0zM16 13v5M13 3h6", BLUE], record: [TROPHY, GOLD],
-  map: ["M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19", BLUE], elo: [UI.points, BLUE], rank: [UI.ladder, GREY]
+  elo: [UI.points, BLUE], rank: [UI.ladder, GREY]
 };
 // Le Shérif attend la V2 : ses points et ses statistiques reviennent dès que sa fiche repasse en V1.
 const isPlayable = id => roleOf(id).version !== 2;
 const roleIcon = id => { const r = roleOf(id); return [r.icon, col(r.team)]; };
-const TABS = [["resume", "Résumé"], ["stats", "Stats détaillées"], ["roles", "Rôles et cartes"], ["parties", "Dernières parties"], ["ranked", "Elo et saisons"]];
+const TABS = [["resume", "Résumé"], ["stats", "Stats détaillées"], ["roles", "Rôles"], ["parties", "Dernières parties"], ["ranked", "Elo et saisons"]];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -57,7 +58,8 @@ const divAt = elo => DIVISIONS.findLastIndex(d => elo >= d[1]);
 const badge = (i, s = 16) => svg(UI.badge, DIVISIONS[i][2], s, 3.5);
 const division = elo => `<span class="divi">${badge(divAt(elo))}${DIVISIONS[divAt(elo)][0]}</span>`;
 
-let roles = [], players = null, rows = [], season = null, history = [], error = null;
+let roles = [], rk = null, players = null, rows = [], season = null, history = [], error = null;
+let latest = null, checked = null, missing = false; // dernière partie reçue, heure de la dernière vérification, vues d’essai absentes
 const S = { pq: "", sel: null, team: "all", rq: "", role: null };
 
 /* ---------- données ---------- */
@@ -71,30 +73,82 @@ async function all(path) {
   const out = [];
   for (let from = 0; ; from += 1000) {
     const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/${path}&limit=1000&offset=${from}`, { headers: { apikey: cfg.supabaseAnonKey } });
-    if (!res.ok) throw new Error(`erreur ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`erreur ${res.status}`), { status: res.status });
     const part = await res.json();
     out.push(...part);
     if (part.length < 1000) return out;
   }
 }
+async function get(file) {
+  const r = await fetch(file);
+  if (!r.ok) throw new Error(`erreur ${r.status}`);
+  return r.json();
+}
+async function data() {
+  if (demo) return window.demoData(roles, { START, PLACEMENT, PLACEMENT_FACTOR });
+  const seasons = all("season_info?select=*&order=season");
+  const [p, g, h, n] = await Promise.all([all(`${VIEWS[0]}?select=*&order=id`), all(`${VIEWS[1]}?select=*&order=game_id,player_id`), test ? [] : all("season_history?select=*&order=season,player_id"), seasons]).catch(async e => {
+    if (!test || e.status !== 404) throw e;
+    missing = true;
+    return [[], [], [], await seasons];
+  });
+  return { players: p, rows: g, history: h, season: n[0] };
+}
+function take(d) {
+  rows = d.rows.sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
+  season = d.season; history = d.history; checked = new Date();
+  latest = rows[0] ? { id: rows[0].game_id, at: rows[0].ended_at } : null;
+  players = d.players.map(p => ({ ...p, rows: rows.filter(v => v.player_id === p.id) }));
+}
 async function load() {
   try {
-    const r = await fetch("roles.json");
-    if (!r.ok) throw new Error(`erreur ${r.status}`);
-    roles = await r.json();
-    let d;
-    if (demo) d = window.demoData(roles, { START, PLACEMENT, PLACEMENT_FACTOR });
-    else {
-      const [p, g, h, n] = await Promise.all([
-        all("leaderboard?select=*&order=id"), all("match_results?select=*&order=game_id,player_id"), all("season_history?select=*&order=season,player_id"), all("season_info?select=*&order=season")
-      ]);
-      d = { players: p, rows: g, history: h, season: n[0] };
-    }
-    rows = d.rows.sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
-    season = d.season; history = d.history;
-    players = d.players.map(p => ({ ...p, rows: rows.filter(v => v.player_id === p.id) }));
+    [roles, rk] = await Promise.all([get("roles.json"), get("ranked.json")]);
+    take(await data());
   } catch (e) { error = e; console.error(e); }
   render();
+}
+
+/* ---------- actualisation : le site regarde seul si une partie est arrivée ---------- */
+const EVERY = test ? 15000 : 60000;
+let busy = false;
+async function check() {
+  if (demo || busy || !players || error || document.hidden) return;
+  busy = true;
+  try {
+    const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/${VIEWS[1]}?select=game_id&order=ended_at.desc,game_id.desc&limit=1`, { headers: { apikey: cfg.supabaseAnonKey } });
+    if (res.ok) {
+      const [g] = await res.json();
+      if (missing || g?.game_id !== latest?.id) {
+        const old = new Set(rows.map(v => v.game_id));
+        missing = false;
+        take(await data());
+        refresh();
+        const fresh = new Set(rows.map(v => v.game_id).filter(id => !old.has(id))).size;
+        if (fresh) toast(fresh > 1 ? `${fresh} nouvelles parties reçues` : "Nouvelle partie reçue");
+      }
+      checked = new Date();
+    }
+  } catch (e) { console.warn("Actualisation impossible, nouvel essai plus tard.", e); }
+  busy = false;
+  if ($("check")) $("check").textContent = checkText();
+}
+const clock = d => d.toLocaleTimeString("fr-FR");
+const checkText = () => `${missing ? "La base n’est pas encore prête." : latest ? `Dernière partie : ${when(latest.at)}.` : "Aucune partie reçue pour l’instant."} Vérifié à ${clock(checked)}.`;
+function toast(t) {
+  const el = $("toast");
+  el.textContent = t; el.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 8000);
+}
+// Redessine la page sans déranger la lecture : défilement, recherche en cours et partie dépliée restent en place.
+function refresh() {
+  if (PAGES[route().a]) { side(); return; }
+  const at = [".list", ".det"].map(q => document.querySelector(q)?.scrollTop ?? 0), y = scrollY, open = [...document.querySelectorAll(".more:not([hidden])")].map(m => m.dataset.game);
+  const q = document.activeElement?.id === "q" && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
+  render();
+  open.forEach(id => { const m = document.querySelector(`.more[data-game="${CSS.escape(id)}"]`); if (m) { m.hidden = false; document.querySelector(`[data-open="${m.id}"]`).setAttribute("aria-expanded", "true"); } });
+  if (q) { $("q").focus({ preventScroll: true }); $("q").setSelectionRange(...q); }
+  [".list", ".det"].forEach((k, i) => document.querySelector(k)?.scrollTo(0, at[i]));
+  scrollTo(0, y);
 }
 const ranked = () => players.filter(p => p.elo != null).sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.last_name.localeCompare(b.last_name)).map((p, i) => ({ ...p, rank: i + 1 }));
 const placing = () => players.filter(p => p.elo == null && p.games > 0).sort((a, b) => b.games - a.games || a.last_name.localeCompare(b.last_name));
@@ -124,7 +178,7 @@ function side() {
   const list = favs.filter(f => f.t === "r" ? roles.some(r => r.id === f.id) : !players || players.some(p => p.id === f.id));
   const here = f => (f.t === "p" ? a === "joueur" : a === "role") && b === f.id;
   const inFav = list.some(here);
-  const top = [["", "Classement", UI.ladder, ["", "joueur"]], ["stats", "Statistiques", UI.stats, ["stats"]], ["roles", "Rôles", UI.roles, ["roles", "role"]], ["points", "Système de points", UI.points, ["points"]]];
+  const top = [["", "Classement", UI.ladder, ["", "joueur"]], ["stats", "Statistiques", UI.stats, ["stats"]], ["roles", "Rôles", UI.roles, ["roles", "role"]], ["points", "Système de points", UI.points, ["points"]], ["ranked", "Réglages Ranked", UI.ranked, ["ranked"]]];
   $("side").innerHTML = `<a class="brand" href="#/"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect width="24" height="24" rx="6" fill="#f7f8f8"></rect><path d="M5 7h14M5 17h14" stroke="#08090a" stroke-width="2" stroke-linecap="round"></path><circle cx="9" cy="12" r="1.8" fill="#08090a"></circle><circle cx="15" cy="12" r="1.8" fill="#08090a"></circle></svg>Even More Roles</a>
   <nav class="nav" aria-label="Navigation principale">${top.map(([h, t, i, m]) => `<a class="it" href="#/${h}" ${m.includes(a) && !inFav ? `aria-current="${a === h ? "page" : "true"}"` : ""}>${svg(i, "currentColor", 16, 2.6)}<span>${t}</span></a>`).join("")}</nav>
   <nav class="fav" aria-label="Favoris"><h2>Favoris</h2>${list.map(f => {
@@ -133,13 +187,40 @@ function side() {
   }).join("") || "<p>Clique sur l’étoile d’une fiche pour la garder ici. Pas besoin de compte.</p>"}</nav>`;
 }
 let last = null;
+/* ---------- sommaire : chaque section a son adresse, par exemple #/points/series ---------- */
+const PAGES = { points: r => r.b, ranked: r => r.b, role: r => r.c };
+const sec = (id, title, tag = "h2") => `<${tag} id="s-${id}">${title}</${tag}>`;
+const tocList = (base, items) => `<ul>${items.map(([id, t, sub]) => `<li${sub ? ' class="sub"' : ""}><a href="#/${base}/${id}" data-toc="${id}">${t}</a></li>`).join("")}</ul>`;
+const toc = (base, items) => `<nav class="sec toc" aria-label="Sur cette page"><h2>Sur cette page</h2>${tocList(base, items)}</nav>`;
+// Sur téléphone, le sommaire reste en haut de l’écran, replié.
+const tocSmall = (base, items) => `<details class="tocm"><summary>Sur cette page<span></span></summary><nav aria-label="Sur cette page">${tocList(base, items)}</nav></details>`;
+function goTo(id) {
+  document.querySelector(".tocm")?.removeAttribute("open");
+  const h = $("s-" + id);
+  if (h) h.scrollIntoView(); else { document.querySelector(".list")?.scrollTo(0, 0); window.scrollTo(0, 0); }
+  spy(h && id);
+}
+// Met en avant la section lue. Une section trop courte pour monter en haut de l’écran reste active juste après un clic.
+let picked = null;
+function spy(id) {
+  const marks = [...document.querySelectorAll("[id^='s-']")], links = document.querySelectorAll("[data-toc]");
+  if (!links.length) return;
+  if (id) { picked = id; setTimeout(() => { picked = null; }, 400); }
+  const cur = picked ?? (marks.findLast(h => h.getBoundingClientRect().top < 150) ?? marks[0])?.id.slice(2);
+  links.forEach(l => { if (l.dataset.toc === cur) l.setAttribute("aria-current", "true"); else l.removeAttribute("aria-current"); });
+  const label = document.querySelector(".tocm summary span");
+  if (label) label.textContent = [...links].find(l => l.dataset.toc === cur)?.textContent ?? "";
+}
+
 function render() {
-  const { a, b, c } = route();
+  const { a, b, c } = route(), part = PAGES[a]?.({ b, c });
+  if (last?.done && last.a === a && PAGES[a] && (a !== "role" || last.b === b)) { last = { ...last, b, c }; goTo(part); return; }
   side();
   const pane = $("pane");
   let v;
-  if (error && a !== "points") v = ["Erreur", `<div class="msg"><p>Impossible de charger les données (${esc(error.message)}).</p><p class="acts"><button type="button" class="btn" data-retry>Réessayer</button></p></div>`];
+  if (error && !(a === "points" || a === "ranked" && rk)) v = ["Erreur", `<div class="msg"><p>Impossible de charger les données (${esc(error.message)}).</p><p class="acts"><button type="button" class="btn" data-retry>Réessayer</button></p></div>`];
   else if (a === "points") v = pointsView();
+  else if (a === "ranked" && rk) v = rankedView();
   else if (!players) v = ["Chargement", `<p class="msg">Chargement…</p>`];
   else if (a === "stats") v = statsView();
   else if (a === "roles") v = rolesView();
@@ -147,12 +228,14 @@ function render() {
   else if (a === "joueur") v = playerView(b, c || "resume");
   else v = ladderView();
   document.title = `${v[0]} · Even More Roles`;
-  const banner = demo ? `<div class="demo"><span>Joueurs et parties d’exemple.</span>${cfg.supabaseUrl ? `<a href="./">Voir le vrai classement</a>` : ""}</div>` : "";
+  const banner = demo ? `<div class="demo"><span>Joueurs et parties d’exemple.</span>${cfg.supabaseUrl ? `<a href="./">Voir le vrai classement</a>` : ""}</div>`
+    : test ? `<div class="demo"><span>Parties d’essai, elles ne comptent pas.</span>${checked ? `<span id="check">${checkText()}</span>` : ""}<a href="./">Voir le vrai classement</a></div>` : "";
   const keep = last && last.a === a && last.b === b ? pane.querySelector(".list")?.scrollTop : 0;
   pane.innerHTML = banner + v[1];
   if (last && !(last.a === a && last.b === b)) { window.scrollTo(0, 0); pane.focus({ preventScroll: true }); }
   else if (keep && last.c === c) pane.querySelector(".list")?.scrollTo(0, keep);
-  last = { a, b, c };
+  last = { a, b, c, done: !!(players || error) };
+  if (PAGES[a]) { if (part) goTo(part); else spy(); }
   if (players && !error) { if (a === "roles") fillRoles(); else if (!a) fillLadder(); }
 }
 const chips = (cur, list) => `<div class="chips" role="group" aria-label="Filtrer par camp">${list.map(([id, l, c]) => `<button type="button" class="chip" data-chip="${id}" aria-pressed="${id === cur}">${dot(c)}${l}</button>`).join("")}</div>`;
@@ -164,7 +247,7 @@ function ladderView() {
   return ["Classement", `<header class="head"><h1>Classement</h1><span class="dim">Saison ${season.season}, jusqu’au ${longDay(new Date(season.ends_at) - 1)}</span>${search("Chercher un joueur", S.pq)}</header>
   <div class="cols"><div class="list"><table class="t" id="placed"><thead><tr><th class="n" scope="col">#</th><th scope="col">Joueur</th><th scope="col">Division</th><th class="n" scope="col">Elo</th><th class="n lg" scope="col">Parties</th><th class="n lg" scope="col">Victoires</th><th class="n lg xl" scope="col">Série</th><th class="lg" scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="rows"></tbody></table><p class="msg" id="empty" hidden></p>
   <section id="placing" hidden><h2 class="gh">En placement</h2><ul id="placingRows"></ul></section>
-  <section class="how"><h2>Comment ça marche</h2><dl><div><dt>${PLACEMENT} parties</dt><dd>de placement avant de voir son Elo</dd></div><div><dt>${DIVISIONS.length} divisions</dt><dd>de Fer à Challenger</dd></div><div><dt>${MIN_PLAYERS} joueurs</dt><dd>minimum pour qu’une partie soit classée</dd></div></dl><p class="acts"><a class="btn" href="#/points">Voir le système de points</a></p><p class="note">Even More Roles est un mod de fans, non affilié à Innersloth LLC.</p></section></div>
+  <section class="how"><h2>Comment ça marche</h2><dl><div><dt>${PLACEMENT} parties</dt><dd>de placement avant de voir son Elo</dd></div><div><dt>${DIVISIONS.length} divisions</dt><dd>de Fer à Challenger</dd></div><div><dt>${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs</dt><dd>en mode Ranked pour qu’une partie compte</dd></div></dl><p class="acts"><a class="btn" href="#/points">Voir le système de points</a><a class="btn" href="#/ranked">Voir les réglages Ranked</a></p><p class="note">Even More Roles est un mod de fans, non affilié à Innersloth LLC.</p></section></div>
   <aside class="det lg" id="det" aria-label="Détail du joueur"></aside></div>`];
 }
 const streakText = n => n ? `<span class="${n > 0 ? "up" : "down"}">${plural(Math.abs(n), n > 0 ? "victoire" : "défaite")}</span>` : NONE;
@@ -180,7 +263,7 @@ function fillLadder() {
   $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n lg">${p.games}</td><td class="n lg">${pct(p.wins, p.games)}</td><td class="n lg xl">${streakText(p.streak)}</td><td class="lg">${quick("p", p.id, p.last_name)}</td></tr>`).join("");
   $("placed").hidden = !vis.length;
   $("empty").hidden = vis.length > 0 || visWait.length > 0 && !!q;
-  $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : "Aucune partie classée cette saison pour l’instant.";
+  $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : test ? "Aucune partie d’essai pour l’instant. Cette page s’actualise toute seule." : "Aucune partie classée cette saison pour l’instant.";
   $("placing").hidden = !visWait.length;
   $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
   $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${s.games}/${PLACEMENT})</p>${steps(s.games)}<p class="dim">Son Elo reste caché jusqu’à la ${PLACEMENT}e partie.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
@@ -237,16 +320,13 @@ function tabStats(p, g) {
     + h("Tâches", [[pct(tot(v => v.tasks_done), tot(v => v.tasks_total)), "tâches terminées", I.tasks], [times.length ? mmss(mean(times)) : null, "pour finir ses tâches, en moyenne", I.timer], [times.length ? mmss(Math.min(...times)) : null, "record des tâches", I.record]]);
 }
 function tabRoles(p, g, colors) {
-  const maps = count(g, v => MAPS[v.map_id] ?? "Autre carte").map(([m, c]) => [m, c, g.filter(v => (MAPS[v.map_id] ?? "Autre carte") === m && v.won).length]);
-  const best = [...maps].filter(m => m[2]).sort((a, b) => b[2] / b[1] - a[2] / a[1] || b[1] - a[1])[0];
   const adds = count(g.flatMap(v => v.add_ons || []), v => v).map(([a, c]) => [a, c, g.filter(v => v.add_ons?.includes(a) && v.won).length]);
   const tr = count(g, v => roleKey(v.role)).map(([r, c]) => {
     const m = g.filter(v => roleKey(v.role) === r), w = m.filter(v => v.won).length, crew = m[0].team === "crewmate", t = m.map(v => v.task_time).filter(Boolean);
     return `<tr><th scope="row">${roleCell(r, m[0].team)}</th><td class="n">${c}</td><td class="n">${pct(w, c)} <span class="dim">(${w})</span></td><td class="n">${sum(m, v => v.kills)}</td><td class="n">${pct(m.filter(v => !v.death).length, c)}</td><td class="n">${crew ? pct(sum(m, v => v.good_votes), sum(m, v => v.votes)) : NONE}</td><td class="n">${t.length ? mmss(mean(t)) : NONE}</td></tr>`;
   }).join("");
-  return cells([[maps[0] ? esc(maps[0][0]) : null, maps[0] ? `carte préférée (${plural(maps[0][1], "partie")})` : "carte préférée", I.map], [best ? esc(best[0]) : null, best ? `meilleure carte (${pct(best[2], best[1])} de victoires)` : "meilleure carte", I.best]])
-    + `<h2 class="h">Ses rôles</h2><div class="box"><table class="t"><thead><tr><th scope="col">Rôle</th>${["Parties", "Victoires", "Kills", "Fini vivant", "Bons votes", "Tâches (moy.)"].map(t => `<th class="n" scope="col">${t}</th>`).join("")}</tr></thead><tbody>${tr}</tbody></table></div>
-    <div class="pans">${pan("Cartes", `<ul>${maps.map(m => li(esc(m[0]), plural(m[1], "partie"), pct(m[2], m[1]))).join("")}</ul>`)}${pan("Couleurs", `<ul>${colors.slice(0, 5).map(c => li(dot(COLORS[c[0]] ?? "var(--t3)", 10) + esc(c[0]), c[1])).join("")}</ul>`)}${pan("Add-ons", adds.length ? `<ul>${adds.map(a => { const r = roleOf(a[0]); return li(svg(r.icon, col(r.team), 18) + esc(r.name), plural(a[1], "partie"), pct(a[2], a[1])); }).join("")}</ul><p class="note" style="margin:4px 0 8px">Le pourcentage est le taux de victoire.</p>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un add-on.</p>`)}</div>`;
+  return `<h2 class="h">Ses rôles</h2><div class="box"><table class="t"><thead><tr><th scope="col">Rôle</th>${["Parties", "Victoires", "Kills", "Fini vivant", "Bons votes", "Tâches (moy.)"].map(t => `<th class="n" scope="col">${t}</th>`).join("")}</tr></thead><tbody>${tr}</tbody></table></div>
+    <div class="pans">${pan("Couleurs", `<ul>${colors.slice(0, 5).map(c => li(dot(COLORS[c[0]] ?? "var(--t3)", 10) + esc(c[0]), c[1])).join("")}</ul>`)}${pan("Add-ons", adds.length ? `<ul>${adds.map(a => { const r = roleOf(a[0]); return li(svg(r.icon, col(r.team), 18) + esc(r.name), plural(a[1], "partie"), pct(a[2], a[1])); }).join("")}</ul><p class="note" style="margin:4px 0 8px">Le pourcentage est le taux de victoire.</p>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un add-on.</p>`)}</div>`;
 }
 const result = v => `<span class="${v.won ? "up" : "down"}">${v.won ? "Victoire" : "Défaite"}</span>`;
 function death(v) {
@@ -262,7 +342,7 @@ function detail(v) {
 }
 function tabGames(p, g) {
   if (!g.length) return `<p class="dim">Aucune partie classée.</p>`;
-  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th><th class="n" scope="col">Points</th><th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th><th scope="col">Carte</th></tr></thead><tbody>${g.slice(0, 20).map((v, i) => `<tr class="row"><td><button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button></td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td><td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td><td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td><td>${esc(MAPS[v.map_id] ?? "Autre carte")}</td></tr><tr class="more" id="d${i}" hidden><td colspan="8">${detail(v)}</td></tr>`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${Math.min(20, g.length)} dernières parties.` : "Sa seule partie."} Clique sur une partie pour voir le détail de ses points.</p>`;
+  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th><th class="n" scope="col">Points</th><th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th></tr></thead><tbody>${g.slice(0, 20).map((v, i) => `<tr class="row"><td><button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button></td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td><td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td><td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td></tr><tr class="more" id="d${i}" data-game="${esc(v.game_id)}" hidden><td colspan="7">${detail(v)}</td></tr>`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${Math.min(20, g.length)} dernières parties.` : "Sa seule partie."} Clique sur une partie pour voir le détail de ses points.</p>`;
 }
 // Les saisons durent 3 mois et se suivent : leurs dates se déduisent de la saison en cours.
 function seasonDates(n) {
@@ -319,37 +399,66 @@ function pointsView() {
   const P = n => signed(n);
   const table = (head, body) => `<div class="bx"><table class="t"><thead><tr>${head.map(([h, n]) => `<th scope="col" ${n ? 'class="n"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${body.join("")}</tbody></table></div>`;
   const act = (name, pts, note) => `<li><div><b>${name}</b>${note ? `<p>${note}</p>` : ""}</div><span>${pts}</span></li>`;
-  const group = (t, c, l) => `<h3>${dot(c)}${t}</h3><ul class="acl">${l.join("")}</ul>`;
+  const group = (id, t, c, l) => `${sec(id, dot(c) + t, "h3")}<ul class="acl">${l.join("")}</ul>`;
   const ends = season ? ` La saison ${season.season} se termine le ${longDay(new Date(season.ends_at) - 1)}.` : "";
-  return ["Système de points", `<header class="head"><h1>Système de points</h1></header><div class="cols"><div class="list"><article class="art">
+  const items = [["divisions", "Les divisions"], ["placement", "Les matchs de placement"], ["resultat", "Le résultat de la partie"], ["actions", "Tes actions"], ["tous", "Tout le monde", 1], ["coequipier", "Coéquipier", 1], ["imposteur", "Imposteur", 1], ["juge", "Juge", 1], ...(isPlayable("sheriff") ? [["sherif", "Shérif", 1]] : []), ["devin", "Gentil Devin", 1], ["series", "Les séries"], ["exemple", "Un exemple"], ["saisons", "Les saisons"], ["regles", "Les règles à connaître"]];
+  return ["Système de points", `<header class="head"><h1>Système de points</h1></header><div class="cols"><div class="list">${tocSmall("points", items)}<article class="art">
   <h1>Comment gagner de l’Elo</h1><p class="lead">Une victoire fait monter, une défaite fait descendre. Ce que tu fais pendant la partie décide de combien.</p>
 
-  <h2>Les divisions</h2><p>Chaque joueur a un seul Elo, tous rôles confondus. Il redescend de division dès qu’il passe sous son palier.</p>
+  ${sec("divisions", "Les divisions")}<p>Chaque joueur a un seul Elo, tous rôles confondus. Il redescend de division dès qu’il passe sous son palier.</p>
   ${table([["Division"], ["Elo", 1], ["Points pour monter", 1]], DIVISIONS.map((d, i) => { const n = DIVISIONS[i + 1]; return `<tr><th scope="row"><span class="divi">${badge(i, 20)}${d[0]}</span></th><td class="n">${n ? `${num(d[1])} à ${num(n[1] - 1)}` : `${num(d[1])} et plus`}</td><td class="n">${n ? n[1] - d[1] : NONE}</td></tr>`; }))}
 
-  <h2>Les matchs de placement</h2><p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie.</p>
+  ${sec("placement", "Les matchs de placement")}<p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie.</p>
 
-  <h2>1. Le résultat de la partie</h2><p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
+  ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
   ${table([["Camp"], ["Victoire", 1], ["Défaite", 1]], [["crewmate", 20, -20], ["impostor", 20, -20], ["neutral", 40, -10]].map(([k, w, l]) => `<tr><th scope="row"><span class="divi">${dot(col(k))}${TEAMS[k][0]}</span></th><td class="n"><b>${P(w)}</b></td><td class="n"><b>${P(l)}</b></td></tr>`))}
 
-  <h2>2. Tes actions</h2><p>Elles s’ajoutent au résultat, que tu gagnes ou que tu perdes.</p>
-  ${group("Tout le monde", "var(--t1)", [act("Finir la partie vivant", P(3))])}
-  ${group("Coéquipier", col("crewmate"), [act("Finir toutes ses tâches", P(10), "Même une fois mort."), act("Finir la moitié de ses tâches", P(5), "Remplacé par le +10 si tu les finis toutes."), act("Voter un Imposteur ou un Neutre", P(2), "Par meeting, 6 points au maximum. Compte même s’il n’est pas éjecté."), act("Voter le Bouffon", P(-5), "Une seule fois par partie. L’éjecter le fait gagner.")])}
-  ${group("Imposteur", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Coéquipier", P(3), "À chaque éjection, si tu as voté pour lui.")])}
-  ${group("Juge", col("crewmate"), [act("Juger un Imposteur ou un Neutre", P(3)), act("Juger un Coéquipier", P(-3))])}
-  ${isPlayable("sheriff") ? group("Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))]) : ""}
-  ${group("Gentil Devin", col("crewmate"), [act("Deviner le bon rôle", P(4)), act("Se tromper de rôle", P(-4))])}
+  ${sec("actions", "2. Tes actions")}<p>Elles s’ajoutent au résultat, que tu gagnes ou que tu perdes.</p>
+  ${group("tous", "Tout le monde", "var(--t1)", [act("Finir la partie vivant", P(3))])}
+  ${group("coequipier", "Coéquipier", col("crewmate"), [act("Finir toutes ses tâches", P(10), "Même une fois mort, en les faisant ou avec /task."), act("Finir la moitié de ses tâches", P(5), "Remplacé par le +10 si tu les finis toutes."), act("Voter un Imposteur ou un Neutre", P(2), "Par meeting, 6 points au maximum. Compte même s’il n’est pas éjecté."), act("Voter le Bouffon", P(-5), "Une seule fois par partie. L’éjecter le fait gagner.")])}
+  ${group("imposteur", "Imposteur", col("impostor"), [act("Faire un kill", P(2), "8 points au maximum par partie."), act("Faire éjecter un Coéquipier", P(3), "À chaque éjection, si tu as voté pour lui.")])}
+  ${group("juge", "Juge", col("crewmate"), [act("Juger un Imposteur ou un Neutre", P(3)), act("Juger un Coéquipier", P(-3))])}
+  ${isPlayable("sheriff") ? group("sherif", "Shérif", col("crewmate"), [act("Tuer un Imposteur ou un Neutre", P(4)), act("Tuer un Coéquipier", P(-4))]) : ""}
+  ${group("devin", "Gentil Devin", col("crewmate"), [act("Deviner le bon rôle", P(4)), act("Se tromper de rôle", P(-4))])}
 
-  <h2>3. Les séries</h2><p>Le total de la partie est multiplié selon ta série en cours.</p>
+  ${sec("series", "3. Les séries")}<p>Le total de la partie est multiplié selon ta série en cours.</p>
   ${table([["Parties de suite"], ...["1", "2", "3", "4", "5", "6 et +"].map(n => [n, 1])], [["Victoires", [1, 1.1, 1.2, 1.2, 1.2, 1.2]], ["Défaites", [1, 1.1, 1.2, 1.3, 1.4, 1.5]]].map(([n, l]) => `<tr><th scope="row">${n}</th>${l.map(v => `<td class="n">${factor(v)}</td>`).join("")}</tr>`))}
 
-  <h2>Un exemple</h2><p>Un Coéquipier gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
+  ${sec("exemple", "Un exemple")}<p>Un Coéquipier gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
   <ul class="pts big"><li>Victoire ${P(20)}</li><li>2 bons votes ${P(4)}</li><li>Toutes ses tâches ${P(10)}</li><li>Vivant à la fin ${P(3)}</li><li>Série de victoires <b>×1,2</b></li></ul><p class="tot">37 × 1,2 = <b class="up">+44 points</b></p>
 
-  <h2>Les saisons</h2><p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
+  ${sec("saisons", "Les saisons")}<p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  <h2>Les règles à connaître</h2><ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. Les parties amicales ne comptent pas.</li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
-  </article></div></div>`];
+  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  </article></div><aside class="det lg">${toc("points", items)}</aside></div>`];
+}
+
+/* ---------- réglages Ranked ---------- */
+function rankedView() {
+  const icon = r => svg(r.icon, col(r.team), 18), byId = id => roles.find(r => r.id === id);
+  const cell = l => `<td><ul class="rl">${l.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul></td>`;
+  const lines = l => `<dl class="set">${l.map(([n, v, note]) => `<div><dt>${esc(n)}${note ? `<small>${esc(note)}</small>` : ""}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  const camps = TR.map(k => [k, roles.filter(r => r.team === k && rk.roles[r.id])]);
+  const items = [["bref", "En bref"], ["compositions", "Les compositions"], ["neutres", "Les 2 Neutres", 1], ["addon", "L’add-on secret", 1], ["partie", "Réglages de la partie"], ...rk.game.map(([t], i) => ["partie-" + i, t, 1]), ["mod", "Réglages du mod"], ["roles", "Réglages des rôles"], ...camps.map(([k]) => ["roles-" + k, TEAMS[k][1], 1])];
+  return ["Réglages Ranked", `<header class="head"><h1>Réglages Ranked</h1></header><div class="cols"><div class="list">${tocSmall("ranked", items)}<article class="art">
+  <h1>Les mêmes règles pour tous</h1><p class="lead">En Ranked, le mod impose les rôles et les réglages. L’hôte ne peut pas les changer, donc toutes les parties classées se valent.</p>
+
+  ${sec("bref", "En bref")}${cells([[`${MIN_PLAYERS} à ${MAX_PLAYERS}`, "joueurs"], ["2", "Imposteurs"], ["2", "Neutres"], ["Polus", "la seule carte"]])}
+  <p class="note">Les autres joueurs sont Coéquipiers : 4 ont un pouvoir, et il en reste au moins 2 sans pouvoir.</p>
+
+  ${sec("compositions", "Les compositions")}<p>Le mod tire une de ces ${rk.compositions.length} compositions au hasard, jamais deux fois la même de suite, et y ajoute 2 Neutres. Tout le lobby les voit dans le chat avant la partie.</p>
+  <div class="bx"><table class="t comp"><thead><tr><th scope="col">Composition</th>${["impostor", "crewmate"].map(k => `<th scope="col">${TEAMS[k][1]}</th>`).join("")}</tr></thead><tbody>${rk.compositions.map(([n, d, ...camp]) => `<tr><th scope="row">${esc(n)}<small>${esc(d)}</small></th>${camp.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
+  ${sec("neutres", "Les 2 Neutres", "h3")}<p>Ils sont tirés au hasard parmi ces 4 rôles, quelle que soit la composition :</p><ul class="rl draw">${rk.neutrals.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul>
+  ${sec("addon", "L’add-on secret", "h3")}<p>Un add-on s’ajoute en secret, tiré au hasard entre ${camps[3][1].map(r => `<a class="lk" href="#/role/${r.id}">${esc(r.name)}</a>`).join(" et ")}. Il n’est pas annoncé dans le chat.</p>
+
+  ${sec("partie", "Réglages de la partie")}${rk.game.map(([t, l], i) => sec("partie-" + i, t, "h3") + lines(l)).join("")}
+
+  ${sec("mod", "Réglages du mod")}${lines(rk.mod)}
+
+  ${sec("roles", "Réglages des rôles")}<p>La valeur entre parenthèses est celle d’une partie amicale, quand elle est différente.</p>
+  ${camps.map(([k, l]) => sec("roles-" + k, dot(col(k)) + TEAMS[k][1], "h3") + l.map(r => `<section class="rs"><h4><a href="#/role/${r.id}">${icon(r)}${esc(r.name)}</a></h4><dl class="set">${r.options.map(([n, d], i) => `<div><dt>${esc(n)}</dt><dd>${rk.roles[r.id][i] === d ? "" : `<span class="dim">(${esc(d)})</span> `}${esc(rk.roles[r.id][i])}</dd></div>`).join("")}</dl></section>`).join("")).join("")}
+  <p class="note">L’Agent double n’a pas de réglage.</p>
+  </article></div><aside class="det lg">${toc("ranked", items)}</aside></div>`];
 }
 
 /* ---------- rôles ---------- */
@@ -364,7 +473,7 @@ function fillRoles() {
   $("det").innerHTML = s ? `<div class="top">${svg(s.icon, col(s.team), 44)}<h2 class="big">${esc(s.name)}</h2><p>${esc(s.desc)}</p><div class="acts"><a class="btn" href="#/role/${s.id}">Ouvrir la fiche</a>${star("r", s.id, s.name)}</div></div>${props(s)}${s.options ? `<section class="sec"><h2>Réglages par défaut</h2><dl>${s.options.map(([a, b]) => `<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl></section>` : ""}` : "";
 }
 const props = r => `<section class="sec"><h2>Propriétés</h2><dl><div class="kv"><dt>Camp</dt><dd style="color:${col(r.team)}">${TEAMS[r.team][0]}</dd></div><div class="kv"><dt>Version</dt><dd>${r.version === 2 ? "Arrive en V2" : "V1"}</dd></div></dl></section>`;
-const modes = m => !m ? "" : `<h2>À l’écran</h2><dl class="modes">${(m[0] === m[1] ? [["Avec ou sans le mod", m[0]]] : [["Avec le mod", m[0]], ["Sans le mod", m[1]]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
+const modes = m => !m ? "" : `${sec("ecran", "À l’écran")}<dl class="modes">${(m[0] === m[1] ? [["Avec ou sans le mod", m[0]]] : [["Avec le mod", m[0]], ["Sans le mod", m[1]]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
 function roleView(id) {
   const r = roles.find(v => v.id === id);
   if (!r) return ["Rôle introuvable", `<div class="msg"><p>Ce rôle n’existe pas.</p><p class="acts"><a class="btn" href="#/roles">Voir les rôles</a></p></div>`];
@@ -372,10 +481,15 @@ function roleView(id) {
   const top = players.map(p => { const m = p.rows.filter(has); return { p, n: m.length, w: m.filter(v => v.won).length }; }).filter(v => v.w).sort((a, b) => b.w - a.w || a.n - b.n).slice(0, 3);
   const same = roles.filter(v => v.team === r.team), at = same.indexOf(r);
   const near = r.near?.map(n => roles.find(v => v.id === n)).filter(Boolean) ?? [1, 2, 3, 4].map(i => same[(at + i) % same.length]).filter((v, i, l) => v !== r && l.indexOf(v) === i);
-  return [r.name, `<header class="head">${crumb("Rôles", "roles", r.name)}<div class="right">${star("r", id, r.name)}</div></header><div class="cols"><div class="list"><article class="art">${svg(r.icon, col(r.team), 56, 2)}<h1>${esc(r.name)}</h1><p class="lead">${esc(r.desc)}</p>
-  ${r.rules ? `<h2>Règles</h2><ul class="rules">${r.rules.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}${modes(r.modes)}${r.win ? `<p class="win"><b>Pour gagner :</b> ${esc(r.win)}</p>` : ""}
-  ${r.options ? `<h2>Réglages du lobby</h2><div class="bx"><table class="t"><thead><tr><th scope="col">Réglage</th><th class="n" scope="col">Par défaut</th><th class="n" scope="col">Possible</th></tr></thead><tbody>${r.options.map(o => `<tr><th scope="row">${esc(o[0])}</th><td class="n"><b>${esc(o[1])}</b></td><td class="n dim">${esc(o[2])}</td></tr>`).join("")}</tbody></table></div><p class="note">Comme tous les rôles, l’hôte choisit s’il est activé et sa chance d’être tiré dans une partie (50 % par défaut). Il règle tout dans le lobby, avant la partie.</p>` : ""}</article></div>
-  <aside class="det" aria-label="Propriétés du rôle">${props(r)}${top.length ? `<section class="sec"><h2>Meilleurs joueurs</h2><ul class="near">${top.map(t => `<li><a href="#/joueur/${t.p.id}">${av(t.p.last_name)}<span style="flex:1">${esc(t.p.last_name)}</span><span class="dim">${t.w} sur ${t.n}</span></a></li>`).join("")}</ul><p class="note" style="margin-top:8px">Victoires sur parties jouées</p></section>` : ""}<section class="sec"><h2>Dans le même genre</h2><ul class="near">${near.map(v => `<li><a href="#/role/${v.id}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul></section></aside></div>`];
+  const comps = rk.compositions.filter(([, , ...camp]) => camp.flat().includes(r.id)), imposed = rk.roles[r.id];
+  const drawn = rk.neutrals.includes(r.id) ? [rk.neutrals, "2 Neutres"] : r.team === "addon" && imposed ? [roles.filter(v => v.team === "addon" && rk.roles[v.id]).map(v => v.id), "1 add-on, gardé secret"] : null;
+  const list = l => `<ul class="rl">${l.filter(v => v !== r.id).map(v => roles.find(x => x.id === v)).map(v => `<li><a href="#/role/${v.id}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul>`, more = `<p class="note"><a class="lk" href="#/ranked">Voir tous les réglages Ranked</a></p>`;
+  const items = [...(r.rules ? [["regles", "Règles"]] : []), ...(r.modes ? [["ecran", "À l’écran"]] : []), ...(r.win ? [["gagner", "Pour gagner"]] : []), ...(r.options ? [["reglages", "Réglages"]] : []), ...(comps.length || drawn ? [["ranked", "En Ranked"]] : [])];
+  return [r.name, `<header class="head">${crumb("Rôles", "roles", r.name)}<div class="right">${star("r", id, r.name)}</div></header><div class="cols"><div class="list">${items.length > 1 ? tocSmall("role/" + r.id, items) : ""}<article class="art">${svg(r.icon, col(r.team), 56, 2)}<h1>${esc(r.name)}</h1><p class="lead">${esc(r.desc)}</p>
+  ${r.rules ? `${sec("regles", "Règles")}<ul class="rules">${r.rules.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}${modes(r.modes)}${r.win ? `${sec("gagner", "Pour gagner")}<p>${esc(r.win)}</p>` : ""}
+  ${r.options ? `${sec("reglages", "Réglages")}<div class="bx"><table class="t"><thead><tr><th scope="col">Réglage</th>${imposed ? `<th class="n" scope="col">Ranked</th>` : ""}<th class="n" scope="col">Amicale</th><th class="n" scope="col">Possible</th></tr></thead><tbody>${r.options.map((o, i) => `<tr><th scope="row">${esc(o[0])}</th>${imposed ? `<td class="n"><b>${esc(imposed[i])}</b></td>` : ""}<td class="n">${esc(o[1])}</td><td class="n dim">${esc(o[2])}</td></tr>`).join("")}</tbody></table></div><p class="note">${imposed ? "En Ranked, ces valeurs sont imposées. En amicale, l’hôte les change comme il veut dans le lobby." : "L’hôte règle tout dans le lobby, avant la partie."} Un rôle activé est toujours dans la partie, s’il reste une place dans son camp.</p>` : ""}
+  ${comps.length ? `${sec("ranked", "En Ranked")}<p>Ce rôle est dans ${comps.length > 1 ? `${comps.length} compositions` : "une composition"}. 2 Neutres tirés au hasard s’y ajoutent.</p><ul class="cps">${comps.map(([n, , ...camp]) => `<li><h3>${esc(n)}</h3>${list(camp.flat())}</li>`).join("")}</ul>${more}` : ""}${drawn ? `${sec("ranked", "En Ranked")}<p>À chaque partie, le mod tire au hasard ${drawn[1]}, quelle que soit la composition. Ce rôle peut sortir, ou bien :</p>${list(drawn[0])}${more}` : ""}</article></div>
+  <aside class="det" aria-label="Propriétés du rôle">${items.length > 1 ? `<div class="lg">${toc("role/" + r.id, items)}</div>` : ""}${props(r)}${top.length ? `<section class="sec"><h2>Meilleurs joueurs</h2><ul class="near">${top.map(t => `<li><a href="#/joueur/${t.p.id}">${av(t.p.last_name)}<span style="flex:1">${esc(t.p.last_name)}</span><span class="dim">${t.w} sur ${t.n}</span></a></li>`).join("")}</ul><p class="note" style="margin-top:8px">Victoires sur parties jouées</p></section>` : ""}<section class="sec"><h2>Dans le même genre</h2><ul class="near">${near.map(v => `<li><a href="#/role/${v.id}">${svg(v.icon, col(v.team), 18)}${esc(v.name)}</a></li>`).join("")}</ul></section></aside></div>`];
 }
 
 /* ---------- événements ---------- */
@@ -392,11 +506,15 @@ document.addEventListener("click", e => {
     document.querySelectorAll("[data-chip]").forEach(c => c.setAttribute("aria-pressed", c === b));
     S.team = d.chip; fillRoles(); $("rows").scrollTop = 0;
   } else if (d.open) { const r = $(d.open); r.hidden = !r.hidden; b.setAttribute("aria-expanded", !r.hidden); }
-  else if ("retry" in d) { error = null; render(); load(); }
+  else if ("retry" in d) { error = null; last = null; render(); load(); }
 });
 document.addEventListener("input", e => { if (e.target.id !== "q") return; if (route().a === "roles") { S.rq = e.target.value; fillRoles(); } else { S.pq = e.target.value; fillLadder(); } });
 addEventListener("hashchange", render);
+// Le défilement ne remonte pas dans la page : il faut l’écouter à la descente.
+document.addEventListener("scroll", () => spy(), { capture: true, passive: true });
 addEventListener("storage", e => { if (e.key === FK) { readFavs(); render(); } });
 readFavs();
 render();
 load();
+setInterval(check, EVERY);
+document.addEventListener("visibilitychange", check);
