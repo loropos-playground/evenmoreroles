@@ -14,16 +14,23 @@ internal sealed record BaseRole(string Id, string Name, Team Team, string Descri
 
     public static readonly BaseRole[] All = { Crewmate, Impostor };
 
+    /// <summary>Nombre d'Imposteurs avec les joueurs présents.</summary>
+    public static int ExpectedImpostors()
+    {
+        var players = CustomRoles.CountPlayers();
+        // En mode test, le mod choisit un Imposteur.
+        return Features.TestMode.WillRun && players > 1 ? 1 : GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
+    }
+
     /// <summary>Nombre de joueurs qui auront ce rôle avec les joueurs présents et les rôles choisis.</summary>
     public int ExpectedCount()
     {
         var players = CustomRoles.CountPlayers();
-        var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
-        if (Features.TestMode.WillRun && players > 1) impostors = 1; // En mode test, le mod choisit un Imposteur.
+        var impostors = ExpectedImpostors();
         var isImpostor = Team == Team.Impostor;
 
         // Les Neutres prennent la place de Coéquipiers.
-        var special = CustomRoles.All.Count(role => role.IsActive && role.Team == Team.Impostor == isImpostor)
+        var special = CustomRoles.All.Count(role => role.IsActive && !DoubleAgent.IsUseless(role, impostors) && role.Team == Team.Impostor == isImpostor)
             + VanillaRoles.KeptRoles().Where(role => role.TeamType == RoleTeamTypes.Impostor == isImpostor).Sum(VanillaRoles.CountOf);
         return Math.Max(0, (isImpostor ? impostors : players - impostors) - special);
     }

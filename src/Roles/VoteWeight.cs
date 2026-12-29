@@ -43,7 +43,8 @@ internal static class VoteWeight
 
         var (winner, tied) = Count(all.Where(vote => !ignored.Contains(vote.VoterId)));
         var isTie = tied.Count > 1;
-        var decider = isTie ? AddOns.FindAlive<Tiebreaker>() : null;
+        // Il choisit entre des joueurs : à égalité avec « passer », personne n'est éjecté.
+        var decider = isTie && !tied.Contains(PlayerVoteArea.SkippedVote) ? AddOns.FindAlive<Tiebreaker>() : null;
         if (decider is { } found)
         {
             var choice = all.First(vote => vote.VoterId == found.Player.PlayerId).VotedForId;

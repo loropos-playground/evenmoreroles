@@ -263,7 +263,7 @@ internal static class CustomRoles
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && !NotPlainCrewmates.Contains(data.PlayerId)) free.Add(data.PlayerId);
 
-        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role));
+        var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role && !DoubleAgent.IsUseless(r, Impostors.Count)));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }

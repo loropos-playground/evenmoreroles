@@ -98,7 +98,7 @@ internal static class AddOns
     }
 }
 
-/// <summary>Arbitre : si un vote finit à égalité, le joueur pour lequel il a voté est éjecté. Le compte est dans VoteWeight.</summary>
+/// <summary>Arbitre : si un vote finit à égalité entre des joueurs, celui pour lequel il a voté est éjecté. Le compte est dans VoteWeight.</summary>
 internal sealed class Tiebreaker : AddOn
 {
     private readonly Setting _announced = Setting.Toggle("tiebreaker.egalite-tranchee-annoncee-tous", "Égalité tranchée annoncée à tous", true);
@@ -114,7 +114,7 @@ internal sealed class Tiebreaker : AddOn
 
     public override string Id => "tiebreaker";
     public override string Name => "Arbitre";
-    public override string Description => "Quand un vote se termine sur une égalité, c'est sa voix qui tranche. Le joueur pour lequel il a voté est éjecté.";
+    public override string Description => "Quand un vote se termine sur une égalité entre des joueurs, c'est sa voix qui tranche. Le joueur pour lequel il a voté est éjecté.";
 
     public override bool AllowsImpostors => _impostors.Enabled;
 

@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.39.5). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.39.6). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -85,7 +85,7 @@ Ils s'ajoutent en secret au rôle d'un joueur : seuls les morts les voient.
 
 | Rôle | Pouvoir |
 | --- | --- |
-| [Arbitre](https://loropos-playground.github.io/evenmoreroles/#/role/tiebreaker) | En cas d'égalité, c'est son vote qui tranche. |
+| [Arbitre](https://loropos-playground.github.io/evenmoreroles/#/role/tiebreaker) | En cas d'égalité entre des joueurs, c'est son vote qui tranche. |
 | [Appât](https://loropos-playground.github.io/evenmoreroles/#/role/bait) | Celui qui le tue signale lui-même le corps, quelques secondes plus tard. |
 
 **Prévus pour la V2 :** Solitaire, Parieur, Générateur, Mafieux, Geleur, Marionnettiste, Altruiste, Adjoint, Gardien, Shérif, Facteur, Voleur. Ils sont grisés dans le menu, avec un tag « V2 », et ne peuvent pas encore être activés.

@@ -45,7 +45,7 @@ internal static class RoleGuide
     public static List<(string Name, int Count)> Announced(RoleCategory category, bool withBaseRoles)
     {
         if (category.Team == null) return new List<(string Name, int Count)>();
-        var roles = category.Roles.Where(IsAnnounced).Select(role => (role.Name, 1))
+        var roles = category.Roles.Where(role => IsAnnounced(role) && !(withBaseRoles && DoubleAgent.IsUseless(role, BaseRole.ExpectedImpostors()))).Select(role => (role.Name, 1))
             .Concat(category.Kept.Where(role => VanillaRoles.CountOf(role) > 0).Select(role => (role.NiceName, VanillaRoles.CountOf(role))))
             .ToList();
         if (!withBaseRoles || category.Base == null) return roles;
