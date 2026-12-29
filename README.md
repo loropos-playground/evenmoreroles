@@ -116,6 +116,7 @@ et rien n'est enregistré après le résumé de fin de partie.
 Chaque joueur doit être connecté à son compte Among Us : un invité, sans code ami, ne reçoit pas de points. L'hôte est prévenu au lancement.
 
 Quitter une partie Ranked avant la fin, même mort, compte toujours comme une défaite, et les points gagnés pendant la partie sont annulés.
+Il n'y a pas d'exception, même pour un plantage ou une déconnexion : le départ met fin à une série de victoires et s'ajoute à une série de défaites.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
 Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman :
