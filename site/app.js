@@ -97,6 +97,10 @@ function take(d) {
 async function load() {
   try {
     [roles, rk] = await Promise.all([get("roles.json"), get("ranked.json")]);
+    // Par camp, puis par ordre alphabétique, avec les rôles de la V2 à la fin de chaque camp.
+    roles.sort((a, b) => TR.indexOf(a.team) - TR.indexOf(b.team) || a.version - b.version || a.name.localeCompare(b.name, "fr"));
+    const at = id => roles.findIndex(r => r.id === id), sort = l => l.sort((a, b) => at(a) - at(b));
+    sort(rk.neutrals); rk.compositions.forEach(([, , ...camp]) => camp.forEach(sort));
     take(await data());
   } catch (e) { error = e; console.error(e); }
   render();
