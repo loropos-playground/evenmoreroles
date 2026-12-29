@@ -191,6 +191,7 @@ internal static class SettingsMenu
     {
         var setting = Find(option);
         if (setting == null) return;
+        if (setting.IsImposed && RankedMode.Current != null) return; // La valeur affichée n'est pas celle de l'hôte.
         setting.Save(setting.IsToggle ? option.GetBool() ? 1f : 0f : option.GetFloat());
         if (setting == GameSettings.Ranked) RankedMode.OnChanged();
         GameSettings.Send();
