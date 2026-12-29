@@ -27,9 +27,7 @@ svg{display:block;flex:none}
 .fr:hover .fx,.fx:focus-visible{opacity:1}.fx:hover{color:var(--t1);background:#2a2d33}
 @media (hover:none){.fx{opacity:1}}
 .pane{flex:1;min-width:0;margin:8px 8px 8px 0;border:1px solid var(--ln);border-radius:10px;background:var(--pan);display:flex;flex-direction:column;overflow:hidden}
-.demo{display:flex;flex-wrap:wrap;gap:4px 16px;padding:9px 24px;border-bottom:1px solid var(--ln);background:#1a1810;color:var(--addon);font-size:13px}
 #toast{position:fixed;left:50%;bottom:28px;z-index:9;max-width:calc(100vw - 32px);padding:12px 20px;border:1px solid var(--bd);border-radius:10px;background:var(--sel);font-weight:500;opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity .2s,transform .2s,visibility .2s}#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
-.demo a{color:var(--t1);text-decoration:underline;text-underline-offset:3px}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;min-height:52px;padding:8px 16px 8px 24px;border-bottom:1px solid var(--ln)}
 .head h1{font-size:15px;font-weight:600}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
