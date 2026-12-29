@@ -67,17 +67,17 @@ internal static class GameTracker
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
     private static void OnGameEnd(GameOverReason endReason)
     {
-        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), player => TeamWon(player.Team, endReason), data => data.Role.DidWin(endReason));
+        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), data => data.Role.DidWin(endReason));
     }
 
     /// <summary>Un camp gagne, mais l'hôte doit encore changer des rôles pour l'écran de fin. Un converti a peut-être gardé un rôle Coéquipier.</summary>
-    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(), player => TeamWon(player.Team, endReason),
-        data => CustomRoles.IsConverted(data.PlayerId) ? TeamWon("impostor", endReason) : data.Role.DidWin(endReason));
+    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(),
+        data => CustomRoles.IsConverted(data.PlayerId) ? GameManager.Instance.DidImpostorsWin(endReason) : data.Role.DidWin(endReason));
 
     /// <summary>Un Neutre gagne seul : tous les autres ont perdu.</summary>
-    public static void FinishSolo(byte winner) => Finish(SoloWin, _ => false, data => data.PlayerId == winner);
+    public static void FinishSolo(byte winner) => Finish(SoloWin, data => data.PlayerId == winner);
 
-    private static void Finish(string reason, Func<PlayerRecord, bool> hasGoneWon, Func<NetworkedPlayerInfo, bool> hasWon) => Safely(() =>
+    private static void Finish(string reason, Func<NetworkedPlayerInfo, bool> hasWon) => Safely(() =>
     {
         if (_game == null) return;
         var game = _game;
@@ -89,9 +89,10 @@ internal static class GameTracker
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (data == null || data.Disconnected)
             {
-                // Partir vivant est une défaite. Un mort peut partir : il garde le résultat de son camp et ses actions.
-                if (player.Death == null) player.Death = "left";
-                else player.Won = hasGoneWon(player);
+                // Partir avant la fin est une défaite, même mort et même si son camp gagne. La base annule alors ses actions.
+                player.Left = true;
+                player.Won = false;
+                player.Death ??= "left";
                 continue;
             }
 
@@ -163,6 +164,15 @@ internal static class GameTracker
         }
 
         if (_game.Players.TryGetValue(target, out var judged)) _game.Verdicts.Add((judge, target, judged.Team));
+    });
+
+    // Plusieurs fonctions du mod écoutent déjà ce départ. La raison sert à comprendre un litige, elle ne change pas les points.
+    [HarmonyPrefix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+    private static void OnPlayerLeft(InnerNet.ClientData data, DisconnectReasons reason) => Safely(() =>
+    {
+        if (_game == null || !GameState.InGame || data?.Character == null || !_game.Players.TryGetValue(data.Character.PlayerId, out var player)) return;
+        player.Left = true;
+        player.LeftReason = reason.ToString();
     });
 
     // ---------------------------------------------------------------- morts et tâches
@@ -252,14 +262,6 @@ internal static class GameTracker
             return "";
         }
     }
-
-    /// <summary>Pour un joueur déjà parti, dont le jeu n'a plus le rôle.</summary>
-    private static bool TeamWon(string team, GameOverReason endReason) => team switch
-    {
-        "impostor" => GameManager.Instance.DidImpostorsWin(endReason),
-        "crewmate" => GameManager.Instance.DidHumansWin(endReason),
-        _ => false // Un Neutre gagne seulement seul, voir FinishSolo.
-    };
 
     /// <summary>Une erreur dans les stats ne doit jamais gêner la partie.</summary>
     private static void Safely(Action action)

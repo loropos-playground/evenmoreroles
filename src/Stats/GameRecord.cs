@@ -16,6 +16,8 @@ internal sealed class PlayerRecord
     public string Team = "crewmate";
     public string[] AddOns = Array.Empty<string>();
     public bool Won;
+    public bool Left; // Parti avant la fin, vivant ou mort.
+    public string? LeftReason; // Raison donnée par le jeu, par exemple ExitGame.
     public string? Death; // kill, vote, judge, left ; null = vivant
     public byte? KilledBy;
     public int? DeathRound;
@@ -70,6 +72,8 @@ internal sealed class GameRecord
             team = p.Team,
             add_ons = p.AddOns,
             won = p.Won,
+            left = p.Left,
+            left_reason = p.LeftReason,
             death = p.Death,
             killed_by = p.KilledBy,
             death_round = p.DeathRound,
