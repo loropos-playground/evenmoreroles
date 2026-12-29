@@ -10,7 +10,7 @@ namespace EvenMoreRoles.Roles;
 /// Un corps garde l'apparence du moment de la mort, donc il reste gris jusqu'au report.
 /// </summary>
 [HarmonyPatch]
-internal sealed class Camouflager : VanishRole
+internal sealed class Camouflager : MenuRole
 {
     /// <summary>Pseudo caché. Un texte vide serait remplacé par « ??? ».</summary>
     public const string HiddenName = " ";
@@ -40,11 +40,12 @@ internal sealed class Camouflager : VanishRole
     public override string Name => "Camoufleur";
     public override string Blurb => "Rends tous les joueurs gris";
 
-    public override string Description => "Avec le bouton Disparaître, il rend tout le monde gris pendant quelques secondes : " +
-        "plus personne ne sait qui est qui. Son pouvoir compte comme un sabotage. Lui-même reste visible.";
+    public override string Description => "Avec le bouton du Métamorphe, il rend tout le monde gris pendant quelques secondes : plus personne ne sait qui est qui. " +
+        "Si un menu s'ouvre, il clique sur n'importe quel joueur. Son pouvoir compte comme un sabotage. Il ne se transforme jamais.";
 
     public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Camoufler";
+    protected override bool NeedsTarget => false;
 
     /// <summary>Vrai chez l'hôte quand les pseudos des autres joueurs sont cachés.</summary>
     public static bool HidesNames => GameState.AmHost && GameState.InGame && CustomRoles.Get<Camouflager>() is { _active: true } role && role._hidesNames.Enabled;
@@ -57,9 +58,14 @@ internal sealed class Camouflager : VanishRole
         _use++;
     }
 
-    protected override bool Press(PlayerControl player)
+    protected override bool Choose(PlayerControl player, PlayerControl target)
     {
-        if (_active || Sabotages.IsAnyActive()) return false;
+        if (_active || Sabotages.IsAnyActive())
+        {
+            Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} refusé, {(_active ? "camouflage" : "sabotage")} en cours");
+            return false;
+        }
+
         _active = true;
         _endAt = Time.time + _duration.Value;
         var use = ++_use;

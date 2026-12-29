@@ -50,6 +50,7 @@ internal sealed class Inhibitor : CustomRole
         var isOpen = Sabotages.IsAnyActive() || Time.time < _until;
         if (!isOpen || !_alwaysDown.Enabled && _left > 0f)
         {
+            Plugin.Logger.LogInfo($"Pouvoir : {Id} {killer.PlayerId}, kill refusé, {(isOpen ? $"encore {_left:0.0} s de cooldown" : "pas de sabotage")}");
             KillPower.ReleaseButton(killer, target); // Sans perdre son cooldown.
             return;
         }

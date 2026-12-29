@@ -4,6 +4,8 @@ using EvenMoreRoles.Chat;
 using EvenMoreRoles.Roles;
 using EvenMoreRoles.Settings;
 using HarmonyLib;
+using Hazel;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace EvenMoreRoles.Features;
@@ -17,6 +19,7 @@ internal static class GhostTasks
 {
     private const float TimeBetweenTasks = 10f;
     private const string Title = "Tâches";
+    private const float ClearDelay = 1f; // Le temps que sa dernière tâche soit cochée chez lui.
 
     private static readonly Dictionary<byte, float> Left = new(); // Temps restant avant la prochaine tâche de chaque joueur.
 
@@ -80,6 +83,26 @@ internal static class GhostTasks
         Plugin.Logger.LogInfo($"Tâches : {id} en est à {done}/{total}");
         if (done < total) return true;
         ModMessage.SendPrivate(data.Object, Title, "Toutes tes tâches sont validées.");
+        if (!data.Object.AmOwner) Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && GameState.InGame) EmptyList(data); });
         return false;
+    }
+
+    // Sans le mod, un point de tâche peut rester sur sa carte. Lui seul reçoit une liste vide : chez l'hôte, ses tâches restent validées et comptées.
+    private static void EmptyList(NetworkedPlayerInfo data)
+    {
+        var writer = AmongUsClient.Instance.StartRpcImmediately(data.NetId, (byte)RpcCalls.SetTasks, SendOption.Reliable, data.Object.OwnerId);
+        writer.WriteBytesAndSize(new Il2CppStructArray<byte>(0));
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+    }
+
+    // Avec le mod, l'hôte compris : la carte d'un mort qui a tout fini ne montre plus aucune tâche.
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    private static void HideDoneTasks()
+    {
+        var map = MapBehaviour.Instance;
+        if (map == null || !map.IsOpen || !GameState.InGame || !GameState.LocalPlayerIsDead || Sabotages.IsAnyActive()) return;
+        if (map.taskOverlay == null || !map.taskOverlay.gameObject.activeSelf) return;
+        var (done, total) = TaskCount.All(PlayerControl.LocalPlayer.Data);
+        if (total > 0 && done >= total) map.taskOverlay.Hide();
     }
 }

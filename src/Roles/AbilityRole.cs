@@ -57,12 +57,6 @@ internal abstract class AbilityRole : CustomRole
         if (HostCooldown(__instance) is { } cooldown) __instance.cooldownSecondsRemaining = cooldown;
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(PhantomRole), nameof(PhantomRole.SetCooldown))]
-    private static void UseOwnVanishCooldown(PhantomRole __instance)
-    {
-        if (HostCooldown(__instance) is { } cooldown) __instance.cooldownSecondsRemaining = cooldown;
-    }
-
     private static float? HostCooldown(RoleBehaviour role) =>
         GameState.AmHost && role.Player != null && role.Player.AmOwner ? (CustomRoles.OfLocalPlayer as AbilityRole)?.AbilityCooldown : null;
 
@@ -86,6 +80,9 @@ internal abstract class MenuRole : AbilityRole
     /// <summary>Appelé chez l'hôte quand il choisit un joueur. Renvoie vrai si le pouvoir est lancé.</summary>
     protected abstract bool Choose(PlayerControl player, PlayerControl target);
 
+    /// <summary>Faux si le joueur visé ne change rien. Avec le mod, le bouton lance alors le pouvoir sans ouvrir le menu.</summary>
+    protected virtual bool NeedsTarget => true;
+
     /// <summary>Faux si ce joueur est trop loin. Avec le mod, le menu ne le montre pas.</summary>
     protected virtual bool IsInReach(PlayerControl player, PlayerControl target) => true;
 
@@ -93,6 +90,15 @@ internal abstract class MenuRole : AbilityRole
 
     private static readonly List<(ShapeshifterPanel Panel, byte Player)> Panels = new();
     private static bool _justOpened;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ShapeshifterRole), nameof(ShapeshifterRole.UseAbility))]
+    private static bool OnButton(ShapeshifterRole __instance)
+    {
+        var player = __instance.Player;
+        if (!GameState.InGame || player == null || !player.AmOwner || CustomRoles.OfLocalPlayer is not MenuRole { NeedsTarget: false }) return true;
+        if (!__instance.IsCoolingDown && player.CanMove && KillPower.IsAlive(player)) player.CmdCheckShapeshift(player, false);
+        return false;
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(ShapeshifterMinigame), nameof(ShapeshifterMinigame.Begin))]
     private static void OnMenuOpening()
@@ -155,158 +161,5 @@ internal abstract class MenuRole : AbilityRole
         __instance.RpcRejectShapeshift(); // Il ne prend jamais l'apparence de sa cible.
         if (KillPower.IsAlive(__instance) && target != null && !StatusLine.IsPaused && MeetingHud.Instance == null && role.Choose(__instance, target)) RestartCooldown(__instance);
         return false;
-    }
-}
-
-/// <summary>Pouvoir lancé avec le bouton « Disparaître » du Fantôme. L'hôte refuse chaque disparition : il reste visible pour les autres.</summary>
-[HarmonyPatch]
-internal abstract class VanishRole : AbilityRole
-{
-    private const float FirstKillCooldown = 10f; // Le jeu raccourcit celui du début de partie.
-    private const float VanishTime = 1.5f; // La fin de son animation peut le rendre de nouveau invisible, pour lui seul.
-
-    private float _killReadyAt;
-    private float _readyAt;
-    private int _request;
-    private bool _isFirstRound;
-
-    public override RoleTypes BaseType => RoleTypes.Phantom;
-
-    /// <summary>Appelé chez l'hôte quand il utilise son bouton. Renvoie vrai si le pouvoir est lancé.</summary>
-    protected abstract bool Press(PlayerControl player);
-
-    public override void OnGameStart()
-    {
-        base.OnGameStart();
-        _killReadyAt = _readyAt = 0f;
-        _request++;
-        _isFirstRound = true;
-    }
-
-    public override void BeforeMeeting()
-    {
-        base.BeforeMeeting();
-        _killReadyAt = 0f;
-        _request++;
-        _isFirstRound = false;
-    }
-
-    public override void OnUpdate(PlayerControl player)
-    {
-        // Avant le cooldown du nouveau round, au cas où son bouton serait resté sur « Apparaître ».
-        if (_killReadyAt == 0f && !_isFirstRound && !player.AmOwner) Send(player, writer => WriteAppear(writer, player));
-        base.OnUpdate(player);
-        if (_killReadyAt != 0f) return;
-        var cooldown = GameManager.Instance.LogicOptions.GetKillCooldown();
-        if (!_isFirstRound) _readyAt = Time.time + (AbilityCooldown ?? 0f);
-        _killReadyAt = Time.time + (_isFirstRound ? Mathf.Min(cooldown, FirstKillCooldown) : cooldown);
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
-    private static void OnMurder(PlayerControl __instance, MurderResultFlags resultFlags)
-    {
-        if (GameState.AmHost && GameState.InGame && (resultFlags & MurderResultFlags.Succeeded) != 0 && CustomRoles.Of(__instance.PlayerId) is VanishRole role)
-            role._killReadyAt = Time.time + GameManager.Instance.LogicOptions.GetKillCooldown();
-    }
-
-    // Les demandes d'un autre joueur : disparaître, ou apparaître si son bouton est resté bloqué. Le jeu ne passe pas toujours par CheckVanish pour la traiter : il faut la lire à l'arrivée.
-    [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
-    private static bool OnRequest(PlayerControl __instance, byte callId)
-    {
-        if (callId is not ((byte)RpcCalls.CheckVanish or (byte)RpcCalls.CheckAppear) || !GameState.AmHost || !GameState.InGame || CustomRoles.Of(__instance.PlayerId) is not VanishRole role) return true;
-        var isUsed = callId == (byte)RpcCalls.CheckVanish && role.CanPress(__instance) && role.Press(__instance);
-        if (isUsed) role._readyAt = Time.time + (role.AbilityCooldown ?? 0f);
-        Plugin.Logger.LogInfo($"Pouvoir : {role.Id} {__instance.PlayerId} demande à {(callId == (byte)RpcCalls.CheckVanish ? "disparaître" : "apparaître")}, pouvoir {(isUsed ? "lancé" : "non lancé")}");
-        role.Refuse(__instance);
-        return false;
-    }
-
-    // L'hôte n'a rien à demander : son bouton lance le pouvoir directement.
-    [HarmonyPrefix, HarmonyPatch(typeof(PhantomRole), nameof(PhantomRole.UseAbility))]
-    private static bool OnHostClick(PhantomRole __instance)
-    {
-        var player = __instance.Player;
-        if (!GameState.AmHost || !GameState.InGame || player == null || !player.AmOwner || CustomRoles.Of(player.PlayerId) is not VanishRole role) return true;
-        if (!__instance.IsCoolingDown && player.CanMove && role.CanPress(player) && role.Press(player)) RestartCooldown(player);
-        return false;
-    }
-
-    private bool CanPress(PlayerControl player) => KillPower.IsAlive(player) && !StatusLine.IsPaused && MeetingHud.Instance == null;
-
-    // Son jeu l'a déjà rendu invisible, pour lui seul. Recevoir de nouveau son rôle remet tout à zéro : le cooldown doit suivre dans le même envoi.
-    // La fin de son animation peut pourtant arriver après et bloquer son bouton sur « Apparaître » : on lui redit d'apparaître un peu plus tard.
-    private void Refuse(PlayerControl player)
-    {
-        var request = ++_request;
-        Send(player, writer =>
-        {
-            WriteAppear(writer, player);
-            WriteRole(writer, player);
-            if (Time.time < _readyAt) WriteCooldown(writer, player);
-        });
-        GiveBackKillCooldown(player);
-
-        Later.Run(VanishTime, () =>
-        {
-            if (request != _request || !KillPower.IsAlive(player) || StatusLine.IsPaused || MeetingHud.Instance != null) return;
-            var isUsed = Time.time < _readyAt;
-            Send(player, writer =>
-            {
-                WriteAppear(writer, player);
-                // Apparaître peut lancer le cooldown : sans pouvoir lancé, son rôle le remet à zéro.
-                if (isUsed) WriteCooldown(writer, player);
-                else WriteRole(writer, player);
-            });
-            if (!isUsed) GiveBackKillCooldown(player);
-        });
-    }
-
-    // Son Kill cooldown peut repartir de zéro avec son rôle : on lui rend ce qu'il en restait.
-    private void GiveBackKillCooldown(PlayerControl player) => Later.Run(0.2f, () =>
-    {
-        if (!KillPower.IsAlive(player) || StatusLine.IsPaused || MeetingHud.Instance != null) return;
-        KillPower.RestartCooldown(player, player, Mathf.Max(_killReadyAt - Time.time, 1f)); // Le temps que ses vrais réglages lui reviennent.
-    });
-
-    private static void Send(PlayerControl player, System.Action<MessageWriter> write)
-    {
-        var writer = MessageWriter.Get(SendOption.Reliable);
-        writer.StartMessage(6); // Données de jeu pour un seul joueur.
-        writer.Write(AmongUsClient.Instance.GameId);
-        writer.WritePacked(player.OwnerId);
-        write(writer);
-        writer.EndMessage();
-        AmongUsClient.Instance.SendOrDisconnect(writer);
-        writer.Recycle();
-    }
-
-    private static void WriteAppear(MessageWriter writer, PlayerControl player)
-    {
-        StartRpc(writer, player, RpcCalls.StartAppear);
-        writer.Write(false); // Sans animation.
-        writer.EndMessage();
-    }
-
-    private void WriteRole(MessageWriter writer, PlayerControl player)
-    {
-        StartRpc(writer, player, RpcCalls.SetRole);
-        writer.Write((ushort)(player.Data.IsDead ? player.Data.Role.Role : BaseType));
-        writer.Write(true); // Remplace le rôle déjà reçu.
-        writer.EndMessage();
-    }
-
-    private static void WriteCooldown(MessageWriter writer, PlayerControl player)
-    {
-        StartRpc(writer, player, RpcCalls.ProtectPlayer);
-        writer.WriteNetObject(player);
-        writer.Write(0);
-        writer.EndMessage();
-    }
-
-    private static void StartRpc(MessageWriter writer, PlayerControl player, RpcCalls call)
-    {
-        writer.StartMessage(2);
-        writer.WritePacked(player.NetId);
-        writer.Write((byte)call);
     }
 }

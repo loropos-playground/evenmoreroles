@@ -128,7 +128,7 @@ internal static class StatusLine
         var visible = _mine != "" && GameState.InGame && MeetingHud.Instance == null;
         if (_label == null)
         {
-            if (!visible || __instance.roomTracker == null || __instance.roomTracker.text == null) return;
+            if (!visible || __instance.roomTracker == null || __instance.roomTracker.text == null || __instance.UICamera == null) return;
             _label = CreateLabel(__instance);
             _drawn = "";
         }

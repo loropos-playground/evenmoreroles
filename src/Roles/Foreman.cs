@@ -63,7 +63,12 @@ internal sealed class Foreman : MenuRole
 
     protected override bool Choose(PlayerControl foreman, PlayerControl target)
     {
-        if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target)) return false;
+        if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target))
+        {
+            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, {(_victim != null ? "ordre déjà en cours" : "joueur mort, protégé ou lui-même")}");
+            return false;
+        }
+
         // Sans le mod, le menu montre tout le monde : c'est l'hôte qui refuse. Son cooldown ne repart pas.
         if (DistanceTo(foreman, target) > KillPower.DistanceOf(_distance) + Margin)
         {

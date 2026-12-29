@@ -211,8 +211,6 @@ internal static class KillPower
         options.SetFloat(FloatOptionNames.KillCooldown, cooldown ?? role?.KillCooldown ?? shared);
         var sharedShapeshift = options.GetFloat(FloatOptionNames.ShapeshifterCooldown);
         options.SetFloat(FloatOptionNames.ShapeshifterCooldown, role?.AbilityCooldown ?? sharedShapeshift);
-        var sharedVanish = options.GetFloat(FloatOptionNames.PhantomCooldown);
-        options.SetFloat(FloatOptionNames.PhantomCooldown, role?.AbilityCooldown ?? sharedVanish);
         options.SetFloat(FloatOptionNames.ImpostorLightMod, role?.ImpostorVision ?? sharedVision);
         try { logic.Serialize(writer); }
         finally
@@ -220,7 +218,6 @@ internal static class KillPower
             options.SetFloat(FloatOptionNames.KillCooldown, shared);
             options.SetFloat(FloatOptionNames.ImpostorLightMod, sharedVision);
             options.SetFloat(FloatOptionNames.ShapeshifterCooldown, sharedShapeshift);
-            options.SetFloat(FloatOptionNames.PhantomCooldown, sharedVanish);
         }
 
         writer.EndMessage();

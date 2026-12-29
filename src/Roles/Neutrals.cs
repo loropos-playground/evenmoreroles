@@ -277,7 +277,7 @@ internal sealed class Hitman : NeutralRole
             if (KillPower.IsAlive(other)) alive++;
         if (target == null || alive <= (int)_crewmateAt.Value)
         {
-            BecomeCrewmate(player);
+            BecomeCrewmate(player, target == null ? "sans cible" : $"{alive} joueurs en vie");
             return;
         }
 
@@ -296,9 +296,9 @@ internal sealed class Hitman : NeutralRole
         RoleDisplay.Refresh(player);
     }
 
-    private void BecomeCrewmate(PlayerControl player)
+    private void BecomeCrewmate(PlayerControl player, string reason)
     {
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} devient Coéquipier");
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} devient Coéquipier, {reason}");
         _target = null;
         StatusLine.Set(player, "");
         CustomRoles.Remove(player.PlayerId);
