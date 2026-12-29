@@ -19,6 +19,7 @@ internal sealed record BaseRole(string Id, string Name, Team Team, string Descri
     {
         var players = CustomRoles.CountPlayers();
         var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players);
+        if (Features.TestMode.WillRun && players > 1) impostors = 1; // En mode test, le mod choisit un Imposteur.
         var isImpostor = Team == Team.Impostor;
 
         // Les Neutres prennent la place de Coéquipiers.

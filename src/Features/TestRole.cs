@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Commande /test de l'hôte : il choisit son rôle pour les parties en mode test, même un rôle qui n'est pas activé.
-/// Seul, le jeu ne tire aucun Imposteur : sans elle, ces rôles ne pourraient pas être essayés. Sans effet dans une partie normale ou Ranked.
+/// Sans effet dans une partie normale ou Ranked.
 /// </summary>
 internal static class TestRole
 {
@@ -18,11 +18,8 @@ internal static class TestRole
 
     private const string Title = "Mode test";
 
-    // Jusqu'à la fermeture du jeu, ou jusqu'à la prochaine commande.
-    private static Choice? _chosen;
-
-    /// <summary>Le rôle à donner à l'hôte dans la partie qui commence, ou rien s'il est tiré au hasard.</summary>
-    public static Choice? ForThisGame => TestMode.WillRun && RankedMode.Current == null ? _chosen : null;
+    /// <summary>Le rôle à donner à l'hôte en mode test, ou rien s'il est tiré au hasard. Gardé jusqu'à la fermeture du jeu.</summary>
+    public static Choice? Chosen { get; private set; }
 
     public static void Choose(PlayerControl host, string search) => ModMessage.SendPrivate(host, Title, Answer(search));
 
@@ -31,7 +28,7 @@ internal static class TestRole
         if (!GameSettings.TestMode.Enabled) return "Mets d'abord « Mode test » sur Oui dans les réglages de la partie. Il marche de 1 à 3 joueurs.";
         if (search == "")
         {
-            _chosen = null;
+            Chosen = null;
             return $"Ton rôle est tiré au hasard. Pour le choisir, écris {Highlight.Bold("/test")} et son nom, par exemple {Highlight.Bold("/test vampire")}.";
         }
 
@@ -45,7 +42,7 @@ internal static class TestRole
         if (found.Count > 1) return Highlight.PaintNames($"Précise le nom du rôle : {string.Join(", ", found)}.");
         if (planned.Contains(found[0])) return $"{Highlight.PaintNames(found[0])} n'est {Highlight.Bold("pas encore jouable")}, il arrive bientôt.";
 
-        _chosen = choices.First(choice => choice.Name == found[0]);
-        return $"Tu seras {Highlight.PaintNames(_chosen.Name)} dans tes prochaines parties en mode test. Pour revenir au hasard, écris {Highlight.Bold("/test")}.";
+        Chosen = choices.First(choice => choice.Name == found[0]);
+        return $"Tu seras {Highlight.PaintNames(Chosen.Name)} dans tes prochaines parties en mode test. Pour revenir au hasard, écris {Highlight.Bold("/test")}.";
     }
 }

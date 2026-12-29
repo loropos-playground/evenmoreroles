@@ -38,10 +38,10 @@ internal static class CustomRoles
     private static bool _selecting;
     private static int _impostorsSeen;
 
-    // Mode test : l'hôte a choisi son rôle. Les autres gardent le bon nombre d'Imposteurs.
+    // Mode test : le jeu ne tire pas d'Imposteur à moins de quatre joueurs. Le mod choisit donc qui l'est, et l'hôte peut choisir son rôle.
+    private static bool _testing;
+    private static byte? _testImpostor;
     private static Features.TestRole.Choice? _hostChoice;
-    private static int _impostorsWanted;
-    private static bool _impostorMissing; // L'hôte a refusé une place d'Imposteur : elle va au Coéquipier suivant.
     private static float _nextUpdate;
     private static bool _introEnded;
     private static bool _meetingAnnounced;
@@ -158,7 +158,8 @@ internal static class CustomRoles
         RoleTasks.OnGameStart();
         _impostorsSeen = 0;
         _hostChoice = null;
-        _impostorMissing = false;
+        _testImpostor = null;
+        _testing = false;
         _selecting = false;
         if (!GameState.AmHost || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
@@ -167,9 +168,13 @@ internal static class CustomRoles
         foreach (var role in All) role.OnGameStart();
 
         var impostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(CountPlayers());
-        _hostChoice = Features.TestRole.ForThisGame;
-        if (_hostChoice is { } choice && RoleManager.IsImpostorRole(choice.Type)) impostors = Math.Max(0, impostors - 1);
-        _impostorsWanted = impostors;
+        if (Features.TestMode.WillRun && RankedMode.Current == null)
+        {
+            _testing = true;
+            _hostChoice = Features.TestRole.Chosen;
+            _testImpostor = ChooseTestImpostor();
+            impostors = _testImpostor == null ? 0 : 1;
+        }
 
         var drawn = Shuffle(All.Where(r => r.Team == Team.Impostor && r.IsActive && r != _hostChoice?.Role));
         var slots = Shuffle(Enumerable.Range(0, impostors));
@@ -189,20 +194,16 @@ internal static class CustomRoles
     private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
     {
         if (!_selecting) return;
-        if (_hostChoice != null)
+        if (_testing)
         {
-            if (__instance.AmOwner)
+            if (_hostChoice != null && __instance.AmOwner)
             {
                 GiveHostChoice(__instance.PlayerId, ref roleType);
                 return;
             }
 
-            if (RoleManager.IsImpostorRole(roleType) && _impostorsSeen >= _impostorsWanted) roleType = RoleTypes.Crewmate;
-            else if (_impostorMissing && roleType == RoleTypes.Crewmate)
-            {
-                _impostorMissing = false;
-                roleType = RoleTypes.Impostor;
-            }
+            if (__instance.PlayerId == _testImpostor) roleType = RoleTypes.Impostor;
+            else if (RoleManager.IsImpostorRole(roleType)) roleType = RoleTypes.Crewmate;
         }
 
         if (roleType != RoleTypes.Crewmate) NotPlainCrewmates.Add(__instance.PlayerId);
@@ -213,11 +214,25 @@ internal static class CustomRoles
         roleType = role.BaseType;
     }
 
+    /// <summary>Le joueur qui sera Imposteur, ou rien si l'hôte a choisi de l'être ou joue seul un autre rôle.</summary>
+    private static byte? ChooseTestImpostor()
+    {
+        if (_hostChoice is { } choice && RoleManager.IsImpostorRole(choice.Type)) return null;
+        var host = PlayerControl.LocalPlayer.PlayerId;
+        var players = new List<byte>();
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected && (_hostChoice == null || data.PlayerId != host)) players.Add(data.PlayerId);
+        if (players.Count == 0) return null;
+        if (CountPlayers() > 1) return Shuffle(players)[0];
+
+        // Seul et sans choix : un des rôles activés, au hasard.
+        return Shuffle(All.Where(role => role.IsActive)).FirstOrDefault()?.Team == Team.Impostor ? host : null;
+    }
+
     private static void GiveHostChoice(byte host, ref RoleTypes roleType)
     {
         var choice = _hostChoice!;
         var isImpostor = RoleManager.IsImpostorRole(choice.Type);
-        _impostorMissing = !isImpostor && RoleManager.IsImpostorRole(roleType);
         NotPlainCrewmates.Add(host); // Il ne participe pas au tirage des autres rôles.
         if (isImpostor) Impostors.Add(host);
         if (choice.Role != null) Assigned[host] = choice.Role;
