@@ -89,7 +89,6 @@ internal sealed class Taskito : NeutralRole
     {
         var (done, total) = TaskCount.All(player.Data);
         _done = _doneBefore + done;
-        StatusLine.Set(player, $"{_done}/{_doneBefore + total}", aboveName: false); // Sans le mod, sa liste de tâches le dit déjà.
         if (total > 0 && done >= total) GameEnd.WinAlone(this);
     }
 }

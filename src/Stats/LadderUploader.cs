@@ -91,7 +91,7 @@ internal static class LadderUploader
 
         var isKept = response.IsSuccessStatusCode && !answer.Contains("unranked");
         Results.Enqueue(!isKept ? "La partie est arrivée, mais la base l'a refusée."
-            : answer.Contains("ok_test") ? "Partie d'essai reçue. Elle est sur la page d'essai du site, hors du classement."
+            : answer.Contains("ok_test") ? "Partie d'essai reçue. Elle reste hors du classement."
             : "Partie reçue. Le classement est à jour sur le site.");
         File.Move(file, Path.Combine(Folder(isKept ? "envoyees" : "refusees"), Path.GetFileName(file)), true);
         Plugin.Logger.LogInfo($"Classement : {Path.GetFileName(file)}, réponse {answer}");
