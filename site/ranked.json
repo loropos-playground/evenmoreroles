@@ -1,0 +1,54 @@
+{
+  "neutrals": ["jester", "taskito", "arsonist", "hitman"],
+  "compositions": [
+    ["L’enquête", "Chaque camp cherche des informations.", ["consigliere", "mercenary"], ["voyante", "doctor", "mayor", "snitch"]],
+    ["Le duel des Devins", "Ici, dire son rôle peut tuer.", ["inhibitor", "evil-guesser"], ["nice-guesser", "tracker", "journalist", "double-agent"]],
+    ["La nuit grise", "On ne peut plus se fier à ce qu’on voit.", ["camouflager", "penguin"], ["sniffeur", "hacker", "judge", "doctor"]],
+    ["La malédiction", "La table doit trouver la Sorcière avant la fin de la réunion.", ["witch", "deathtask"], ["judge", "voyante", "tosseur", "mayor"]],
+    ["La traque", "Le danger est sur la carte plus qu’en réunion.", ["bounty-hunter", "vampire"], ["double-agent", "snitch", "tosseur", "journalist"]]
+  ],
+  "game": [
+    ["Carte et joueurs", [["Carte", "Polus"], ["Réacteurs à réparer en", "30 s"], ["Vitesse des joueurs", "1"], ["Vision des Coéquipiers", "0,4"]]],
+    ["Imposteurs", [["Nombre d’Imposteurs", "2"], ["Kill cooldown", "21 s"], ["Distance de kill", "Courte"], ["Vision des Imposteurs", "1,5"]]],
+    ["Réunions", [["Réunions d’urgence par joueur", "1"], ["Cooldown du bouton d’urgence", "17 s"], ["Temps de discussion", "0 s"], ["Temps de vote", "180 s"], ["Votes anonymes", "Oui"], ["Confirmer les éjections", "Non"]]],
+    ["Tâches", [["Tâches longues", "2"], ["Tâches courtes", "8"], ["Tâches communes", "0", "Elles sont tirées parmi les courtes."], ["Tâches visuelles", "Non"], ["Barre de tâches", "Pendant les réunions"]]]
+  ],
+  "mod": [
+    ["Bouclier anti T1", "60 s", "Protège au début le premier tué de la partie d’avant."],
+    ["Fils en ordre aléatoire", "Oui", "Pour les joueurs qui ont le mod."],
+    ["Scanner à plusieurs", "Oui", "Plusieurs joueurs passent au scanner en même temps."],
+    ["Commande /task", "Oui", "Un Coéquipier mort peut valider ses tâches sans les faire. Elles comptent comme les autres."],
+    ["Votes en temps réel", "Oui", "Pour les morts qui ont le mod."],
+    ["Cacher le pet des morts", "Oui"],
+    ["Ajouter un pet à tous les joueurs", "Non"]
+  ],
+  "roles": {
+    "consigliere": ["2", "1"],
+    "bounty-hunter": ["25 s", "8,5 s", "32,5 s", "Oui"],
+    "evil-guesser": ["1", "3"],
+    "inhibitor": ["12,5 s", "3 s", "Oui"],
+    "mercenary": ["17,5 s", "35 s"],
+    "witch": ["2", "22,5 s", "Oui", "Oui"],
+    "camouflager": ["15 s", "45 s", "Oui"],
+    "deathtask": ["40 s", "45 s", "Au hasard, de 2 à 10 s", "3"],
+    "penguin": ["6 s"],
+    "vampire": ["4 s", "22,5 s"],
+    "tracker": ["1", "3 s"],
+    "judge": ["30 %", "1", "Oui", "Non"],
+    "journalist": ["3", "1", "3"],
+    "doctor": ["3 s"],
+    "hacker": ["Un par réunion", "Oui"],
+    "snitch": ["1 (9 tâches faites sur 10)", "Non"],
+    "nice-guesser": ["1", "3", "Non"],
+    "mayor": ["4", "2"],
+    "voyante": ["2", "4", "30 %"],
+    "tosseur": ["Une par réunion"],
+    "sniffeur": ["3", "Non", "10 s"],
+    "jester": ["Oui", "Oui"],
+    "arsonist": ["3 s", "10 s", "1"],
+    "taskito": ["5", "0"],
+    "hitman": ["4 joueurs", "5"],
+    "tiebreaker": ["Non", "Oui", "Non"],
+    "bait": ["1 s", "5 s", "Non"]
+  }
+}
