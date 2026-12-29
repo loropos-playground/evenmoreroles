@@ -245,7 +245,7 @@ const crumb = (t, h, n) => `<nav class="crumb" aria-label="Fil d’Ariane"><a hr
 /* ---------- classement ---------- */
 function ladderView() {
   return ["Classement", `<header class="head"><h1>Classement</h1><span class="dim">Saison ${season.season}, jusqu’au ${longDay(new Date(season.ends_at) - 1)}</span>${search("Chercher un joueur", S.pq)}</header>
-  <div class="cols"><div class="list"><table class="t" id="placed"><thead><tr><th class="n" scope="col">#</th><th scope="col">Joueur</th><th scope="col">Division</th><th class="n" scope="col">Elo</th><th class="n lg" scope="col">Parties</th><th class="n lg" scope="col">Victoires</th><th class="n lg xl" scope="col">Série</th><th class="lg" scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="rows"></tbody></table><p class="msg" id="empty" hidden></p>
+  <div class="cols"><div class="list"><table class="t" id="placed"><thead><tr><th class="n" scope="col">#</th><th scope="col">Joueur</th><th scope="col">Division</th><th class="n" scope="col">Elo</th><th class="n" scope="col">Dernière<span class="lg xl"> partie</span></th><th class="n lg w2" scope="col">Parties</th><th class="n lg w2" scope="col">Victoires</th><th class="n lg w3" scope="col">Série</th><th class="lg xl" scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="rows"></tbody></table><p class="msg" id="empty" hidden></p>
   <section id="placing" hidden><h2 class="gh">En placement</h2><ul id="placingRows"></ul></section>
   <section class="how"><h2>Comment ça marche</h2><dl><div><dt>${PLACEMENT} parties</dt><dd>de placement avant de voir son Elo</dd></div><div><dt>${DIVISIONS.length} divisions</dt><dd>de Fer à Challenger</dd></div><div><dt>${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs</dt><dd>en mode Ranked pour qu’une partie compte</dd></div></dl><p class="acts"><a class="btn" href="#/points">Voir le système de points</a><a class="btn" href="#/ranked">Voir les réglages Ranked</a></p><p class="note">Even More Roles est un mod de fans, non affilié à Innersloth LLC.</p></section></div>
   <aside class="det lg" id="det" aria-label="Détail du joueur"></aside></div>`];
@@ -256,11 +256,13 @@ function progress(elo) {
   return `<div class="bar" style="--c:${DIVISIONS[i][2]}"><i style="width:${next ? 100 * (elo - from) / (next[1] - from) : 100}%"></i></div><p class="note">${next ? `Encore ${plural(next[1] - elo, "point")} avant ${next[0]}` : "Division la plus haute"}</p>`;
 }
 const steps = n => `<span class="steps" role="img" aria-label="${n} parties de placement sur ${PLACEMENT}">${Array.from({ length: PLACEMENT }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
+// Les parties d’un joueur sont triées de la plus récente à la plus ancienne.
+const lastPoints = p => { const v = p.rows.find(g => g.season === season.season); return v?.points == null ? NONE : signed(v.points); };
 function fillLadder() {
   const list = ranked(), wait = placing(), q = S.pq.trim().toLowerCase(), hit = p => p.last_name.toLowerCase().includes(q);
   const vis = list.filter(hit), visWait = wait.filter(hit), s = [...list, ...wait].find(p => p.id === S.sel) || list[0] || wait[0];
   const name = p => `<div class="who">${av(p.last_name)}<button type="button" class="hit" data-player="${p.id}">${esc(p.last_name)}</button></div>`;
-  $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n lg">${p.games}</td><td class="n lg">${pct(p.wins, p.games)}</td><td class="n lg xl">${streakText(p.streak)}</td><td class="lg">${quick("p", p.id, p.last_name)}</td></tr>`).join("");
+  $("rows").innerHTML = vis.map(p => `<tr class="row ${p.id === s.id ? "on" : ""}"><td class="n dim">${p.rank}</td><th scope="row">${name(p)}</th><td>${division(p.elo)}</td><td class="n"><b>${num(p.elo)}</b></td><td class="n">${lastPoints(p)}</td><td class="n lg w2">${p.games}</td><td class="n lg w2">${pct(p.wins, p.games)}</td><td class="n lg w3">${streakText(p.streak)}</td><td class="lg xl">${quick("p", p.id, p.last_name)}</td></tr>`).join("");
   $("placed").hidden = !vis.length;
   $("empty").hidden = vis.length > 0 || visWait.length > 0 && !!q;
   $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : test ? "Aucune partie d’essai pour l’instant. Cette page s’actualise toute seule." : "Aucune partie classée cette saison pour l’instant.";
@@ -268,7 +270,7 @@ function fillLadder() {
   $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
   $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${s.games}/${PLACEMENT})</p>${steps(s.games)}<p class="dim">Son Elo reste caché jusqu’à la ${PLACEMENT}e partie.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
   ${s.elo == null ? "" : `<section class="sec"><h2>Prochaine division</h2>${progress(s.elo)}</section>`}
-  <section class="sec"><h2>Cette saison</h2><dl><div class="kv"><dt>Victoires</dt><dd>${s.wins}</dd></div><div class="kv"><dt>Défaites</dt><dd>${s.games - s.wins}</dd></div><div class="kv"><dt>Série en cours</dt><dd>${streakText(s.streak)}</dd></div></dl></section>` : "";
+  <section class="sec"><h2>Cette saison</h2><dl><div class="kv"><dt>Victoires</dt><dd>${s.wins}</dd></div><div class="kv"><dt>Défaites</dt><dd>${s.games - s.wins}</dd></div><div class="kv"><dt>Série en cours</dt><dd>${streakText(s.streak)}</dd></div>${s.elo == null ? "" : `<div class="kv"><dt>Dernière partie</dt><dd>${lastPoints(s)}</dd></div>`}</dl></section>` : "";
 }
 
 /* ---------- fiche joueur ---------- */
