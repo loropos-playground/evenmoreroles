@@ -156,7 +156,9 @@ $$;
 
 -- Le mod envoie les faits bruts, les points sont calculés ici.
 -- Sans la clé d'un hôte autorisé, la partie est refusée (erreur 403) : la clé publique du site ne suffit pas.
--- Réponses : « ok », « already_received » (renvoi après une coupure) ou « unranked » (moins de 10 joueurs).
+-- Avec "test": true, la partie est un essai : tous les nombres de joueurs passent et elle va dans la saison 0,
+-- à part des vraies saisons. Aucun Elo ni aucune série réelle ne bouge.
+-- Réponses : « ok », « ok_test », « already_received » (renvoi après une coupure) ou « unranked » (moins de 10 joueurs).
 create or replace function submit_game(payload jsonb, host_key text default null) returns text
 language plpgsql security definer set search_path = public as $$
 declare
@@ -164,6 +166,7 @@ declare
     v_start  timestamptz := (payload->>'started_at')::timestamptz;
     v_end    timestamptz := (payload->>'ended_at')::timestamptz;
     v_host   text;
+    v_test   boolean := coalesce(payload->'test' = 'true'::jsonb, false);
     v_season int;
     r        ladder_results;
     v_state  ladder_seasons;
@@ -182,9 +185,9 @@ begin
         raise exception 'partie invalide';
     end if;
     if exists (select 1 from ladder_games where game_id = v_game) then return 'already_received'; end if;
-    if jsonb_array_length(payload->'players') < 10 then return 'unranked'; end if;
+    if not v_test and jsonb_array_length(payload->'players') < 10 then return 'unranked'; end if;
 
-    v_season := season_of(v_end);
+    v_season := case when v_test then 0 else season_of(v_end) end;
     insert into ladder_games (game_id, season, mod_version, map_id, started_at, ended_at, end_reason, meetings, raw, host)
     values (v_game, v_season, payload->>'mod_version', (payload->>'map_id')::int, v_start, v_end,
             payload->>'end_reason', coalesce((payload->>'meetings')::int, 0), payload, v_host);
@@ -192,7 +195,9 @@ begin
     insert into ladder_players (friend_code, last_name)
     select x->>'friend_code', x->>'name' from jsonb_array_elements(payload->'players') x
     where coalesce(x->>'friend_code', '') <> ''
-    on conflict (friend_code) do update set last_name = excluded.last_name;
+    on conflict (friend_code) do update set last_name = excluded.last_name
+        -- Un essai ne change pas le nom d'un joueur déjà classé.
+        where not v_test or not exists (select 1 from ladder_seasons s where s.player_id = ladder_players.id and s.season > 0);
 
     -- Les faits, joueur par joueur.
     insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
@@ -256,13 +261,29 @@ begin
         where season = v_season and player_id = r.player_id;
     end loop;
 
-    return 'ok';
+    return case when v_test then 'ok_test' else 'ok' end;
+end;
+$$;
+
+-- Efface toutes les parties d'essai, et les joueurs qui n'ont rien d'autre. À lancer dans SQL Editor : select delete_test_games();
+create or replace function delete_test_games() returns text
+language plpgsql set search_path = public as $$
+declare
+    v_games int;
+begin
+    delete from ladder_games where season = 0;
+    get diagnostics v_games = row_count;
+    delete from ladder_seasons where season = 0;
+    delete from ladder_players p
+    where not exists (select 1 from ladder_seasons s where s.player_id = p.id)
+      and not exists (select 1 from ladder_results x where x.player_id = p.id);
+    return v_games || ' partie(s) d''essai effacée(s)';
 end;
 $$;
 
 -- ---------------------------------------------------------------- lecture par le site
 
-drop view if exists season_info, leaderboard, season_history, match_results;
+drop view if exists season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test;
 
 create view season_info as
 select s.n as season, season_start(s.n) as starts_at, season_start(s.n + 1) as ends_at
@@ -273,12 +294,14 @@ create view leaderboard as
 select p.id, p.last_name, coalesce(s.games, 0) as games, coalesce(s.wins, 0) as wins, coalesce(s.streak, 0) as streak,
        case when s.games >= 5 then s.elo end as elo
 from ladder_players p
-left join ladder_seasons s on s.player_id = p.id and s.season = season_of(now());
+left join ladder_seasons s on s.player_id = p.id and s.season = season_of(now())
+-- Sans les joueurs qui n'ont que des essais.
+where exists (select 1 from ladder_seasons x where x.player_id = p.id and x.season > 0);
 
 -- Elo final de chaque saison terminée, pour les joueurs qui ont fini leur placement.
 create view season_history as
 select player_id, season, elo, games, wins from ladder_seasons
-where season < season_of(now()) and games >= 5;
+where season > 0 and season < season_of(now()) and games >= 5;
 
 -- Une ligne par joueur et par partie. Les points sont cachés tant que le placement de la saison n'est pas fini.
 create view match_results as
@@ -296,7 +319,33 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
 from ladder_results r
 join ladder_games g using (game_id)
 join ladder_seasons s on s.season = r.season and s.player_id = r.player_id
-left join ladder_results k on k.game_id = r.game_id and k.slot = r.killed_by;
+left join ladder_results k on k.game_id = r.game_id and k.slot = r.killed_by
+where r.season > 0;
+
+-- Les essais, avec les mêmes colonnes. Elo et points sont visibles dès la première partie.
+-- La saison affichée est celle en cours, pour que le site les lise comme de vraies parties.
+create view leaderboard_test as
+select p.id, p.last_name, s.games, s.wins, s.streak, s.elo
+from ladder_players p
+join ladder_seasons s on s.player_id = p.id and s.season = 0;
+
+create view match_results_test as
+select r.game_id, r.player_id, season_of(now()) as season, g.map_id, g.ended_at, extract(epoch from g.ended_at - g.started_at)::int as length,
+       r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
+       r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
+       r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
+       r.guesses, r.guesses_ok,
+       r.placement,
+       r.points,
+       r.detail,
+       r.streak_factor,
+       r.elo_before,
+       r.elo_after
+from ladder_results r
+join ladder_games g using (game_id)
+join ladder_seasons s on s.season = r.season and s.player_id = r.player_id
+left join ladder_results k on k.game_id = r.game_id and k.slot = r.killed_by
+where r.season = 0;
 
 -- ---------------------------------------------------------------- sécurité
 
@@ -307,7 +356,7 @@ alter table ladder_seasons enable row level security;
 alter table ladder_results enable row level security;
 alter table ladder_hosts   enable row level security;
 revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results, ladder_hosts from anon, authenticated;
-revoke all on season_info, leaderboard, season_history, match_results from anon, authenticated;
-grant select on season_info, leaderboard, season_history, match_results to anon, authenticated;
-revoke all on function submit_game(jsonb, text), add_host(text), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
+revoke all on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test from anon, authenticated;
+grant select on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test to anon, authenticated;
+revoke all on function submit_game(jsonb, text), add_host(text), delete_test_games(), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
 grant execute on function submit_game(jsonb, text) to anon;
