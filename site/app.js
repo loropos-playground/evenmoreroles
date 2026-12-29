@@ -420,7 +420,7 @@ function pointsView() {
 
   ${sec("saisons", "Les saisons")}<p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter avant la fin, même une fois mort, compte comme une défaite, même si ton camp gagne. Tes points d’actions sont annulés. Une déconnexion compte pareil.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter avant la fin, même une fois mort, compte comme une défaite, même si ton camp gagne. Tes points d’actions sont annulés, ta série de victoires s’arrête, et une série de défaites s’allonge. Une déconnexion ou un crash compte pareil.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
   </article></div><aside class="det lg">${toc("points", items)}</aside></div>`];
 }
 
