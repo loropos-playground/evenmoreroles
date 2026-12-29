@@ -94,6 +94,13 @@ create table if not exists ladder_hosts (
 );
 alter table ladder_games add column if not exists host text;
 
+-- Les parties retirées du classement (bug, triche). Gardées ici, elles ne peuvent pas être renvoyées par le mod.
+create table if not exists ladder_removed (
+    game_id    uuid primary key,
+    raw        jsonb not null,
+    removed_at timestamptz not null default now()
+);
+
 -- Autorise un hôte et donne sa clé, affichée une seule fois. À lancer dans SQL Editor : select add_host('Oropo');
 -- Relancer pour le même nom remplace sa clé. Pour retirer un hôte : delete from ladder_hosts where name = 'Oropo';
 create or replace function add_host(host_name text) returns text
@@ -157,6 +164,52 @@ $$;
 
 -- ---------------------------------------------------------------- réception d'une partie
 
+-- Calcule les points d'une partie enregistrée, puis met à jour l'Elo et les séries de sa saison.
+create or replace function score_game(v_game uuid) returns void
+language plpgsql set search_path = public as $$
+declare
+    payload  jsonb;
+    v_season int;
+    r        ladder_results;
+    v_state  ladder_seasons;
+    v_sum    int;
+    v_streak int;
+begin
+    select raw, season into payload, v_season from ladder_games where game_id = v_game;
+
+    -- Les points. Les invités n'en ont pas.
+    for r in select * from ladder_results where game_id = v_game and player_id is not null order by slot loop
+        insert into ladder_seasons (season, player_id) values (v_season, r.player_id) on conflict do nothing;
+        select * into v_state from ladder_seasons where season = v_season and player_id = r.player_id;
+
+        r.detail := points_detail(r,
+            exists (select 1 from jsonb_to_recordset(payload->'votes') x(voter int, target_role text)
+                    where voter = r.slot and lower(target_role) = 'jester'),
+            (select count(distinct e.meeting)::int
+             from jsonb_to_recordset(payload->'ejections') e(meeting int, target int, target_team text)
+             join jsonb_to_recordset(payload->'votes') v(meeting int, voter int, target int)
+               on v.meeting = e.meeting and v.target = e.target
+             where v.voter = r.slot and e.target_team = 'crewmate'));
+
+        select sum((d->>1)::int) into v_sum from jsonb_array_elements(r.detail) d;
+        v_sum := case when r.won then greatest(1, v_sum) else least(-1, v_sum) end;
+        v_streak := case when r.won then greatest(v_state.streak, 0) + 1 else least(v_state.streak, 0) - 1 end;
+
+        r.placement := v_state.games < 5;
+        r.streak_factor := streak_factor(v_streak);
+        r.points := round(v_sum * r.streak_factor * case when r.placement then 2.5 else 1 end);
+        r.elo_before := v_state.elo;
+        r.elo_after := greatest(0, v_state.elo + r.points);
+
+        update ladder_results set detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
+            points = r.points, elo_before = r.elo_before, elo_after = r.elo_after
+        where game_id = v_game and slot = r.slot;
+        update ladder_seasons set elo = r.elo_after, games = games + 1, wins = wins + r.won::int, streak = v_streak
+        where season = v_season and player_id = r.player_id;
+    end loop;
+end;
+$$;
+
 -- Le mod envoie les faits bruts, les points sont calculés ici.
 -- Sans la clé d'un hôte autorisé, la partie est refusée (erreur 403) : la clé publique du site ne suffit pas.
 -- Avec "test": true, la partie est un essai : tous les nombres de joueurs passent et elle va dans la saison 0,
@@ -171,10 +224,6 @@ declare
     v_host   text;
     v_test   boolean := coalesce(payload->'test' = 'true'::jsonb, false);
     v_season int;
-    r        ladder_results;
-    v_state  ladder_seasons;
-    v_sum    int;
-    v_streak int;
 begin
     select name into v_host from ladder_hosts where key_hash = sha256(convert_to(host_key, 'UTF8'));
     if v_host is null then
@@ -187,7 +236,7 @@ begin
     if v_game is null or v_start is null or v_end is null or v_end < v_start or v_end > now() + interval '1 day' then
         raise exception 'partie invalide';
     end if;
-    if exists (select 1 from ladder_games where game_id = v_game) then return 'already_received'; end if;
+    if exists (select 1 from ladder_games where game_id = v_game) or exists (select 1 from ladder_removed where game_id = v_game) then return 'already_received'; end if;
     if not v_test and jsonb_array_length(payload->'players') < 10 then return 'unranked'; end if;
 
     v_season := case when v_test then 0 else season_of(v_end) end;
@@ -235,38 +284,34 @@ begin
         select count(*)::int as total, (count(*) filter (where target_team <> 'crewmate'))::int as ok
         from jsonb_to_recordset(payload->'verdicts') x(judge int, target int, target_team text) where judge = p.slot) ve;
 
-    -- Les points. Les invités n'en ont pas.
-    for r in select * from ladder_results where game_id = v_game and player_id is not null order by slot loop
-        insert into ladder_seasons (season, player_id) values (v_season, r.player_id) on conflict do nothing;
-        select * into v_state from ladder_seasons where season = v_season and player_id = r.player_id;
-
-        r.detail := points_detail(r,
-            exists (select 1 from jsonb_to_recordset(payload->'votes') x(voter int, target_role text)
-                    where voter = r.slot and lower(target_role) = 'jester'),
-            (select count(distinct e.meeting)::int
-             from jsonb_to_recordset(payload->'ejections') e(meeting int, target int, target_team text)
-             join jsonb_to_recordset(payload->'votes') v(meeting int, voter int, target int)
-               on v.meeting = e.meeting and v.target = e.target
-             where v.voter = r.slot and e.target_team = 'crewmate'));
-
-        select sum((d->>1)::int) into v_sum from jsonb_array_elements(r.detail) d;
-        v_sum := case when r.won then greatest(1, v_sum) else least(-1, v_sum) end;
-        v_streak := case when r.won then greatest(v_state.streak, 0) + 1 else least(v_state.streak, 0) - 1 end;
-
-        r.placement := v_state.games < 5;
-        r.streak_factor := streak_factor(v_streak);
-        r.points := round(v_sum * r.streak_factor * case when r.placement then 2.5 else 1 end);
-        r.elo_before := v_state.elo;
-        r.elo_after := greatest(0, v_state.elo + r.points);
-
-        update ladder_results set detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
-            points = r.points, elo_before = r.elo_before, elo_after = r.elo_after
-        where game_id = v_game and slot = r.slot;
-        update ladder_seasons set elo = r.elo_after, games = games + 1, wins = wins + r.won::int, streak = v_streak
-        where season = v_season and player_id = r.player_id;
-    end loop;
+    perform score_game(v_game);
 
     return case when v_test then 'ok_test' else 'ok' end;
+end;
+$$;
+
+-- Retire une partie, puis recalcule l'Elo et les séries de toute sa saison, dans l'ordre d'arrivée des parties.
+-- À lancer dans SQL Editor : select remove_game('identifiant de la partie');
+create or replace function remove_game(v_game uuid) returns text
+language plpgsql set search_path = public as $$
+declare
+    v_season int;
+    v_id     uuid;
+    v_count  int := 0;
+begin
+    perform pg_advisory_xact_lock(hashtext('submit_game'));
+    select season into v_season from ladder_games where game_id = v_game;
+    if v_season is null then raise exception 'partie introuvable : %', v_game; end if;
+
+    insert into ladder_removed (game_id, raw) select game_id, raw from ladder_games where game_id = v_game;
+    delete from ladder_games where game_id = v_game;
+    delete from ladder_seasons where season = v_season;
+    for v_id in select game_id from ladder_games where season = v_season order by created_at, ended_at loop
+        perform score_game(v_id);
+        v_count := v_count + 1;
+    end loop;
+    delete from ladder_players p where not exists (select 1 from ladder_results x where x.player_id = p.id);
+    return 'partie retirée, ' || v_count || ' partie(s) recalculée(s)';
 end;
 $$;
 
@@ -360,8 +405,9 @@ alter table ladder_games   enable row level security;
 alter table ladder_seasons enable row level security;
 alter table ladder_results enable row level security;
 alter table ladder_hosts   enable row level security;
-revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results, ladder_hosts from anon, authenticated;
+alter table ladder_removed enable row level security;
+revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results, ladder_hosts, ladder_removed from anon, authenticated;
 revoke all on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test from anon, authenticated;
 grant select on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test to anon, authenticated;
-revoke all on function submit_game(jsonb, text), add_host(text), delete_test_games(), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
+revoke all on function submit_game(jsonb, text), add_host(text), delete_test_games(), score_game(uuid), remove_game(uuid), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
 grant execute on function submit_game(jsonb, text) to anon;
