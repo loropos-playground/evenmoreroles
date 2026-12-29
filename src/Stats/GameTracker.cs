@@ -87,7 +87,7 @@ internal static class GameTracker
         foreach (var player in game.Players.Values)
         {
             var data = GameData.Instance.GetPlayerById(player.Slot);
-            if (data == null || data.Disconnected)
+            if (player.Left || data == null || data.Disconnected)
             {
                 // Partir avant la fin est une défaite, même mort et même si son camp gagne. La base annule alors ses actions.
                 player.Left = true;
