@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Hazel;
@@ -21,6 +22,16 @@ internal static class ModMessage
 
     // Au-delà, les serveurs officiels peuvent refuser un message, qu'ils prennent pour un numéro de téléphone.
     private const int MaxDigits = 5;
+
+    // Assez long pour que le premier envoi soit arrivé et lu.
+    private const float NameCheckDelay = 1.5f;
+
+    // Joueurs dont le pseudo a servi de titre chez un autre. Si son jeu n'a pas lu la fin de l'envoi, par exemple pendant un chargement,
+    // il garde le titre à la place du pseudo : ces pseudos sont donc renvoyés plus tard, même s'ils semblent justes.
+    private static readonly HashSet<(int Receiver, int Sender)> UsedNames = new();
+
+    /// <summary>Vrai si ce joueur a pu garder le titre d'un message à la place du pseudo de l'autre.</summary>
+    public static bool MayShowTitle(PlayerControl receiver, PlayerControl sender) => UsedNames.Contains((receiver.OwnerId, sender.OwnerId));
 
     /// <summary>Pseudo sans couleur ni mise en forme.</summary>
     public static string PlainName(PlayerControl player) => Regex.Replace(player.Data.PlayerName ?? "", "<[^>]*>", "");
@@ -61,7 +72,15 @@ internal static class ModMessage
             WriteRpc(writer, sender, RpcCalls.SendChat, () => writer.Write(text));
             WriteName(writer, sender, Roles.RoleDisplay.NameSeenBy(sender, receiver));
         });
+        Plugin.Logger.LogInfo($"Message : {Regex.Replace(title, "<[^>]*>", "")}, pour {receiver.PlayerId}, écrit par {sender.PlayerId}");
+        UsedNames.Add((receiver.OwnerId, sender.OwnerId));
+        Later.Run(NameCheckDelay, () =>
+        {
+            if (IsHere(receiver) && IsHere(sender)) SendName(receiver, sender, Roles.RoleDisplay.NameSeenBy(sender, receiver));
+        });
     }
+
+    private static bool IsHere(PlayerControl? player) => player != null && player.Data != null && !player.Data.Disconnected;
 
     /// <summary>Change le pseudo d'un joueur, pour un seul autre joueur.</summary>
     public static void SendName(PlayerControl receiver, PlayerControl player, string name) =>

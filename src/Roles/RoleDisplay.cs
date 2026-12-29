@@ -144,7 +144,7 @@ internal static class RoleDisplay
         {
             if (!IsHere(viewer) || viewer.AmOwner) continue;
             var name = NameSeenBy(player, viewer);
-            if (name != player.Data.PlayerName) Chat.ModMessage.SendName(viewer, player, name);
+            if (name != player.Data.PlayerName || Chat.ModMessage.MayShowTitle(viewer, player)) Chat.ModMessage.SendName(viewer, player, name);
         }
     });
 
@@ -160,7 +160,7 @@ internal static class RoleDisplay
             if (!IsHere(viewer) || viewer.AmOwner) continue;
             var names = new System.Collections.Generic.List<(PlayerControl, string)>();
             foreach (var player in PlayerControl.AllPlayerControls)
-                if (IsHere(player) && NameSeenBy(player, viewer) is var name && name != player.Data.PlayerName) names.Add((player, name));
+                if (IsHere(player) && NameSeenBy(player, viewer) is var name && (name != player.Data.PlayerName || Chat.ModMessage.MayShowTitle(viewer, player))) names.Add((player, name));
             Chat.ModMessage.SendNames(viewer, names);
         }
     }
