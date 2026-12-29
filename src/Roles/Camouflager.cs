@@ -28,6 +28,7 @@ internal sealed class Camouflager : MenuRole
     private bool _active;
     private float _endAt;
     private int _use;
+    private static bool _repaintsMeeting;
 
     public Camouflager()
     {
@@ -69,7 +70,7 @@ internal sealed class Camouflager : MenuRole
         _active = true;
         _endAt = Time.time + _duration.Value;
         var use = ++_use;
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} camoufle tout le monde");
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, {player.PlayerId} camoufle tout le monde");
 
         var delay = 0f;
         foreach (var other in PlayerControl.AllPlayerControls)
@@ -107,7 +108,7 @@ internal sealed class Camouflager : MenuRole
     {
         if (!_active) return;
         _active = false;
-        Plugin.Logger.LogInfo($"Pouvoir : {Id}, fin du camouflage");
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, fin du camouflage");
         var delay = 0f;
         foreach (var (id, look) in _looks)
         {
@@ -135,7 +136,26 @@ internal sealed class Camouflager : MenuRole
     public override void BeforeMeeting()
     {
         base.BeforeMeeting();
+        _repaintsMeeting = _active && MeetingHud.Instance != null;
         Stop(atOnce: true); // La réunion doit montrer les vraies couleurs.
+    }
+
+    // Chez l'hôte, le jeu ouvre l'écran de la réunion avant de l'annoncer : ses cases garderaient le gris jusqu'au bout.
+    [HarmonyPrefix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OpenMeetingRoom))]
+    private static void OnMeetingOpening()
+    {
+        if (GameState.AmHost && GameState.InGame) CustomRoles.Get<Camouflager>()?.Stop(atOnce: true);
+    }
+
+    // Si l'écran était quand même déjà ouvert, ses cases sont refaites.
+    [HarmonyPostfix, HarmonyPriority(Priority.Low), HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
+    private static void RepaintMeeting(MeetingHud __instance)
+    {
+        if (!_repaintsMeeting) return;
+        _repaintsMeeting = false;
+        Plugin.Logger.LogInfo("Camouflage : cases de la réunion refaites avec les vraies couleurs");
+        foreach (var area in __instance.playerStates)
+            if (area != null && GameData.Instance.GetPlayerById(area.PlayerId.Value) is { } data) area.SetCosmetics(data);
     }
 
     public override void OnUpdate(PlayerControl player)

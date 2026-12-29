@@ -168,7 +168,14 @@ internal static class RankedMode
     [HarmonyPrefix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ReallyBegin))]
     private static void OnCountdown()
     {
-        if (!GameState.AmHost || !GameSettings.Ranked.Enabled) return;
+        if (!GameState.AmHost) return;
+        if (!GameSettings.Ranked.Enabled)
+        {
+            // La case se décoche à chaque nouveau lobby : sans ce rappel, un essai oublié ne se voit qu'après la partie.
+            if (GameSettings.TestMode.Enabled) Tell("Ranked est décoché : cette partie ne sera pas envoyée au site.");
+            return;
+        }
+
         if (HasRightPlayers) RankedSettings.Apply();
         else Uncheck();
     }

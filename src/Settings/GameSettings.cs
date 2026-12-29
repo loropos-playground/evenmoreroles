@@ -11,7 +11,7 @@ namespace EvenMoreRoles.Settings;
 [HarmonyPatch]
 internal static class GameSettings
 {
-    public static readonly Setting Ranked = Setting.Toggle("Ranked", $"Ranked ({RankedMode.MinPlayers} à {RankedMode.MaxPlayers} joueurs)");
+    public static readonly Setting Ranked = Setting.Toggle("Ranked", $"Ranked ({RankedMode.MinPlayers} à {RankedMode.MaxPlayers} joueurs, ou mode test)");
     public static readonly Setting LiveVotes = Setting.Toggle("VotesEnTempsReel", "Votes en temps réel");
     public static readonly Setting HideDeadPets = Setting.Toggle("CacherPetDesMorts", "Cacher le pet des morts");
     public static readonly Setting PetForAll = Setting.Toggle("PetPourTous", "Ajouter un pet à tous les joueurs de la partie");

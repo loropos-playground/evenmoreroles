@@ -18,6 +18,10 @@ internal static class KillPower
     private static readonly Dictionary<byte, string> Labels = new();
     private static byte? _realKiller;
 
+    // Heure à partir de laquelle un joueur peut retuer. En temps réel : le temps du jeu prend du retard quand l'image se fige.
+    private static readonly Dictionary<byte, float> ReadyToKillAt = new();
+    private const float CooldownMargin = 1f;
+
     // Chez chaque joueur qui a le mod : le texte de son propre bouton.
     private static string _myLabel = "";
 
@@ -28,6 +32,7 @@ internal static class KillPower
     private static void OnGameStart()
     {
         Labels.Clear();
+        ReadyToKillAt.Clear();
         _myLabel = "";
     }
 
@@ -45,6 +50,15 @@ internal static class KillPower
             return false;
         }
 
+        // Le jeu croit celui qui tue sur parole : deux clics rapprochés feraient deux morts avant que son cooldown ne reparte.
+        if (target != null && ReadyToKillAt.TryGetValue(__instance.PlayerId, out var readyAt) && Time.realtimeSinceStartup < readyAt)
+        {
+            Plugin.Logger.LogInfo($"{Time.time:0.0} s : kill refusé, {__instance.PlayerId} vise {target.PlayerId} mais son cooldown finit dans {readyAt - Time.realtimeSinceStartup:0.0} s");
+            __instance.isKilling = false;
+            ReleaseButton(__instance, target);
+            return false;
+        }
+
         var role = CustomRoles.Of(__instance.PlayerId);
         if (role is not { ReplacesKill: true } && !CustomRoles.IsConverted(__instance.PlayerId)) return true;
 
@@ -54,6 +68,24 @@ internal static class KillPower
         else if (role is { ReplacesKill: true }) role.OnKillClick(__instance, target!);
         else __instance.RpcMurderPlayer(target, true); // Le jeu refuserait le kill d'un joueur qu'il croit Coéquipier.
         return false;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
+    private static void OnMurder(PlayerControl __instance, PlayerControl target, MurderResultFlags resultFlags)
+    {
+        if (!GameState.AmHost || !GameState.InGame || target == null || (resultFlags & MurderResultFlags.Succeeded) == 0) return;
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : {KillerId(__instance)} tue {target.PlayerId}");
+        if (__instance.PlayerId == target.PlayerId) return; // Une mort à distance : le bouton du tueur n'a pas servi.
+        var cooldown = CustomRoles.Of(__instance.PlayerId)?.KillCooldown ?? GameManager.Instance.LogicOptions.GetKillCooldown();
+        ReadyToKillAt[__instance.PlayerId] = Time.realtimeSinceStartup + cooldown - CooldownMargin;
+    }
+
+    // Une réunion relance le cooldown de chacun, parfois plus court que celui du dernier kill.
+    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
+    private static void OnMeetingStart()
+    {
+        ReadyToKillAt.Clear();
+        if (GameState.AmHost) Plugin.Logger.LogInfo($"{Time.time:0.0} s : début de la réunion");
     }
 
     private static bool CanTarget(PlayerControl killer, PlayerControl? target) =>
