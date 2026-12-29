@@ -138,6 +138,25 @@ En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions
 
 Un add-on tiré au hasard s'ajoute en secret. Tout le lobby voit la composition dans le chat avant la partie.
 
+Les réglages sont aussi imposés, pour que toutes les parties se valent. L'hôte ne peut plus les changer, et retrouve les siens quand il
+décoche Ranked. Seul « Ajouter un pet à tous les joueurs » reste à son choix. Dans le chat, `/role` suivi d'un rôle donne les réglages imposés
+de ce rôle. Pour la partie :
+
+| Réglage | Valeur en Ranked |
+| --- | --- |
+| Carte | Polus, réacteurs à réparer en 30 s |
+| Kill | cooldown de 21 s, distance courte |
+| Vision | Coéquipiers 0,4 et Imposteurs 1,5 |
+| Vitesse | 1 |
+| Bouton d'urgence | 1 par joueur, cooldown de 17 s |
+| Réunion | pas de temps de discussion, 180 s pour voter |
+| Votes | anonymes, éjections non confirmées |
+| Tâches | 2 longues et 8 courtes, communes comprises, sans animation visible |
+| Barre de tâches | mise à jour pendant les réunions |
+| Bouclier anti T1 | 60 s |
+| Pour les morts | votes en temps réel avec le mod, pet caché |
+| Autres | fils en ordre aléatoire, scanner à plusieurs |
+
 ### Réglages des rôles
 
 L'onglet « Réglages des rôles » range les rôles par camp. La loupe d'un rôle ouvre ses réglages, détaillés sur

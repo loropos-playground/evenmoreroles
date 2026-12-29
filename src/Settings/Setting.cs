@@ -12,6 +12,7 @@ internal sealed class Setting
     private readonly float _default;
     private ConfigEntry<float>? _saved;
     private float _received;
+    private float? _ranked;
 
     private Setting(string key, string title, float defaultValue)
     {
@@ -44,7 +45,14 @@ internal sealed class Setting
     public bool ZeroIsInfinity { get; private init; }
     public string Suffix { get; private init; } = " s";
 
-    public float Value => GameState.AmHost ? _saved?.Value ?? _default : _received;
+    /// <summary>En Ranked, la valeur imposée remplace celle de l'hôte, qui reste enregistrée.</summary>
+    public float Value => !GameState.AmHost ? _received
+        : _ranked is { } ranked && RankedMode.Current != null ? ranked
+        : _saved?.Value ?? _default;
+
+    /// <summary>Vrai si le mode Ranked a sa propre valeur pour ce réglage.</summary>
+    public bool IsImposed => _ranked != null;
+
     public bool Enabled => Value > 0f;
 
     /// <summary>Format du nombre pour le jeu, unité comprise.</summary>
@@ -65,6 +73,7 @@ internal sealed class Setting
         if (_saved != null) _saved.Value = Clamp(value);
     }
 
+    public void Impose(float ranked) => _ranked = Clamp(ranked);
     public void Receive(float value) => _received = Clamp(value);
     public void ForgetReceived() => _received = _default;
 

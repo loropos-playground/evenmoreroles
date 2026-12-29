@@ -1,4 +1,5 @@
 using AmongUs.GameOptions;
+using EvenMoreRoles.Settings;
 using HarmonyLib;
 using UnityEngine;
 
@@ -64,6 +65,7 @@ internal static class FineSettings
 
     private static bool Step(NumberOption option, int direction)
     {
+        if (RankedSettings.Locks(option)) return false;
         var step = option.Increment;
         if (step <= 0f) return true;
 

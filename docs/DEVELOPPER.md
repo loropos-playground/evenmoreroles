@@ -85,7 +85,8 @@ calcule les points, si l'hôte est autorisé : sa clé est dans `%AppData%\EvenM
 dans le dépôt. Elle se crée avec `add_host` (`supabase/schema.sql`). Sans clé, le mod marche normalement et rien n'est envoyé. Le camp et l'identifiant d'un rôle du mod viennent de sa classe (`src/Roles/`).
 
 Le mode Ranked est dans `src/Settings/RankedMode.cs`, avec ses compositions : il se coche de 10 à 12 joueurs et décide des rôles à la place de
-l'hôte (`IsActive`). Une partie amicale n'est suivie qu'en mémoire, pour le résumé envoyé au retour dans le lobby (`GameRecap.cs`), et jamais enregistrée. Le journal garde le rôle de chaque joueur et la fin de la partie.
+l'hôte (`IsActive`). Ses réglages imposés sont dans `src/Settings/RankedSettings.cs` : ceux du mod remplacent la valeur lue par `Setting.Value`, ceux du jeu
+sont changés dans le lobby puis rendus à l'hôte. Une partie amicale n'est suivie qu'en mémoire, pour le résumé envoyé au retour dans le lobby (`GameRecap.cs`), et jamais enregistrée. Le journal garde le rôle de chaque joueur et la fin de la partie.
 
 Le barème est dans `points_detail` (`supabase/schema.sql`) et ses règles sur la page « Système de points » du site. Pour le
 changer, modifie aussi `site/app.js` et `site/demo.js`, puis relance `schema.sql` dans l'éditeur SQL de Supabase : le script

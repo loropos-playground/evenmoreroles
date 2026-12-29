@@ -135,7 +135,27 @@ internal static class SettingsMenu
         return MenuData[setting.Key] = data;
     }
 
-    private static Setting? Find(OptionBehaviour option)
+    /// <summary>Remontre les vraies valeurs dans le menu ouvert, quand Ranked vient d'imposer ou de rendre les réglages.</summary>
+    public static void Refresh()
+    {
+        var tab = GameSettingMenu.Instance == null ? null : GameSettingMenu.Instance.GameSettingsTab;
+        if (tab == null || tab.Children == null) return;
+        foreach (var option in tab.Children)
+        {
+            if (option == null || option.TryCast<GameOptionsMapPicker>() != null) continue;
+            if (Find(option) is not { } setting) option.Initialize();
+            else if (option.TryCast<ToggleOption>() is { } toggle) toggle.CheckMark.enabled = toggle.oldValue = setting.Enabled;
+            else if (option.TryCast<NumberOption>() is { } number)
+            {
+                number.Value = setting.Value;
+                number.AdjustButtonsActiveState();
+            }
+        }
+
+        if (tab.MapPicker != null && tab.MapPicker.isActiveAndEnabled) tab.MapPicker.SelectMap((int)GameOptionsManager.Instance.CurrentGameOptions.MapId);
+    }
+
+    public static Setting? Find(OptionBehaviour option)
     {
         var name = option.name;
         if (!name.StartsWith(NamePrefix)) return null;

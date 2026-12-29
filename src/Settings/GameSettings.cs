@@ -39,6 +39,7 @@ internal static class GameSettings
     public static void Bind(ConfigFile config)
     {
         foreach (var setting in Saved) setting.Bind(config);
+        RankedSettings.Bind(config);
     }
 
     public static void Send()

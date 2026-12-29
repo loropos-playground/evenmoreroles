@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using AmongUs.GameOptions;
 using EvenMoreRoles.Features;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
@@ -12,7 +11,7 @@ namespace EvenMoreRoles.Settings;
 internal sealed record RankedComposition(string Name, params string[] Ids);
 
 /// <summary>
-/// Mode Ranked : la partie compte pour le classement et ses rôles viennent d'une composition tirée au hasard.
+/// Mode Ranked : la partie compte pour le classement, ses rôles viennent d'une composition tirée au hasard et ses réglages sont imposés (<see cref="RankedSettings"/>).
 /// Sans lui, la partie est amicale : l'hôte choisit les rôles et aucune statistique n'est enregistrée.
 /// Il ne se coche que de 10 à 12 joueurs. L'hôte tire la composition dans le lobby et l'envoie aux joueurs qui ont le mod.
 /// </summary>
@@ -21,7 +20,6 @@ internal static class RankedMode
 {
     public const int MinPlayers = 10;
     public const int MaxPlayers = 12;
-    private const int Impostors = 2;
 
     // Après une partie, les joueurs reviennent un par un dans le lobby : on leur laisse le temps avant de décocher.
     private const float ReturnTime = 45f;
@@ -70,7 +68,12 @@ internal static class RankedMode
     /// <summary>L'hôte vient de cocher ou décocher la case.</summary>
     public static void OnChanged()
     {
-        if (!GameSettings.Ranked.Enabled) return;
+        if (!GameSettings.Ranked.Enabled)
+        {
+            RankedSettings.Restore();
+            return;
+        }
+
         if (!HasRightPlayers)
         {
             Uncheck();
@@ -79,7 +82,9 @@ internal static class RankedMode
 
         _outSince = null;
         if (_current == None) Draw();
-        SetImpostors();
+        RankedSettings.Apply();
+        SettingsMenu.Refresh(); // Même si les réglages du jeu étaient déjà les bons, ceux du mod changent.
+        Tell("Ranked : les réglages de la partie sont imposés.");
         Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} »");
     }
 
@@ -87,6 +92,7 @@ internal static class RankedMode
     {
         GameSettings.Ranked.Save(0f);
         _outSince = null;
+        RankedSettings.Restore();
         ShowCheckbox();
         Tell($"Ranked demande de {MinPlayers} à {MaxPlayers} joueurs : la partie sera amicale.");
         Plugin.Logger.LogInfo($"Ranked : décoché, {CustomRoles.CountPlayers()} joueur(s)");
@@ -97,7 +103,7 @@ internal static class RankedMode
         if (_checkbox != null) _checkbox.CheckMark.enabled = _checkbox.oldValue = GameSettings.Ranked.Enabled;
     }
 
-    private static void Tell(string text)
+    public static void Tell(string text)
     {
         if (HudManager.InstanceExists && HudManager.Instance.Notifier != null) HudManager.Instance.Notifier.AddDisconnectMessage(text);
     }
@@ -108,16 +114,6 @@ internal static class RankedMode
         var others = Enumerable.Range(0, Compositions.Length).Where(index => index != _current).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
-    }
-
-    /// <summary>Les compositions sont prévues pour deux Imposteurs. Le réglage du jeu change pour tout le lobby.</summary>
-    private static void SetImpostors()
-    {
-        var options = GameOptionsManager.Instance.CurrentGameOptions;
-        if (options.GetInt(Int32OptionNames.NumImpostors) == Impostors) return;
-        options.SetInt(Int32OptionNames.NumImpostors, Impostors);
-        if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null) GameManager.Instance.LogicOptions.SyncOptions();
-        Tell($"Ranked : le lobby passe à {Impostors} Imposteurs.");
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
@@ -135,6 +131,7 @@ internal static class RankedMode
             // Un nouveau lobby commence toujours en amicale.
             _gameId = AmongUsClient.Instance.GameId;
             GameSettings.Ranked.Save(0f);
+            RankedSettings.Restore();
             _outSince = null;
             ShowCheckbox();
         }
@@ -147,7 +144,7 @@ internal static class RankedMode
         }
 
         if (!GameSettings.Ranked.Enabled) return;
-        SetImpostors();
+        RankedSettings.Apply();
         if (HasRightPlayers) _outSince = null;
         else if (_outSince is not { } since) _outSince = Time.time;
         else if (Time.time > since + ReturnTime)
@@ -161,7 +158,9 @@ internal static class RankedMode
     [HarmonyPrefix, HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ReallyBegin))]
     private static void OnCountdown()
     {
-        if (GameState.AmHost && GameSettings.Ranked.Enabled && !HasRightPlayers) Uncheck();
+        if (!GameState.AmHost || !GameSettings.Ranked.Enabled) return;
+        if (HasRightPlayers) RankedSettings.Apply();
+        else Uncheck();
     }
 
     /// <summary>Au tirage des rôles, chez l'hôte.</summary>
