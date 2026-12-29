@@ -89,8 +89,8 @@ internal static class GameRecap
             var cast = votes.Count - blank;
             var right = votes.Count(vote => vote.Target != null && vote.Team != "crewmate" && vote.Role != Jester);
             var parts = new List<string>();
-            if (cast > 0) parts.Add($"{right} {(right > 1 ? "bons votes" : "bon vote")} sur {cast}");
-            if (blank > 0) parts.Add($"{blank} {(blank > 1 ? "votes blancs" : "vote blanc")}");
+            if (cast > 0) parts.Add($"{right}/{cast} {(right > 1 ? "bons" : "bon")}");
+            if (blank > 0) parts.Add($"{blank} {(blank > 1 ? "blancs" : "blanc")}");
             lines.Add($"{Highlight.Bold(PlainName(player))} : {string.Join(", ", parts)}");
         }
 
