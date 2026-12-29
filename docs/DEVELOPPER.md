@@ -27,7 +27,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Fils en ordre aléatoire | `ShuffleWires.cs` | Joueurs avec le mod |
 | Scanner à plusieurs | `SharedScan.cs` | Tout le lobby |
 | /task actif (activé par défaut) | `GhostTasks.cs` | Tout le lobby |
-| Mode test (1 à 3 joueurs, ignoré à partir de 4) : `/test vampire` choisit le rôle de l'hôte, F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs`, `TestRole.cs` | Hôte |
+| Mode test (1 à 3 joueurs, ignoré à partir de 4) : `/test vampire` choisit le rôle de l'hôte, F8 finit la partie, F9 se tue, F10 lance les réacteurs de Polus | `TestMode.cs`, `TestRole.cs` | Hôte |
 
 ## Rôles
 
