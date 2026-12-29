@@ -176,8 +176,15 @@ internal static class RankedMode
             return;
         }
 
-        if (HasRightPlayers) RankedSettings.Apply();
-        else Uncheck();
+        if (!HasRightPlayers)
+        {
+            Uncheck();
+            return;
+        }
+
+        RankedSettings.Apply();
+        foreach (var data in GameData.Instance.AllPlayers)
+            if (data != null && !data.Disconnected && Stats.GameTracker.FriendCodeOf(data) == "") Tell($"{data.PlayerName} n'a pas de code ami : il ne sera pas classé.");
     }
 
     /// <summary>Au tirage des rôles, chez l'hôte.</summary>

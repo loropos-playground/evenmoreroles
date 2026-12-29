@@ -52,7 +52,7 @@ internal static class GameTracker
             game.Players[data.PlayerId] = new PlayerRecord
             {
                 Slot = data.PlayerId,
-                FriendCode = data.FriendCode ?? "",
+                FriendCode = FriendCodeOf(data),
                 Name = data.PlayerName ?? "",
                 Color = color >= 0 && color < Colors.Length ? Colors[color] : "",
                 AddOns = AddOns.IdsOf(data.PlayerId)
@@ -233,11 +233,19 @@ internal static class GameTracker
         foreach (var player in _game.Players.Values)
         {
             var data = GameData.Instance.GetPlayerById(player.Slot);
+            if (player.FriendCode == "" && data != null) player.FriendCode = FriendCodeOf(data); // Il a pu arriver après le début.
             if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
             var custom = CustomRoles.Of(player.Slot);
             player.Role = custom?.Id ?? (CustomRoles.IsConverted(player.Slot) ? "Impostor" : data.Role.Role.ToString());
             player.Team = custom?.Team == Team.Neutral ? "neutral" : CustomRoles.IsImpostor(data) ? "impostor" : "crewmate";
         }
+    }
+
+    /// <summary>Vide pour un invité : la base ne peut pas le classer.</summary>
+    public static string FriendCodeOf(NetworkedPlayerInfo data)
+    {
+        if (!string.IsNullOrEmpty(data.FriendCode)) return data.FriendCode;
+        return AmongUsClient.Instance.GetClientFromPlayerInfo(data)?.FriendCode ?? "";
     }
 
     /// <summary>Pour un joueur déjà parti, dont le jeu n'a plus le rôle.</summary>

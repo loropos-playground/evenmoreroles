@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -38,6 +39,8 @@ internal static class LadderUploader
         var file = Path.Combine(folder, $"{now:yyyyMMdd-HHmmss}_{game.Id}.json");
         File.WriteAllText(file, game.ToJson(now, reason));
         Plugin.Logger.LogInfo($"Classement : partie {(game.IsTest ? "d'essai" : ranked ? "classée" : "non classée")} ({game.Players.Count} joueurs{(isAuthorized ? "" : ", hôte sans clé")}) enregistrée dans {file}");
+        var guests = game.Players.Values.Where(player => player.FriendCode == "").ToList();
+        if (guests.Count > 0) Plugin.Logger.LogInfo($"Classement : sans code ami, donc sans points : {string.Join(", ", guests.Select(player => player.Slot))}");
         if (ranked) _ = Task.Run(SendPending);
         else if (game.IsTest) Results.Enqueue("Partie d'essai non envoyée : ce PC n'a pas de clé d'hôte.");
     }
