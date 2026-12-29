@@ -82,6 +82,9 @@ create table if not exists ladder_results (
 -- Tentatives et bonnes réponses des Devins, ajoutées après la première version de la table.
 alter table ladder_results add column if not exists guesses    int not null default 0;
 alter table ladder_results add column if not exists guesses_ok int not null default 0;
+-- Vrai si le joueur a quitté avant la fin, vivant ou mort. `death` garde la cause de sa mort s'il était déjà mort.
+alter table ladder_results add column if not exists left_game boolean not null default false;
+update ladder_results set left_game = true where death = 'left' and not left_game;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
 
 -- Les hôtes autorisés à envoyer des parties classées. Seule l'empreinte de leur clé est gardée.
@@ -126,23 +129,23 @@ language sql immutable set search_path = public as $$
         (1, case when r.won then 'win' else 'loss' end,
             case when r.team = 'neutral' then case when r.won then 40 else -10 end
                  else case when r.won then 20 else -20 end end),
-        -- Quitter la partie en étant vivant : défaite complète, sans aucune action comptée.
-        (2, 'votes',       case when r.team = 'crewmate' and r.death is distinct from 'left' then least(6, 2 * r.good_votes) end),
-        (3, 'jester',      case when r.team = 'crewmate' and r.death is distinct from 'left' and jester_vote then -5 end),
-        (4, 'ejections',   case when r.team = 'impostor' and r.death is distinct from 'left' then 3 * ejections end),
-        (5, 'kills',       case when r.team = 'impostor' and r.death is distinct from 'left' then least(8, 2 * r.kills) end),
-        (6, 'judge_ok',    case when r.death is distinct from 'left' then 3 * r.verdicts_ok end),
-        (7, 'judge_bad',   case when r.death is distinct from 'left' then -3 * (r.verdicts - r.verdicts_ok) end),
-        (8, 'sheriff_ok',  case when r.death is distinct from 'left' then 4 * r.sheriff_ok end),
-        (9, 'sheriff_bad', case when r.death is distinct from 'left' then -4 * (r.sheriff_kills - r.sheriff_ok) end),
+        -- Quitter avant la fin, vivant ou mort : défaite sèche, sans aucune action comptée, ni bonus ni malus.
+        (2, 'votes',       case when r.team = 'crewmate' and not r.left_game then least(6, 2 * r.good_votes) end),
+        (3, 'jester',      case when r.team = 'crewmate' and not r.left_game and jester_vote then -5 end),
+        (4, 'ejections',   case when r.team = 'impostor' and not r.left_game then 3 * ejections end),
+        (5, 'kills',       case when r.team = 'impostor' and not r.left_game then least(8, 2 * r.kills) end),
+        (6, 'judge_ok',    case when not r.left_game then 3 * r.verdicts_ok end),
+        (7, 'judge_bad',   case when not r.left_game then -3 * (r.verdicts - r.verdicts_ok) end),
+        (8, 'sheriff_ok',  case when not r.left_game then 4 * r.sheriff_ok end),
+        (9, 'sheriff_bad', case when not r.left_game then -4 * (r.sheriff_kills - r.sheriff_ok) end),
         -- Le Méchant Devin n'est pas compté ici : ses bonnes réponses sont déjà des kills d'Imposteur.
-        (10, 'guess_ok',   case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then 4 * r.guesses_ok end),
-        (11, 'guess_bad',  case when lower(r.role) = 'nice-guesser' and r.death is distinct from 'left' then -4 * (r.guesses - r.guesses_ok) end),
-        (12, 'tasks_all',  case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        (10, 'guess_ok',   case when lower(r.role) = 'nice-guesser' and not r.left_game then 4 * r.guesses_ok end),
+        (11, 'guess_bad',  case when lower(r.role) = 'nice-guesser' and not r.left_game then -4 * (r.guesses - r.guesses_ok) end),
+        (12, 'tasks_all',  case when r.team = 'crewmate' and not r.left_game and r.tasks_total > 0
                                  and r.tasks_done >= r.tasks_total then 10 end),
-        (13, 'tasks_half', case when r.team = 'crewmate' and r.death is distinct from 'left' and r.tasks_total > 0
+        (13, 'tasks_half', case when r.team = 'crewmate' and not r.left_game and r.tasks_total > 0
                                  and r.tasks_done < r.tasks_total and 2 * r.tasks_done >= r.tasks_total then 5 end),
-        (14, 'alive',      case when r.death is null then 3 end)
+        (14, 'alive',      case when r.death is null and not r.left_game then 3 end)
     ) v(i, k, p) where p <> 0
 $$;
 
@@ -202,19 +205,21 @@ begin
     -- Les faits, joueur par joueur.
     insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
         death_round, lived, first_death, kills, tasks_done, tasks_total, task_time, votes, good_votes, skips,
-        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok)
+        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok, left_game)
     select v_game, p.slot, pl.id, v_season, p.name, p.color, p.role, p.team, coalesce(p.add_ons, '{}'),
-        p.won and p.death is distinct from 'left', p.death, p.killed_by, p.death_round,
+        p.won and not lf.gone, p.death, p.killed_by, p.death_round,
         coalesce(p.lived, extract(epoch from v_end - v_start)::int), coalesce(p.first_death, false),
         k.kills, coalesce(p.tasks_done, 0), coalesce(p.tasks_total, 0), p.task_time,
         vo.votes, vo.good, vo.skips, ve.total, ve.ok,
         case when lower(p.role) = 'sheriff' then k.kills else 0 end,
         case when lower(p.role) = 'sheriff' then k.guilty else 0 end,
-        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0)
+        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0), lf.gone
     from jsonb_to_recordset(payload->'players') p(slot int, friend_code text, name text, color text, role text, team text,
         add_ons text[], won boolean, death text, killed_by int, death_round int, lived int, first_death boolean,
-        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int)
+        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int, "left" boolean)
     left join ladder_players pl on pl.friend_code = p.friend_code
+    -- Avant la 0.39.7, le mod ne signale que le départ d'un joueur vivant, avec death = "left".
+    cross join lateral (select coalesce(p."left", false) or p.death is not distinct from 'left' as gone) lf
     cross join lateral (
         select count(*)::int as kills, (count(*) filter (where victim_team <> 'crewmate'))::int as guilty
         from jsonb_to_recordset(payload->'kills') x(killer int, victim int, victim_team text)
@@ -309,7 +314,7 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok,
+       r.guesses, r.guesses_ok, r.left_game,
        r.placement,
        case when s.games >= 5 then r.points end as points,
        case when s.games >= 5 then r.detail end as detail,
@@ -334,7 +339,7 @@ select r.game_id, r.player_id, season_of(now()) as season, g.map_id, g.ended_at,
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok,
+       r.guesses, r.guesses_ok, r.left_game,
        r.placement,
        r.points,
        r.detail,
