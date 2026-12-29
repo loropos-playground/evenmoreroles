@@ -53,13 +53,18 @@ internal static class RoleDisplay
     private static string NameWithRole(PlayerControl player, PlayerControl viewer)
     {
         var name = player.Data.PlayerName;
+        if (viewer.Data.IsDead && GameState.InGame && Features.DeadRoleInfo.ForDead(player.Data) is { } info)
+        {
+            name = WithNote(NameMarks.Paint(name, player.PlayerId, viewer.PlayerId), Fit(info, Chat.ModMessage.PlainName(player)));
+            return player.PlayerId == viewer.PlayerId && StatusLine.Of(player.PlayerId) is { } line ? WithStatus(name, line) : name;
+        }
+
         var role = CustomRoles.Of(player.PlayerId);
         if (player.PlayerId == viewer.PlayerId)
         {
             name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
-            var addOn = player.Data.IsDead ? AddOns.Suffix(player.PlayerId) : "";
-            if (role != null) name = WithRole(name, role.Name + addOn, role.Team);
-            else if (addOn != "" || ShowsOwnBaseRole(player.Data)) name = WithRole(name, (Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Crewmate.Name) + addOn, CustomRoles.TeamOf(player.Data));
+            if (role != null) name = WithRole(name, role.Name, role.Team);
+            else if (ShowsOwnBaseRole(player.Data)) name = WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Crewmate.Name, CustomRoles.TeamOf(player.Data));
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
         }
 
@@ -73,6 +78,15 @@ internal static class RoleDisplay
     /// <summary>Un rôle sans pouvoir du mod qu'il faut pourtant lui écrire : le Juge, ou l'Imposteur qu'il est devenu.</summary>
     public static bool ShowsOwnBaseRole(NetworkedPlayerInfo data) =>
         GameState.InGame && (CustomRoles.IsConverted(data.PlayerId) || data.Role != null && data.Role.Role == AmongUs.GameOptions.RoleTypes.Judge);
+
+    // Sans le mod, le texte ne rétrécit pas tout seul : trop long, il passerait à la ligne et toucherait le nom de la couleur.
+    private static string Fit(string info, string plainName)
+    {
+        const float lineLength = 17f; // En lettres du pseudo, mesuré sur une case de réunion.
+        var length = Regex.Replace(info, "<[^>]*>", "").Length;
+        var size = System.Math.Clamp((int)(100f * (lineLength - plainName.Length) / length), 40, 70);
+        return size == 70 ? info : $"<size={size}%>{info}</size>";
+    }
 
     /// <summary>Vrai si l'un des deux est devenu Imposteur en cours de partie : leur jeu ne colore pas leur pseudo en rouge.</summary>
     public static bool IsConvertedAlly(NetworkedPlayerInfo a, NetworkedPlayerInfo b) =>

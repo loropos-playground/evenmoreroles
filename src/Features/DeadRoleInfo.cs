@@ -9,7 +9,7 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Une fois mort, affiche les tâches de chaque joueur, si elles comptent, puis son rôle : « Nova 3/10 Voyante »,
-/// au-dessus des têtes, et à côté du pseudo en réunion. Visible seulement par les joueurs qui ont le mod.
+/// au-dessus des têtes, et à côté du pseudo en réunion. Pour les joueurs sans le mod, l'hôte écrit la même chose dans les pseudos (DeadNames).
 /// De son vivant, un joueur ne voit que son propre rôle du mod et celui de ses alliés Imposteurs.
 /// </summary>
 [HarmonyPatch]
@@ -151,6 +151,9 @@ internal static class DeadRoleInfo
         SetText(label, Describe(role, player.Data, showTasks));
         label.color = Color.white; // Le texte donne la couleur du rôle, les tâches restent blanches.
     }
+
+    /// <summary>Chez l'hôte : les tâches et le rôle d'un joueur, comme un mort doit les lire.</summary>
+    public static string? ForDead(NetworkedPlayerInfo data) => RolesWhenAlive.TryGetValue(data.PlayerId, out var role) ? Describe(role, data, true) : null;
 
     private static string Describe(KnownRole role, NetworkedPlayerInfo data, bool showTasks)
     {
