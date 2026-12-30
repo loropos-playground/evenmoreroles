@@ -12,7 +12,7 @@ namespace EvenMoreRoles.Features;
 
 /// <summary>
 /// Commande /task : les tâches d'un Coéquipier mort se valident toutes seules, une toutes les 10 secondes, sauf pendant une réunion.
-/// L'hôte les valide à sa place : cela marche aussi sans le mod.
+/// L'hôte les valide à sa place : cela marche aussi sans le mod. Dès la commande, le joueur ne voit plus aucune tâche : il n'a plus rien à faire.
 /// </summary>
 [HarmonyPatch]
 internal static class GhostTasks
@@ -22,9 +22,14 @@ internal static class GhostTasks
     private const float ClearDelay = 1f; // Le temps que sa dernière tâche soit cochée chez lui.
 
     private static readonly Dictionary<byte, float> Left = new(); // Temps restant avant la prochaine tâche de chaque joueur.
+    private static readonly HashSet<byte> Users = new(); // Ceux qui ont écrit la commande, même s'ils ont tout fini.
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-    private static void OnGameStart() => Left.Clear();
+    private static void OnGameStart()
+    {
+        Left.Clear();
+        Users.Clear();
+    }
 
     /// <summary>Un joueur a écrit la commande. L'hôte lui répond en privé.</summary>
     public static void Start(PlayerControl player) => ModMessage.SendPrivate(player, Title, Answer(player));
@@ -37,9 +42,11 @@ internal static class GhostTasks
         if (!HasTasks(player)) return "Tu n'as pas de tâches à valider.";
 
         var (done, total) = TaskCount.Of(player.Data);
+        Users.Add(player.PlayerId);
+        EmptyList(player.Data);
         if (done >= total) return "Toutes tes tâches sont déjà validées.";
         if (Left.TryAdd(player.PlayerId, TimeBetweenTasks)) Plugin.Logger.LogInfo($"Tâches : {player.PlayerId} utilise /task, {done}/{total}");
-        return $"Tes tâches se valident toutes seules, une toutes les {TimeBetweenTasks:0} secondes hors réunion. Tu en es à {done}/{total}.";
+        return $"Tu n'as plus rien à faire : tes tâches se valident toutes seules, une toutes les {TimeBetweenTasks:0} secondes hors réunion. Tu en es à {done}/{total}.";
     }
 
     private static bool HasTasks(PlayerControl player) => CustomRoles.TeamOf(player.Data) == Team.Crewmate && TaskCount.Of(player.Data).Total > 0;
@@ -83,19 +90,31 @@ internal static class GhostTasks
         Plugin.Logger.LogInfo($"Tâches : {id} en est à {done}/{total}");
         if (done < total) return true;
         ModMessage.SendPrivate(data.Object, Title, "Toutes tes tâches sont validées.");
-        if (!data.Object.AmOwner) Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && data.Object != null && GameState.InGame) EmptyList(data); });
+        Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && data.Object != null && GameState.InGame) EmptyList(data); }); // Au cas où il en resterait.
         return false;
     }
 
-    // Sans le mod, un point de tâche peut rester sur sa carte. Lui seul reçoit une liste vide : chez l'hôte, ses tâches restent validées et comptées.
+    // Lui seul reçoit une liste vide, avec ou sans le mod : chez l'hôte, ses tâches restent là, pour être validées et comptées.
     private static void EmptyList(NetworkedPlayerInfo data)
     {
+        if (data.Object.AmOwner) return; // L'hôte garde les siennes : elles sont seulement cachées.
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : liste de tâches vide envoyée à {data.PlayerId}");
         var writer = AmongUsClient.Instance.StartRpcImmediately(data.NetId, (byte)RpcCalls.SetTasks, SendOption.Reliable, data.Object.OwnerId);
         writer.WriteBytesAndSize(new Il2CppStructArray<byte>(0));
         AmongUsClient.Instance.FinishRpcImmediately(writer);
     }
 
-    // Avec le mod, l'hôte compris : la carte d'un mort qui a tout fini ne montre plus aucune tâche.
+    // Chez l'hôte qui a écrit la commande, et chez un mort qui a tout fini : la carte ne montre plus aucune tâche.
+    [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    private static void HideHostList(HudManager __instance)
+    {
+        if (!IsHostUser || !GameState.InGame || Sabotages.IsAnyActive() || __instance.TaskPanel == null) return;
+        const string text = "Tes tâches se valident toutes seules.";
+        if (__instance.TaskPanel.taskText.text != text) __instance.TaskPanel.SetTaskText(text);
+    }
+
+    private static bool IsHostUser => GameState.AmHost && GameState.LocalPlayerIsDead && Users.Contains(PlayerControl.LocalPlayer.PlayerId);
+
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void HideDoneTasks()
     {
@@ -103,6 +122,6 @@ internal static class GhostTasks
         if (map == null || !map.IsOpen || !GameState.InGame || !GameState.LocalPlayerIsDead || Sabotages.IsAnyActive()) return;
         if (map.taskOverlay == null || !map.taskOverlay.gameObject.activeSelf) return;
         var (done, total) = TaskCount.All(PlayerControl.LocalPlayer.Data);
-        if (total > 0 && done >= total) map.taskOverlay.Hide();
+        if (IsHostUser || total > 0 && done >= total) map.taskOverlay.Hide();
     }
 }
