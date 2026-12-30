@@ -155,7 +155,7 @@ internal sealed class Arsonist : NeutralRole
     public override string Id => "arsonist";
     public override string Name => "Pyromane";
     public override string Blurb => "Reste immobile près des joueurs pour les huiler tous";
-    public override string Description => "Il doit huiler tous les joueurs vivants en restant immobile près d'eux quelques secondes, ou en votant contre eux. Leur pseudo devient violet pour lui seul. Quand le dernier joueur est huilé, il gagne seul.";
+    public override string Description => $"Il doit huiler tous les joueurs vivants en restant immobile près d'eux {_duration.InSeconds}, ou en votant contre eux. Leur pseudo devient violet pour montrer qui est huilé. Quand le dernier joueur est huilé, il gagne seul.";
 
     public override void OnGameStart()
     {

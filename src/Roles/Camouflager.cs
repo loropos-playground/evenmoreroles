@@ -48,8 +48,8 @@ internal sealed class Camouflager : MenuRole
     public override string Name => "Camoufleur";
     public override string Blurb => "Rends tous les joueurs gris";
 
-    public override string Description => "Avec le bouton du Métamorphe, il rend tout le monde gris pendant quelques secondes : plus personne ne sait qui est qui. " +
-        "Si un menu s'ouvre, il clique sur n'importe quel joueur. Son pouvoir compte comme un sabotage. Il ne se transforme jamais.";
+    public override string Description => "Avec le bouton du Métamorphe, il clique sur n'importe quel joueur. Il rend tout le monde gris pendant quelques secondes : " +
+        "plus personne ne sait qui est qui. Son pouvoir ne peut pas être utilisé pendant un sabotage.";
 
     public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Camoufler";

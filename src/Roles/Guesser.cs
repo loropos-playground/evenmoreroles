@@ -129,7 +129,7 @@ internal sealed class EvilGuesser : Guesser
     public override string Id => "evil-guesser";
     public override string Name => "Méchant Devin";
     protected override string Guessed => "le rôle d'un joueur Coéquipier ou Neutre";
-    public override string Description => base.Description + " Un Coéquipier sans pouvoir ne peut pas être deviné. Il ne voit pas le rôle de ses alliés.";
+    public override string Description => base.Description + " Un Coéquipier sans pouvoir ne peut pas être deviné. De plus, il ne voit pas le rôle de ses alliés.";
     public override Team Team => Team.Impostor;
 
     /// <summary>Vrai s'il y a assez d'Imposteurs pour que tous les rôles Imposteur choisis soient tirés, dont le sien.</summary>

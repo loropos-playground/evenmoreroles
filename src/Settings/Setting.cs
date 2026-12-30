@@ -1,3 +1,4 @@
+using System.Globalization;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -58,6 +59,12 @@ internal sealed class Setting
     /// <summary>Format du nombre pour le jeu, unité comprise.</summary>
     public string Format => (Step < 1f ? "0.0" : "0") + (Suffix == "" ? "" : $"'{Suffix}'");
     public string ValueText => ZeroIsInfinity && Value <= 0f ? "∞" : Value.ToString(Format);
+
+    /// <summary>Le nombre seul, pour une phrase : « 2,5 ».</summary>
+    public string NumberText => Value.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',');
+
+    /// <summary>La durée, pour une phrase : « 2,5 secondes ».</summary>
+    public string InSeconds => $"{NumberText} seconde{(Value >= 2f ? "s" : "")}";
 
     /// <summary>Range la clé sous l'identifiant du rôle, pour que deux rôles puissent avoir un réglage du même nom.</summary>
     public void SetOwner(string roleId) => Key = $"{roleId}.{Key}";

@@ -8,7 +8,8 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Contremaître : il choisit un joueur proche dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
-/// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre. Un joueur n'est désigné qu'une fois par partie, même si son ordre est annulé.
+/// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
+/// Il ne peut pas désigner de nouveau un joueur qui n'a pas fini la tâche imposée, même après une réunion.
 /// </summary>
 internal sealed class Foreman : MenuRole
 {
@@ -21,7 +22,7 @@ internal sealed class Foreman : MenuRole
     private readonly Setting _delayMax = Setting.Seconds("deathtask.delay-max", "Délai maximum avant la tâche", 10f, 0f, 20f, 1f);
     private readonly Setting _distance = Setting.Count("deathtask.distance", "Distance pour désigner un joueur (1 courte, 3 longue)", 3f, 1f, 3f);
 
-    private readonly HashSet<byte> _designated = new(); // Depuis le début de la partie.
+    private readonly Dictionary<byte, uint> _imposed = new(); // Dernière tâche imposée à chaque joueur.
     private PlayerControl? _victim;
     private byte _foreman;
     private float _wait;
@@ -46,8 +47,8 @@ internal sealed class Foreman : MenuRole
     public override string Name => "Contremaître";
     public override string Blurb => "Impose une tâche à un joueur : s'il échoue, il meurt";
 
-    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur proche de lui et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
-        "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne peut désigner chaque joueur qu'une fois par partie. Il ne se transforme jamais. En jeu, il tue normalement.";
+    public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur qu'il sait proche de lui et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
+        "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne peut pas désigner de nouveau un joueur tant qu'il n'a pas fini la tâche imposée. En jeu, il tue normalement.";
 
     public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Désigner";
@@ -56,7 +57,7 @@ internal sealed class Foreman : MenuRole
     {
         base.OnGameStart();
         _victim = null;
-        _designated.Clear();
+        _imposed.Clear();
     }
 
     // ---------------------------------------------------------------- choix de la victime
@@ -67,17 +68,17 @@ internal sealed class Foreman : MenuRole
 
     protected override bool Choose(PlayerControl foreman, PlayerControl target)
     {
-        if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target))
+        // Son cooldown ne repart pas. Avec le mod aussi, le menu montre ce joueur : seul l'hôte sait qui a une tâche imposée.
+        if (KillPower.IsAlive(target) && (_victim != null && _victim.PlayerId == target.PlayerId || HasImposedTask(target)))
         {
-            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, {(_victim != null ? "ordre déjà en cours" : "joueur mort, protégé ou lui-même")}");
+            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, il n'a pas fini la tâche imposée");
+            StatusLine.Notify(foreman, "Ce joueur n'a pas fini sa tâche imposée", Id);
             return false;
         }
 
-        // Son cooldown ne repart pas. Avec le mod aussi, le menu montre ce joueur : seul l'hôte sait qui a été désigné.
-        if (_designated.Contains(target.PlayerId))
+        if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target))
         {
-            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, déjà désigné dans la partie");
-            StatusLine.Notify(foreman, "Joueur déjà désigné dans cette partie", Id);
+            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, {(_victim != null ? "ordre déjà en cours" : "joueur mort, protégé ou lui-même")}");
             return false;
         }
 
@@ -90,7 +91,6 @@ internal sealed class Foreman : MenuRole
         }
 
         _victim = target;
-        _designated.Add(target.PlayerId);
         _foreman = foreman.PlayerId;
         _wait = Random.Range(_delayMin.Value, Mathf.Max(_delayMin.Value, _delayMax.Value));
         _left = _time.Value;
@@ -98,6 +98,15 @@ internal sealed class Foreman : MenuRole
         _order = "";
         Plugin.Logger.LogInfo($"Contremaître : {_foreman} vise {target.PlayerId}, tâche dans {_wait:0.0} s");
         return true;
+    }
+
+    // Relu dans sa liste : il a pu recevoir d'autres tâches depuis.
+    private bool HasImposedTask(PlayerControl player)
+    {
+        if (!_imposed.TryGetValue(player.PlayerId, out var id) || player.Data.Tasks == null) return false;
+        foreach (var task in player.Data.Tasks)
+            if (task.Id == id) return !task.Complete;
+        return false;
     }
 
     // ---------------------------------------------------------------- compte à rebours
@@ -179,6 +188,7 @@ internal sealed class Foreman : MenuRole
             {
                 var (info, task) = left[Random.Range(0, left.Count)];
                 _task = info;
+                _imposed[victim.PlayerId] = info.Id;
                 _console = FindConsole(victim, info, task);
                 _room = task.StartAt;
                 _order = $"{TranslationController.Instance.GetString(task.TaskType)} à {TranslationController.Instance.GetString(_room)}";

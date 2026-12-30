@@ -37,8 +37,8 @@ internal sealed class BountyHunter : CustomRole
     public override string Name => "Chasseur de primes";
     public override string Blurb => "Tue ta cible pour retuer presque aussitôt";
 
-    public override string Description => "Il reçoit une cible à abattre, dont lui seul voit le pseudo en violet et qui change régulièrement. " +
-        "S'il tue sa cible, il peut retuer presque aussitôt. S'il tue quelqu'un d'autre, il doit attendre plus longtemps que d'habitude.";
+    public override string Description => $"Il reçoit une cible à abattre toutes les {_time.InSeconds}, dont lui seul voit le pseudo en violet. " +
+        $"S'il tue sa cible, il peut retuer après {_rightCooldown.InSeconds}. S'il tue quelqu'un d'autre, il doit attendre {_wrongCooldown.InSeconds}.";
 
     public override Team Team => Team.Impostor;
     public override bool ReplacesKill => true;

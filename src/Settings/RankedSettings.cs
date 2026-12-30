@@ -80,7 +80,7 @@ internal static class RankedSettings
         ["evil-guesser.tentatives-reunion"] = 1f,
         ["evil-guesser.tentatives-partie"] = 3f,
         ["mercenary.kill-cooldown"] = 17.5f,
-        ["mercenary.temps-retuer"] = 35f,
+        ["mercenary.temps-retuer"] = 45f,
         ["penguin.temps-mort-victime"] = 6f,
         ["witch.marques-round"] = 2f,
         ["witch.cooldown-marque"] = 17.5f,

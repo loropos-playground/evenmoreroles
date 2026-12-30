@@ -25,7 +25,7 @@ internal sealed class Vampire : CustomRole
     public override string Name => "Vampire";
     public override string Blurb => "Mords un joueur, il mourra un peu plus tard";
 
-    public override string Description => "Il mord un joueur, qui continue de jouer sans rien remarquer, puis meurt un peu plus tard. " +
+    public override string Description => $"Il mord un joueur, qui continue de jouer sans rien remarquer, puis meurt {_delay.InSeconds} plus tard. " +
         "Le Vampire a le temps de s'éloigner avant que le corps tombe.";
 
     public override Team Team => Team.Impostor;

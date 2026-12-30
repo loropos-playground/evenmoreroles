@@ -7,7 +7,7 @@ using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Chat;
 
-/// <summary>Textes sur les rôles, envoyés dans le chat : la composition actuelle et la fiche d'un rôle.</summary>
+/// <summary>Textes sur les rôles, envoyés dans le chat : la composition actuelle et la fiche d'un rôle, sans la liste de ses réglages.</summary>
 internal static class RoleGuide
 {
     private const string Disabled = "\n<b>Désactivé</b> dans ce lobby.";
@@ -85,14 +85,14 @@ internal static class RoleGuide
         if (name == JudgePower.Name)
         {
             var active = VanillaRoles.KeptRoles().Any(kept => VanillaRoles.CountOf(kept) > 0);
-            return (title, Highlight.PaintNames(JudgePower.Description) + (active ? DescribeOptions(JudgePower.Options) : Disabled));
+            return (title, Highlight.PaintNames(JudgePower.Description) + (active ? "" : Disabled));
         }
 
         var planned = PlannedRole.All.First(r => r.Name == name);
         return (title, $"{Highlight.PaintNames(planned.Description)}\n<b>Pas encore jouable</b>, il arrive bientôt.");
     }
 
-    /// <summary>Nom et concept du rôle d'un joueur vivant, sans les réglages : ils alourdissent le message. /role les donne.</summary>
+    /// <summary>Nom et concept du rôle d'un joueur vivant, sans dire s'il est activé.</summary>
     public static (string Title, string Text) DescribeRoleOf(NetworkedPlayerInfo data)
     {
         var name = ExactName(data);
@@ -106,16 +106,7 @@ internal static class RoleGuide
         VanillaRoles.IsKept(data.Role.Role) ? JudgePower.Name : CustomRoles.RoleName(data);
 
     private static string DescribeCoded(ILobbyRole role, bool isActive) =>
-        Highlight.PaintNames(role.Description) + (isActive ? DescribeOptions(role.Options) : Disabled);
-
-    private static string DescribeOptions(IEnumerable<Setting> options)
-    {
-        var text = new StringBuilder();
-        foreach (var setting in options)
-            text.Append('\n').Append(setting.Title).Append(" : ")
-                .Append(Highlight.Bold(setting.IsToggle ? setting.Enabled ? "oui" : "non" : setting.ValueText));
-        return text.ToString();
-    }
+        Highlight.PaintNames(role.Description) + (isActive ? "" : Disabled);
 
     private static string WithCount(string name, int count) => count > 1 ? $"{name} x{count}" : name;
 

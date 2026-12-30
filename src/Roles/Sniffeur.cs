@@ -30,8 +30,8 @@ internal sealed class Sniffeur : CustomRole
     public override string Name => "Sniffeur";
     public override string Blurb => "Apprends en réunion si tu as croisé un Imposteur";
 
-    public override string Description => "À chaque réunion, il apprend en privé s'il a croisé un Imposteur de près pendant la manche. " +
-        "Les premières secondes de chaque manche ne comptent pas.";
+    public override string Description => "À chaque réunion, il apprend en privé s'il a croisé un Imposteur de près pendant la manche." +
+        (_pause.Value > 1f ? $" Les {_pause.NumberText} premières secondes de chaque manche ne comptent pas." : "");
 
     public override Team Team => Team.Crewmate;
 

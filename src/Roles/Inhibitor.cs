@@ -29,8 +29,7 @@ internal sealed class Inhibitor : CustomRole
     public override string Name => "Inhibiteur";
     public override string Blurb => "Tue souvent, mais seulement pendant un sabotage";
 
-    public override string Description => "Il peut tuer bien plus souvent que les autres Imposteurs, mais seulement pendant un sabotage. " +
-        "Le reste du temps, son Kill Button ne fait rien.";
+    public override string Description => "Il peut tuer bien plus souvent que les autres Imposteurs, mais seulement pendant un sabotage.";
 
     public override Team Team => Team.Impostor;
     public override float? KillCooldown => _cooldown.Value;

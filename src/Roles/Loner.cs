@@ -40,8 +40,8 @@ internal sealed class Loner : MeetingCommandRole
     public override string Name => "Solitaire";
     public override string Blurb => "Seul Imposteur, recrute un joueur en réunion";
 
-    public override string Description => "Il commence la partie comme seul Imposteur. Pendant une réunion, il peut choisir un joueur et le convertir en Imposteur sans pouvoir. " +
-        "Tant qu'il est seul, il tue plus vite.";
+    public override string Description => "Il commence la partie comme seul Imposteur. Pendant une réunion, il peut choisir un joueur et le convertir en Imposteur sans pouvoir." +
+        (_bonus.Enabled ? $" Tant qu'il est seul, son kill cooldown est {_bonus.NumberText} % plus court." : "");
 
     public override Team Team => Team.Impostor;
     public override string Command => "recruit";

@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.42.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.43.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -64,7 +64,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Mercenaire](https://loropos-playground.github.io/evenmoreroles/#/role/mercenary) | Tue vite, mais meurt s'il attend trop entre deux kills. |
 | [Sorcière](https://loropos-playground.github.io/evenmoreroles/#/role/witch) | Marque des joueurs, qui meurent après la réunion si elle n'est pas éjectée. |
 | [Camoufleur](https://loropos-playground.github.io/evenmoreroles/#/role/camouflager) | Rend tous les joueurs gris pendant quelques secondes. |
-| [Contremaître](https://loropos-playground.github.io/evenmoreroles/#/role/deathtask) | Impose une tâche à un joueur proche, qui meurt s'il ne la finit pas à temps. Chaque joueur n'est désigné qu'une fois par partie. |
+| [Contremaître](https://loropos-playground.github.io/evenmoreroles/#/role/deathtask) | Impose une tâche à un joueur proche, qui meurt s'il ne la finit pas à temps. Il ne peut pas désigner de nouveau un joueur qui n'a pas fini la tâche imposée. |
 | [Pingouin](https://loropos-playground.github.io/evenmoreroles/#/role/penguin) | Attrape un joueur, le traîne avec lui, puis le tue. |
 | [Vampire](https://loropos-playground.github.io/evenmoreroles/#/role/vampire) | Mord un joueur, qui meurt un peu plus tard. |
 

@@ -22,8 +22,16 @@ internal sealed class Doctor : CustomRole
     public override string Id => "doctor";
     public override string Name => "Docteur";
     public override string Blurb => "La table apprend depuis quand un corps signalé est mort";
-    public override string Description => "Grâce à lui, toute la table apprend le timing approximatif d'un corps signalé. " +
-        "Si les communications sont sabotées, ou s'il est mort, le timing n'est pas donné.";
+    public override string Description => $"Grâce à lui, toute la table apprend le timing approximatif d'un corps signalé{ErrorText()}. " +
+        "Si les communications sont sabotées, le timing n'est pas donné.";
+
+    private string ErrorText() => (int)_error.Value switch
+    {
+        0 => "",
+        1 => " avec 1 seconde d'écart",
+        var most => $" avec entre 1 et {most} secondes d'écart"
+    };
+
     public override Team Team => Team.Crewmate;
 
     public override void OnGameStart() => DeathTimes.Clear();
@@ -48,7 +56,9 @@ internal sealed class Doctor : CustomRole
             return;
         }
 
-        var error = Random.Range(-(int)role._error.Value, (int)role._error.Value + 1);
+        // Jamais exact, en plus ou en moins, sauf si le réglage est à zéro.
+        var most = (int)role._error.Value;
+        var error = most == 0 ? 0 : Random.Range(1, most + 1) * (Random.value < 0.5f ? -1 : 1);
         var seconds = Mathf.Max(0, Mathf.RoundToInt(Time.time - time) + error);
         var name = Highlight.Bold(System.Text.RegularExpressions.Regex.Replace(target.PlayerName ?? "", "<[^>]*>", ""));
         Plugin.Logger.LogInfo($"Pouvoir : {role.Id}, corps de {target.PlayerId}, {seconds} s annoncées, décalage {error}");

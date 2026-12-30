@@ -59,7 +59,7 @@ internal sealed class Hacker : CustomRole
         {
             null => "Pas de relevé : les Communications étaient sabotées.",
             "" => "Il n'y avait personne dans les salles juste avant cette réunion.",
-            _ => $"Juste avant cette réunion : {_reading}."
+            _ => $"Juste avant cette réunion, les points à l'admin : {_reading}."
         };
         if (_perGame.Enabled) text += $" Relevés restants : {Highlight.Bold($"{(int)_perGame.Value - _used}")}.";
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId}, relevé {(_reading == null ? "bloqué" : "envoyé")}");

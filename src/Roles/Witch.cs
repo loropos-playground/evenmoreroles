@@ -43,7 +43,9 @@ internal sealed class Witch : CustomRole
     public override string Name => "Sorcière";
     public override string Blurb => "Marque des joueurs : ils mourront si tu survis à la réunion";
 
-    public override string Description => "Un clic sur Kill marque un joueur, deux clics rapides le tuent. La marque a son propre cooldown. Les joueurs marqués l'apprennent à la réunion suivante. " +
+    public override string Description => $"Un clic sur Kill marque un joueur, deux clics rapides le tuent. La marque a un cooldown de {_cooldown.InSeconds}. " +
+        "Une croix violette apparaît à côté du pseudo des joueurs marqués. " +
+        (_public.Enabled ? "Tous les joueurs apprennent qui est marqué à la réunion suivante. " : "Les joueurs marqués l'apprennent à la réunion suivante. ") +
         "Si la Sorcière est éjectée, ils sont sauvés. Sinon, ils meurent tous.";
 
     public override Team Team => Team.Impostor;

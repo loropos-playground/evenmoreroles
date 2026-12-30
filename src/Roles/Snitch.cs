@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AmongUs.GameOptions;
 using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
@@ -22,8 +23,16 @@ internal sealed class Snitch : CustomRole
     public override string Name => "Balance";
     public override string Blurb => "Finis tes tâches pour trouver les Imposteurs";
 
-    public override string Description => "Quand elle a presque fini ses tâches, les Imposteurs voient une flèche qui pointe vers elle. " +
-        $"Si elle survit et termine sa dernière tâche, c'est elle qui voit des flèches vers les Imposteurs{(_neutrals.Enabled ? " et les Neutres" : "")}.";
+    public override string Description => $"Quand la Balance {Progress()}, les Imposteurs voient une flèche qui pointe vers elle. " +
+        $"Si elle termine sa dernière tâche, les Imposteurs gardent leur flèche et elle voit des flèches vers les Imposteurs{(_neutrals.Enabled ? " et les Neutres" : "")}.";
+
+    private string Progress()
+    {
+        var options = GameOptionsManager.Instance.CurrentGameOptions;
+        var total = options.GetInt(Int32OptionNames.NumCommonTasks) + options.GetInt(Int32OptionNames.NumLongTasks) + options.GetInt(Int32OptionNames.NumShortTasks);
+        var done = total - (int)_tasksLeft.Value;
+        return done > 0 ? $"finit {done} tâche{(done > 1 ? "s" : "")} sur {total}" : "a presque fini ses tâches";
+    }
 
     public override Team Team => Team.Crewmate;
 

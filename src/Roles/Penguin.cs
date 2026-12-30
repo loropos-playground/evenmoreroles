@@ -29,8 +29,9 @@ internal sealed class Penguin : CustomRole
     public override string Name => "Pingouin";
     public override string Blurb => "Attrape un joueur et emmène-le où tu veux";
 
-    public override string Description => "Il attrape un joueur et le force à le suivre. Quand le temps est écoulé, sa victime meurt. " +
-        "Il peut aussi cliquer une seconde fois pour la tuer tout de suite. Avec une victime, il ne peut pas utiliser les vents.";
+    public override string Description => $"Il attrape un joueur et le déplace où il veut pendant {_delay.InSeconds}. Au bout des {_delay.InSeconds}, sa victime meurt. " +
+        "Il peut aussi cliquer une seconde fois pendant qu'il déplace sa victime pour la tuer tout de suite. " +
+        "Si un report/buzz a lieu pendant qu'il déplace quelqu'un, sa victime ne meurt pas.";
 
     public override Team Team => Team.Impostor;
     public override bool ReplacesKill => true;

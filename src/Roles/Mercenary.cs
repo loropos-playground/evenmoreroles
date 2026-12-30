@@ -6,7 +6,6 @@ namespace EvenMoreRoles.Roles;
 /// <summary>Mercenaire : il tue plus vite, mais dès son premier kill il doit retuer avant la fin d'un compte à rebours, ou mourir.</summary>
 internal sealed class Mercenary : CustomRole
 {
-    private const float MaxBonus = 10f;
     private const float TimeWithFewPlayers = 50f;
     private const int FewPlayers = 5;
     private const float MinTimeToAct = 5f;
@@ -29,8 +28,8 @@ internal sealed class Mercenary : CustomRole
     public override string Name => "Mercenaire";
     public override string Blurb => "Tue vite, et ne t'arrête plus";
 
-    public override string Description => "Il tue plus vite que les autres, mais dès son premier kill, un compte à rebours se lance et repart à chaque victime. " +
-        "S'il arrive à zéro, le Mercenaire meurt. Il s'arrête pendant les réunions.";
+    public override string Description => $"Il a un kill cooldown de {_cooldown.InSeconds}, mais dès son premier kill, un compte à rebours de {_time.InSeconds} se lance et repart à zéro à chaque victime. " +
+        $"S'il arrive à zéro, le Mercenaire meurt. Le compte à rebours reprend à {_time.InSeconds} après une réunion.";
 
     public override Team Team => Team.Impostor;
     public override float? KillCooldown => _cooldown.Value;
@@ -49,7 +48,7 @@ internal sealed class Mercenary : CustomRole
     public override void OnKillClick(PlayerControl killer, PlayerControl target)
     {
         killer.RpcMurderPlayer(target, true);
-        _left = FullTime() + Mathf.Min(MaxBonus, Mathf.Max(0f, _left ?? 0f) / 2f);
+        _left = FullTime();
         _lastTick = Time.time;
     }
 
