@@ -97,6 +97,10 @@ function take(d) {
 async function load() {
   try {
     [roles, rk] = await Promise.all([get("roles.json"), get("ranked.json")]);
+    // Par camp, puis par ordre alphabétique, avec les rôles de la V2 à la fin de chaque camp.
+    roles.sort((a, b) => TR.indexOf(a.team) - TR.indexOf(b.team) || a.version - b.version || a.name.localeCompare(b.name, "fr"));
+    const at = id => roles.findIndex(r => r.id === id), sort = l => l.sort((a, b) => at(a) - at(b));
+    sort(rk.neutrals); rk.compositions.forEach(([, , ...camp]) => camp.forEach(sort));
     take(await data());
   } catch (e) { error = e; console.error(e); }
   render();
@@ -318,15 +322,17 @@ function tabRoles(p, g, colors) {
     <div class="pans">${pan("Couleurs", `<ul>${colors.slice(0, 5).map(c => li(dot(COLORS[c[0]] ?? "var(--t3)", 10) + esc(c[0]), c[1])).join("")}</ul>`)}${pan("Add-ons", adds.length ? `<ul>${adds.map(a => { const r = roleOf(a[0]); return li(svg(r.icon, col(r.team), 18) + esc(r.name), plural(a[1], "partie"), pct(a[2], a[1])); }).join("")}</ul><p class="note" style="margin:4px 0 8px">Le pourcentage est le taux de victoire.</p>` : `<p class="note" style="margin:0 0 10px">Aucune partie avec un add-on.</p>`)}</div>`;
 }
 const result = v => `<span class="${v.won ? "up" : "down"}">${v.won ? "Victoire" : "Défaite"}</span>`;
+// Un joueur mort puis parti garde sa vraie cause de mort : left_game dit s’il a quitté.
+const quit = v => v.left_game ?? v.death === "left";
 function death(v) {
-  if (!v.death) return "Vivant";
+  if (!v.death || v.death === "left") return quit(v) ? `<span class="dim">A quitté</span>` : "Vivant";
   const k = nameOf(v.killed_by) ?? v.killer_name;
-  const s = { vote: "éjecté", judge: "éjecté par un Juge", left: "a quitté" }[v.death] ?? (v.killed_by === v.player_id ? "mort de sa propre erreur" : k ? `tué par ${esc(k)}` : "tué");
-  return `<span class="dim">${v.death_round && v.death !== "left" ? `T${v.death_round}, ${s}` : s[0].toUpperCase() + s.slice(1)}</span>`;
+  const s = { vote: "éjecté", judge: "éjecté par un Juge" }[v.death] ?? (v.killed_by === v.player_id ? "mort de sa propre erreur" : k ? `tué par ${esc(k)}` : "tué");
+  return `<span class="dim">${v.death_round ? `T${v.death_round}, ${s}` : s[0].toUpperCase() + s.slice(1)}${quit(v) ? ", puis a quitté" : ""}</span>`;
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
 function detail(v) {
-  return `<ul class="pts">${v.detail.map(([k, n]) => `<li>${esc(REASONS[k]?.(v, n) ?? k)} ${signed(n)}</li>`).join("")}${+v.streak_factor > 1 ? `<li>Série de ${v.won ? "victoires" : "défaites"} <b>${factor(v.streak_factor)}</b></li>` : ""}${v.placement ? `<li>Placement <b>${factor(PLACEMENT_FACTOR)}</b></li>` : ""}</ul>`;
+  return `<ul class="pts">${v.detail.map(([k, n]) => `<li>${k === "loss" && quit(v) ? "Partie quittée" : esc(REASONS[k]?.(v, n) ?? k)} ${signed(n)}</li>`).join("")}${+v.streak_factor > 1 ? `<li>Série de ${v.won ? "victoires" : "défaites"} <b>${factor(v.streak_factor)}</b></li>` : ""}${v.placement ? `<li>Placement <b>${factor(PLACEMENT_FACTOR)}</b></li>` : ""}</ul>`;
 }
 function tabGames(p, g) {
   if (!g.length) return `<p class="dim">Aucune partie classée.</p>`;
@@ -418,7 +424,7 @@ function pointsView() {
 
   ${sec("saisons", "Les saisons")}<p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter la partie en étant vivant compte comme une défaite, sans aucun bonus. Une fois mort, tu peux partir : tu gagnes ou perds avec ton camp et tu gardes tes points d’actions.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter avant la fin, même une fois mort, compte comme une défaite, même si ton camp gagne. Tes points d’actions sont annulés, ta série de victoires s’arrête, et une série de défaites s’allonge. Une déconnexion ou un crash compte pareil.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
   </article></div><aside class="det lg">${toc("points", items)}</aside></div>`];
 }
 
