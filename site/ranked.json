@@ -27,7 +27,7 @@
     "bounty-hunter": ["25 s", "8,5 s", "32,5 s", "Oui"],
     "evil-guesser": ["1", "3"],
     "inhibitor": ["12,5 s", "5 s", "Oui"],
-    "mercenary": ["17,5 s", "35 s"],
+    "mercenary": ["17,5 s", "45 s"],
     "witch": ["2", "17,5 s", "Oui", "Oui"],
     "camouflager": ["15 s", "30 s", "Oui"],
     "deathtask": ["40 s", "25 s", "Au hasard, de 2 à 10 s", "3"],
