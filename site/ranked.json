@@ -17,7 +17,7 @@
     ["Bouclier anti T1", "60 s", "Protège au début le premier tué de la partie d’avant."],
     ["Fils en ordre aléatoire", "Oui", "Pour les joueurs qui ont le mod."],
     ["Scanner à plusieurs", "Oui", "Plusieurs joueurs passent au scanner en même temps."],
-    ["Commande /task", "Oui", "Un Coéquipier mort peut valider ses tâches sans les faire. Elles comptent comme les autres."],
+    ["Commande /task", "Oui", "Un Coéquipier mort peut valider ses tâches sans les faire. Elles comptent comme les autres. !task marche aussi."],
     ["Votes en temps réel", "Oui", "Pour les morts qui ont le mod."],
     ["Cacher le pet des morts", "Oui"],
     ["Ajouter un pet à tous les joueurs", "Non"]
