@@ -14,6 +14,7 @@ internal sealed class Witch : CustomRole
 {
     // Le second clic d'un joueur sans mod arrive après un aller-retour jusqu'à l'hôte.
     private const float DoubleClickTime = 0.7f;
+    private const float CountdownTime = 5f; // Temps d'affichage du cooldown de la marque après un essai trop tôt.
 
     private readonly Setting _perRound = Setting.OrInfinite("witch.marques-round", "Marques par round", 2f, 5f, 1f, "");
     private readonly Setting _cooldown = Setting.Seconds("witch.cooldown-marque", "Cooldown de la marque", 22.5f, 1f, 120f, 0.5f);
@@ -25,6 +26,7 @@ internal sealed class Witch : CustomRole
     private byte? _clicked; // Premier clic, en attente d'un second.
     private int _click;
     private float _markReadyAt;
+    private float _countdownUntil;
     private byte _witch;
     private bool _meetingPassed;
     private bool _diedBefore;
@@ -54,7 +56,7 @@ internal sealed class Witch : CustomRole
         _marked.Clear();
         _clicked = null;
         _markedThisRound = 0;
-        _markReadyAt = 0f;
+        _markReadyAt = _countdownUntil = 0f;
         _meetingPassed = _diedBefore = false;
     }
 
@@ -68,6 +70,7 @@ internal sealed class Witch : CustomRole
         {
             _clicked = null;
             _click++;
+            _countdownUntil = 0f;
             _markReadyAt = Time.time + _cooldown.Value; // Un vrai kill lance aussi le cooldown de la marque.
             killer.RpcMurderPlayer(target, true);
             return;
@@ -86,19 +89,28 @@ internal sealed class Witch : CustomRole
 
     private void AddMark(PlayerControl witch, PlayerControl target)
     {
-        if (_marked.Contains(target.PlayerId)) return;
         if (Time.time < _markReadyAt)
         {
-            // Son Kill Button reste prêt : rien d'autre ne lui dit que la marque ne l'est pas.
-            StatusLine.Notify(witch, $"Marque prête dans {Mathf.CeilToInt(_markReadyAt - Time.time)} s", Id);
+            // Son Kill Button reste prêt : rien d'autre ne lui dit que la marque ne l'est pas. Même si elle vise un joueur déjà marqué.
+            Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, marque refusée, prête dans {_markReadyAt - Time.time:0.0} s");
+            _countdownUntil = Time.time + CountdownTime;
+            ShowCountdown(witch);
             return;
         }
 
+        if (_marked.Contains(target.PlayerId)) return;
         _marked.Add(target.PlayerId);
         _markedThisRound++;
         _markReadyAt = Time.time + _cooldown.Value;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {witch.PlayerId} marque {target.PlayerId}");
         if (!witch.AmOwner) ModMessage.SendName(witch, target, RoleDisplay.NameSeenBy(target, witch));
+    }
+
+    // Le compte à rebours avance chaque seconde, puis disparaît.
+    private void ShowCountdown(PlayerControl witch)
+    {
+        var left = Mathf.CeilToInt(_markReadyAt - Time.time);
+        StatusLine.Set(witch, left > 0 && Time.time < _countdownUntil ? $"<color=#40FF40>Marque prête dans {left} s</color>" : "");
     }
 
     /// <summary>Vrai si celui qui regarde doit voir une croix après le pseudo de ce joueur.</summary>
@@ -112,7 +124,7 @@ internal sealed class Witch : CustomRole
         _clicked = null;
         _click++;
         _markedThisRound = 0;
-        _markReadyAt = 0f;
+        _markReadyAt = _countdownUntil = 0f;
         _diedBefore = !KillPower.IsAlive(CustomRoles.OwnerOf(this));
         if (_diedBefore && _cancelled.Enabled) _marked.Clear();
         _marked.RemoveWhere(id => VotePower.FindAlive(id) == null);
@@ -136,6 +148,7 @@ internal sealed class Witch : CustomRole
     public override void OnUpdate(PlayerControl player)
     {
         if (_meetingPassed) Finish(kill: true);
+        ShowCountdown(player);
         KillPower.SetLabel(player, !HasMarksLeft ? KillPower.NormalLabel : _perRound.Enabled ? $"Marquer ({(int)_perRound.Value - _markedThisRound})" : "Marquer");
     }
 
