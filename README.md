@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.41.2). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.42.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -42,7 +42,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | --- | --- |
 | [Traqueur](https://loropos-playground.github.io/evenmoreroles/#/role/tracker) | Choisit un joueur en votant et sait ensuite dans quelle salle il est. |
 | [Juge](https://loropos-playground.github.io/evenmoreroles/#/role/judge) | Juge un joueur en réunion après une partie de ses tâches. S'il se trompe, il est éjecté. |
-| [Journaliste](https://loropos-playground.github.io/evenmoreroles/#/role/journalist) | À chaque réunion, révèle à tous un duo croisé sur une même tâche, avec le nom de la tâche. |
+| [Journaliste](https://loropos-playground.github.io/evenmoreroles/#/role/journalist) | À chaque réunion, révèle à tous les duos croisés sur une même tâche, avec le nom de la tâche. |
 | [Docteur](https://loropos-playground.github.io/evenmoreroles/#/role/doctor) | Tant qu'il est vivant, toute la table apprend le timing approximatif d'un corps signalé. |
 | [Hackeur](https://loropos-playground.github.io/evenmoreroles/#/role/hacker) | Au début de chaque réunion, sait combien de joueurs étaient dans chaque salle. |
 | [Balance](https://loropos-playground.github.io/evenmoreroles/#/role/snitch) | Une fois ses tâches finies, voit où sont les Imposteurs. Eux aussi la voient venir. |
@@ -50,7 +50,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Gentil Devin](https://loropos-playground.github.io/evenmoreroles/#/role/nice-guesser) | Devine le rôle d'un Imposteur ou d'un Neutre en réunion. S'il se trompe, il meurt. |
 | [Maire](https://loropos-playground.github.io/evenmoreroles/#/role/mayor) | Son vote compte double une fois assez de tâches finies. |
 | [Voyante](https://loropos-playground.github.io/evenmoreroles/#/role/voyante) | Vote pour un joueur et reçoit deux rôles possibles, dont le vrai. |
-| [Tosseur](https://loropos-playground.github.io/evenmoreroles/#/role/tosseur) | Compare deux joueurs et apprend s'ils sont du même camp. |
+| [Tosseur](https://loropos-playground.github.io/evenmoreroles/#/role/tosseur) | Compare deux joueurs et apprend s'ils sont du même camp. Il débloque ses comparaisons avec ses tâches. |
 | [Sniffeur](https://loropos-playground.github.io/evenmoreroles/#/role/sniffeur) | À chaque réunion, sait s'il a croisé un Imposteur de près. |
 
 ### Imposteurs (10)
@@ -64,7 +64,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Mercenaire](https://loropos-playground.github.io/evenmoreroles/#/role/mercenary) | Tue vite, mais meurt s'il attend trop entre deux kills. |
 | [Sorcière](https://loropos-playground.github.io/evenmoreroles/#/role/witch) | Marque des joueurs, qui meurent après la réunion si elle n'est pas éjectée. |
 | [Camoufleur](https://loropos-playground.github.io/evenmoreroles/#/role/camouflager) | Rend tous les joueurs gris pendant quelques secondes. |
-| [Contremaître](https://loropos-playground.github.io/evenmoreroles/#/role/deathtask) | Impose une tâche à un joueur proche, qui meurt s'il ne la finit pas à temps. |
+| [Contremaître](https://loropos-playground.github.io/evenmoreroles/#/role/deathtask) | Impose une tâche à un joueur proche, qui meurt s'il ne la finit pas à temps. Chaque joueur n'est désigné qu'une fois par partie. |
 | [Pingouin](https://loropos-playground.github.io/evenmoreroles/#/role/penguin) | Attrape un joueur, le traîne avec lui, puis le tue. |
 | [Vampire](https://loropos-playground.github.io/evenmoreroles/#/role/vampire) | Mord un joueur, qui meurt un peu plus tard. |
 

@@ -17,7 +17,7 @@ namespace EvenMoreRoles.Settings;
 [HarmonyPatch]
 internal static class RankedSettings
 {
-    private const float JudgeTasks = 30f; // En pourcentage.
+    private const float JudgeTasks = 50f; // En pourcentage.
     private const byte Polus = 2;
     private const float Yes = 1f;
     private const float No = 0f;
@@ -61,7 +61,7 @@ internal static class RankedSettings
         ["TaskActif"] = Yes,
 
         ["camouflager.duree-camouflage"] = 15f,
-        ["camouflager.cooldown-camouflage"] = 45f,
+        ["camouflager.cooldown-camouflage"] = 30f,
         ["camouflager.pseudos-caches-pendant-camouflage"] = Yes,
         ["bounty-hunter.temps-nouvelle-cible"] = 25f,
         ["bounty-hunter.kill-cooldown-tue-cible"] = 8.5f,
@@ -70,12 +70,12 @@ internal static class RankedSettings
         ["consigliere.per-game"] = 2f,
         ["consigliere.per-meeting"] = 1f,
         ["deathtask.temps-finir-tache"] = 40f,
-        ["deathtask.cooldown-pouvoir"] = 45f,
+        ["deathtask.cooldown-pouvoir"] = 25f,
         ["deathtask.delay-min"] = 2f,
         ["deathtask.delay-max"] = 10f,
         ["deathtask.distance"] = 3f,
         ["inhibitor.kill-cooldown"] = 12.5f,
-        ["inhibitor.temps-tuer-reparation"] = 3f,
+        ["inhibitor.temps-tuer-reparation"] = 5f,
         ["inhibitor.kill-cooldown-descend-aussi-hors"] = Yes,
         ["evil-guesser.tentatives-reunion"] = 1f,
         ["evil-guesser.tentatives-partie"] = 3f,
@@ -83,7 +83,7 @@ internal static class RankedSettings
         ["mercenary.temps-retuer"] = 35f,
         ["penguin.temps-mort-victime"] = 6f,
         ["witch.marques-round"] = 2f,
-        ["witch.cooldown-marque"] = 22.5f,
+        ["witch.cooldown-marque"] = 17.5f,
         ["witch.joueurs-marques-visibles-tous-reunion"] = Yes,
         ["witch.marques-annulees-si-meurt-sans"] = Yes,
         ["vampire.temps-mort"] = 4f,
@@ -95,7 +95,7 @@ internal static class RankedSettings
         ["jester.taches-recues-quand-devient-coequipier"] = 5f,
         ["hitman.crewmate-at"] = 4f,
         ["hitman.taches-recues-quand-devient-coequipier"] = 5f,
-        ["arsonist.duree-huiler-joueur"] = 3f,
+        ["arsonist.duree-huiler-joueur"] = 2.5f,
         ["arsonist.cooldown-huilage"] = 10f,
         ["arsonist.distance"] = 1f,
         ["taskito.taches-plus-celles-coequipiers"] = 5f,
@@ -110,7 +110,7 @@ internal static class RankedSettings
         ["hacker.readings"] = 0f,
         ["hacker.bloque-pendant-sabotage-communications"] = Yes,
         ["journalist.duos-notes-manche-maximum"] = 3f,
-        ["journalist.duos-reveles-reunion"] = 1f,
+        ["journalist.duos-reveles-reunion"] = 3f,
         ["journalist.distance"] = 3f,
         ["judge.jugements-partie"] = 1f,
         ["judge.neutre-compte-comme-coupable"] = Yes,
@@ -119,8 +119,9 @@ internal static class RankedSettings
         ["mayor.voix-vote"] = 2f,
         ["sniffeur.distance"] = 3f,
         ["sniffeur.dire-aussi-combien-imposteurs-croises"] = No,
-        ["sniffeur.pause-sans-detection-debut-chaque"] = 10f,
-        ["tosseur.comparisons"] = 0f,
+        ["sniffeur.pause-sans-detection-debut-chaque"] = 15f,
+        ["tosseur.comparisons"] = 2f,
+        ["tosseur.tasks"] = 4f,
         ["tracker.personnes-suivies-partie"] = 1f,
         ["tracker.delai-entre-deux-mises-jour"] = 3f,
         ["voyante.visions-partie-reunion"] = 2f,

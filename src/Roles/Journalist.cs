@@ -40,7 +40,7 @@ internal sealed class Journalist : CustomRole
 
     public override string Id => "journalist";
     public override string Name => "Journaliste";
-    public override string Blurb => "Croise des duos sur une même tâche, la table en apprendra un";
+    public override string Blurb => "Croise des duos sur une même tâche, la table l'apprendra";
 
     public override string Description => $"Il note automatiquement {(_perRound.Value > 1f ? $"jusqu'à {(int)_perRound.Value} duos" : "un duo")} par manche, quand il les croise sur une même tâche. " +
         $"À chaque réunion, {(_revealed.Value > 1f && _perRound.Value > 1f ? $"{(int)Mathf.Min(_revealed.Value, _perRound.Value)} de ces duos sont révélés" : "un de ces duos est révélé")} à toute la table.";

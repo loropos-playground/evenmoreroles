@@ -132,7 +132,7 @@ internal sealed class Arsonist : NeutralRole
     private const int WarnedFrom = 3; // Joueurs huilés encore vivants.
     private const float StillDistance = 0.1f; // La position reçue d'un autre joueur tremble un peu.
 
-    private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f);
+    private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 0.5f);
     private readonly Setting _cooldown = Setting.Seconds("arsonist.cooldown-huilage", "Cooldown de l'huilage", 10f, 0f, 60f, 0.5f);
     private readonly Setting _distance = Setting.Count("arsonist.distance", "Distance pour huiler un joueur (1 courte, 3 longue)", 1f, 1f, 3f);
 

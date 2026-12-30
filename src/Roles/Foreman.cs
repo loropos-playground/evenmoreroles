@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Contremaître : il choisit un joueur proche dans le menu du Métamorphe. Après un délai, ce joueur doit finir une de ses tâches courtes ou communes
-/// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre.
+/// avant la fin du temps, ou rejoindre une salle s'il n'en a plus. Sinon, il meurt. Une réunion annule l'ordre. Un joueur n'est désigné qu'une fois par partie, même si son ordre est annulé.
 /// </summary>
 internal sealed class Foreman : MenuRole
 {
@@ -21,6 +21,7 @@ internal sealed class Foreman : MenuRole
     private readonly Setting _delayMax = Setting.Seconds("deathtask.delay-max", "Délai maximum avant la tâche", 10f, 0f, 20f, 1f);
     private readonly Setting _distance = Setting.Count("deathtask.distance", "Distance pour désigner un joueur (1 courte, 3 longue)", 3f, 1f, 3f);
 
+    private readonly HashSet<byte> _designated = new(); // Depuis le début de la partie.
     private PlayerControl? _victim;
     private byte _foreman;
     private float _wait;
@@ -46,7 +47,7 @@ internal sealed class Foreman : MenuRole
     public override string Blurb => "Impose une tâche à un joueur : s'il échoue, il meurt";
 
     public override string Description => "Avec le bouton du Métamorphe, il choisit un joueur proche de lui et l'oblige à finir une tâche courte ou commune tirée au hasard. " +
-        "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne se transforme jamais. En jeu, il tue normalement.";
+        "Si ce joueur ne finit pas à temps, il meurt. Une réunion annule l'ordre. Il ne peut désigner chaque joueur qu'une fois par partie. Il ne se transforme jamais. En jeu, il tue normalement.";
 
     public override float? AbilityCooldown => _cooldown.Value;
     protected override string ButtonLabel => "Désigner";
@@ -55,6 +56,7 @@ internal sealed class Foreman : MenuRole
     {
         base.OnGameStart();
         _victim = null;
+        _designated.Clear();
     }
 
     // ---------------------------------------------------------------- choix de la victime
@@ -71,6 +73,14 @@ internal sealed class Foreman : MenuRole
             return false;
         }
 
+        // Son cooldown ne repart pas. Avec le mod aussi, le menu montre ce joueur : seul l'hôte sait qui a été désigné.
+        if (_designated.Contains(target.PlayerId))
+        {
+            Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, déjà désigné dans la partie");
+            StatusLine.Notify(foreman, "Joueur déjà désigné dans cette partie", Id);
+            return false;
+        }
+
         // Sans le mod, le menu montre tout le monde : c'est l'hôte qui refuse. Son cooldown ne repart pas.
         if (DistanceTo(foreman, target) > KillPower.DistanceOf(_distance) + Margin)
         {
@@ -80,6 +90,7 @@ internal sealed class Foreman : MenuRole
         }
 
         _victim = target;
+        _designated.Add(target.PlayerId);
         _foreman = foreman.PlayerId;
         _wait = Random.Range(_delayMin.Value, Mathf.Max(_delayMin.Value, _delayMax.Value));
         _left = _time.Value;
