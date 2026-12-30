@@ -63,19 +63,38 @@ internal sealed class Journalist : CustomRole
             if (IsStill(other) && other.PlayerId != player.PlayerId && Sees(player, other)) seen.Add(other);
         if (seen.Count < 2) return;
 
+        seen.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
+        for (var i = 0; i < seen.Count; i++)
+            for (var j = i + 1; j < seen.Count; j++)
+            {
+                if (_notes.Count >= (int)_perRound.Value || _known.Contains((seen[i].PlayerId, seen[j].PlayerId)) || SharedTask(seen[i], seen[j]) is not { } task) continue;
+                _known.Add((seen[i].PlayerId, seen[j].PlayerId));
+                _notes.Add($"{Highlight.Bold(ModMessage.PlainName(seen[i]))} et {Highlight.Bold(ModMessage.PlainName(seen[j]))} devant la tâche {Highlight.Bold(task)}");
+                Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} note {seen[i].PlayerId} et {seen[j].PlayerId} devant {task}");
+            }
+    }
+
+    /// <summary>
+    /// La tâche du poste le plus proche où ces deux joueurs sont arrêtés, dans la langue de l'hôte, ou rien.
+    /// Un poste peut servir à plusieurs tâches : on ne sait pas laquelle est faite, donc toutes sont citées.
+    /// </summary>
+    private static string? SharedTask(PlayerControl a, PlayerControl b)
+    {
+        string? task = null;
+        var nearest = float.MaxValue;
         foreach (var console in ShipStatus.Instance.AllConsoles)
         {
-            if (console == null || console.TaskTypes == null || console.TaskTypes.Length == 0 || console.TaskTypes.All(Sabotages.Contains)) continue;
+            if (console == null || console.TaskTypes == null) continue;
             Vector2 place = console.transform.position;
-            var duo = seen.Where(other => Vector2.Distance(other.GetTruePosition(), place) <= console.UsableDistance).OrderBy(other => other.PlayerId).ToList();
-            for (var i = 0; i < duo.Count; i++)
-                for (var j = i + 1; j < duo.Count; j++)
-                    if (_notes.Count < (int)_perRound.Value && _known.Add((duo[i].PlayerId, duo[j].PlayerId)))
-                    {
-                        _notes.Add($"{Highlight.Bold(ModMessage.PlainName(duo[i]))} et {Highlight.Bold(ModMessage.PlainName(duo[j]))}");
-                        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} note {duo[i].PlayerId} et {duo[j].PlayerId}");
-                    }
+            var (first, second) = (Vector2.Distance(a.GetTruePosition(), place), Vector2.Distance(b.GetTruePosition(), place));
+            if (Mathf.Max(first, second) > console.UsableDistance || first + second >= nearest) continue;
+            var names = console.TaskTypes.Where(type => !Sabotages.Contains(type)).Select(type => TranslationController.Instance.GetString(type)).Distinct().ToList();
+            if (names.Count == 0) continue;
+            nearest = first + second;
+            task = string.Join(" ou ", names);
         }
+
+        return task;
     }
 
     private bool IsStill(PlayerControl player)
@@ -107,6 +126,6 @@ internal sealed class Journalist : CustomRole
         var title = Highlight.Paint(Name, Team);
         if (notes.Count == 0) return;
         Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(title,
-            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"J'ai croisé {duo} devant une tâche pendant ce round."))));
+            string.Join(" ", notes.Take((int)_revealed.Value).Select(duo => $"J'ai croisé {duo} pendant ce round."))));
     }
 }

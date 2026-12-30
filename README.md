@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.39.12). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.40.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -42,11 +42,11 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | --- | --- |
 | [Traqueur](https://loropos-playground.github.io/evenmoreroles/#/role/tracker) | Choisit un joueur en votant et sait ensuite dans quelle salle il est. |
 | [Juge](https://loropos-playground.github.io/evenmoreroles/#/role/judge) | Juge un joueur en réunion après une partie de ses tâches. S'il se trompe, il est éjecté. |
-| [Journaliste](https://loropos-playground.github.io/evenmoreroles/#/role/journalist) | À chaque réunion, révèle à tous un duo croisé sur une même tâche. |
-| [Docteur](https://loropos-playground.github.io/evenmoreroles/#/role/doctor) | Toute la table apprend le timing approximatif d'un corps signalé. |
+| [Journaliste](https://loropos-playground.github.io/evenmoreroles/#/role/journalist) | À chaque réunion, révèle à tous un duo croisé sur une même tâche, avec le nom de la tâche. |
+| [Docteur](https://loropos-playground.github.io/evenmoreroles/#/role/doctor) | Tant qu'il est vivant, toute la table apprend le timing approximatif d'un corps signalé. |
 | [Hackeur](https://loropos-playground.github.io/evenmoreroles/#/role/hacker) | Au début de chaque réunion, sait combien de joueurs étaient dans chaque salle. |
 | [Balance](https://loropos-playground.github.io/evenmoreroles/#/role/snitch) | Une fois ses tâches finies, voit où sont les Imposteurs. Eux aussi la voient venir. |
-| [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. |
+| [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. Il ne joue jamais avec le Méchant Devin. |
 | [Gentil Devin](https://loropos-playground.github.io/evenmoreroles/#/role/nice-guesser) | Devine le rôle d'un Imposteur ou d'un Neutre en réunion. S'il se trompe, il meurt. |
 | [Maire](https://loropos-playground.github.io/evenmoreroles/#/role/mayor) | Son vote compte double une fois assez de tâches finies. |
 | [Voyante](https://loropos-playground.github.io/evenmoreroles/#/role/voyante) | Vote pour un joueur et reçoit deux rôles possibles, dont le vrai. |
@@ -75,7 +75,7 @@ Ils ne jouent que pour eux-mêmes.
 | Rôle | Pouvoir |
 | --- | --- |
 | [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. |
-| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. |
+| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue quand les vivants huilés et les morts sont au moins 4. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
 | [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
 
@@ -106,6 +106,9 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.
 
+**Si un autre mod, comme BetterVanilla, bloque les messages en `/` :** écris `!role` ou `!task`. Sans le mod, toute la table lit la question, mais la réponse reste privée.
+Les Devins ne peuvent pas utiliser `!guess` sans le mod, car tout le monde verrait qu'ils devinent.
+
 **Avec le mod, les Devins n'ont rien à écrire :** en réunion, ils ont un bouton sur chaque joueur vivant, puis choisissent le rôle dans une liste.
 
 ## Parties Ranked
@@ -118,13 +121,16 @@ Chaque joueur doit être connecté à son compte Among Us : un invité, sans cod
 Quitter une partie Ranked avant la fin, même mort, compte toujours comme une défaite, et les points gagnés pendant la partie sont annulés.
 Il n'y a pas d'exception, même pour un plantage ou une déconnexion : le départ met fin à une série de victoires et s'ajoute à une série de défaites.
 
+Tué au premier tour par un autre joueur, tu ne gagnes et ne perds aucun point. La partie compte quand même comme une victoire ou une défaite,
+et dans ta série, mais pas parmi tes 5 matchs de placement. Quitter la partie reste une défaite.
+
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
 Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman :
 
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |
 | L'enquête | Conseillère, Mercenaire | Voyante, Docteur, Maire, Balance |
-| Le duel des Devins | Inhibiteur, Méchant Devin | Gentil Devin, Traqueur, Journaliste, Agent double |
+| Le duel des Devins | Inhibiteur, Méchant Devin | Gentil Devin, Traqueur, Journaliste, Sniffeur |
 | La nuit grise | Camoufleur, Pingouin | Sniffeur, Hackeur, Juge, Docteur |
 | La malédiction | Sorcière, Contremaître | Juge, Voyante, Tosseur, Maire |
 | La traque | Chasseur de primes, Vampire | Agent double, Balance, Tosseur, Journaliste |

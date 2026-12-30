@@ -16,6 +16,7 @@ internal sealed class Camouflager : MenuRole
     public const string HiddenName = " ";
 
     private const byte Gray = 15;
+    private const float DataDelay = 0.5f; // Le jeu envoie les fiches changées peu après.
     private const float TimeBetweenPlayers = 0.05f; // Pour ne pas tout envoyer d'un coup dans une partie pleine.
 
     private sealed record Look(int Color, string Hat, string Skin, string Visor, string Pet);
@@ -71,6 +72,7 @@ internal sealed class Camouflager : MenuRole
         if (_active || Sabotages.IsAnyActive())
         {
             Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} refusé, {(_active ? "camouflage" : "sabotage")} en cours");
+            StatusLine.Notify(player, _active ? "Camouflage déjà actif" : "Impossible pendant un sabotage", Id);
             return false;
         }
 
@@ -88,7 +90,9 @@ internal sealed class Camouflager : MenuRole
             delay += TimeBetweenPlayers;
         }
 
+        StatusLine.Notify(player, "Camouflage actif", Id);
         RefreshNames();
+        RefreshNamesAfter(delay);
         return true;
     }
 
@@ -128,6 +132,7 @@ internal sealed class Camouflager : MenuRole
 
         _looks.Clear();
         RefreshNames();
+        if (!atOnce) RefreshNamesAfter(delay);
     }
 
     private static void GiveBack(byte id, Look look, bool always = false)
@@ -182,7 +187,16 @@ internal sealed class Camouflager : MenuRole
 
         _grayInMeeting.Clear();
         RefreshNames();
+        if (!atOnce) RefreshNamesAfter(delay);
     }
+
+    // Changer l'apparence d'un joueur renvoie sa fiche, avec son vrai pseudo. Sans le mod, il effacerait les pseudos cachés,
+    // les rôles à côté des pseudos et le « Camouflage actif » du Camoufleur.
+    private static void RefreshNamesAfter(float delay) => Later.Run(delay + DataDelay, () =>
+    {
+        if (!GameState.InGame) return;
+        foreach (var viewer in PlayerControl.AllPlayerControls) RoleDisplay.Refresh(viewer);
+    });
 
     private void RefreshNames()
     {

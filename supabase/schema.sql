@@ -84,7 +84,12 @@ alter table ladder_results add column if not exists guesses    int not null defa
 alter table ladder_results add column if not exists guesses_ok int not null default 0;
 -- Vrai si le joueur a quitté avant la fin, vivant ou mort. `death` garde la cause de sa mort s'il était déjà mort.
 alter table ladder_results add column if not exists left_game boolean not null default false;
+-- Vrai pour un joueur tué au premier tour, avant la première réunion : la partie ne change ni ses points ni son Elo.
+-- Elle compte comme victoire ou défaite, et dans la série, mais pas parmi les 5 matchs de placement.
+alter table ladder_results add column if not exists spared boolean not null default false;
 update ladder_results set left_game = true where death = 'left' and not left_game;
+-- Parties comptées pour le placement : toutes, sauf celles où il a été tué au premier tour.
+alter table ladder_seasons add column if not exists placed int not null default 0;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
 
 -- Les hôtes autorisés à envoyer des parties classées. Seule l'empreinte de leur clé est gardée.
@@ -182,6 +187,18 @@ begin
         insert into ladder_seasons (season, player_id) values (v_season, r.player_id) on conflict do nothing;
         select * into v_state from ladder_seasons where season = v_season and player_id = r.player_id;
 
+        -- Tué au premier tour par un autre joueur : seuls les victoires, les défaites et la série bougent. Celui qui quitte ensuite garde sa défaite.
+        r.spared := coalesce(r.death = 'kill' and r.death_round = 1 and r.killed_by <> r.slot and not r.left_game, false);
+        if r.spared then
+            update ladder_results set spared = true, detail = '[]', placement = v_state.placed < 5, streak_factor = 1,
+                points = 0, elo_before = v_state.elo, elo_after = v_state.elo
+            where game_id = v_game and slot = r.slot;
+            update ladder_seasons set games = games + 1, wins = wins + r.won::int,
+                streak = case when r.won then greatest(streak, 0) + 1 else least(streak, 0) - 1 end
+            where season = v_season and player_id = r.player_id;
+            continue;
+        end if;
+
         r.detail := points_detail(r,
             exists (select 1 from jsonb_to_recordset(payload->'votes') x(voter int, target_role text)
                     where voter = r.slot and lower(target_role) = 'jester'),
@@ -195,16 +212,16 @@ begin
         v_sum := case when r.won then greatest(1, v_sum) else least(-1, v_sum) end;
         v_streak := case when r.won then greatest(v_state.streak, 0) + 1 else least(v_state.streak, 0) - 1 end;
 
-        r.placement := v_state.games < 5;
+        r.placement := v_state.placed < 5;
         r.streak_factor := streak_factor(v_streak);
         r.points := round(v_sum * r.streak_factor * case when r.placement then 2.5 else 1 end);
         r.elo_before := v_state.elo;
         r.elo_after := greatest(0, v_state.elo + r.points);
 
-        update ladder_results set detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
+        update ladder_results set spared = false, detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
             points = r.points, elo_before = r.elo_before, elo_after = r.elo_after
         where game_id = v_game and slot = r.slot;
-        update ladder_seasons set elo = r.elo_after, games = games + 1, wins = wins + r.won::int, streak = v_streak
+        update ladder_seasons set elo = r.elo_after, games = games + 1, placed = placed + 1, wins = wins + r.won::int, streak = v_streak
         where season = v_season and player_id = r.player_id;
     end loop;
 end;
@@ -290,14 +307,30 @@ begin
 end;
 $$;
 
+-- Recalcule les points, l'Elo et les séries d'une saison, dans l'ordre d'arrivée des parties.
+create or replace function recalculate_season(v_season int) returns int
+language plpgsql set search_path = public as $$
+declare
+    v_id    uuid;
+    v_count int := 0;
+begin
+    perform pg_advisory_xact_lock(hashtext('submit_game'));
+    delete from ladder_seasons where season = v_season;
+    for v_id in select game_id from ladder_games where season = v_season order by created_at, ended_at loop
+        perform score_game(v_id);
+        v_count := v_count + 1;
+    end loop;
+    return v_count;
+end;
+$$;
+
 -- Retire une partie, puis recalcule l'Elo et les séries de toute sa saison, dans l'ordre d'arrivée des parties.
 -- À lancer dans SQL Editor : select remove_game('identifiant de la partie');
 create or replace function remove_game(v_game uuid) returns text
 language plpgsql set search_path = public as $$
 declare
     v_season int;
-    v_id     uuid;
-    v_count  int := 0;
+    v_count  int;
 begin
     perform pg_advisory_xact_lock(hashtext('submit_game'));
     select season into v_season from ladder_games where game_id = v_game;
@@ -305,11 +338,7 @@ begin
 
     insert into ladder_removed (game_id, raw) select game_id, raw from ladder_games where game_id = v_game;
     delete from ladder_games where game_id = v_game;
-    delete from ladder_seasons where season = v_season;
-    for v_id in select game_id from ladder_games where season = v_season order by created_at, ended_at loop
-        perform score_game(v_id);
-        v_count := v_count + 1;
-    end loop;
+    v_count := recalculate_season(v_season);
     delete from ladder_players p where not exists (select 1 from ladder_results x where x.player_id = p.id);
     return 'partie retirée, ' || v_count || ' partie(s) recalculée(s)';
 end;
@@ -342,7 +371,8 @@ from (select season_of(now()) as n) s;
 -- Tous les joueurs, avec leur saison en cours. L'Elo reste caché (null) pendant le placement.
 create view leaderboard as
 select p.id, p.last_name, coalesce(s.games, 0) as games, coalesce(s.wins, 0) as wins, coalesce(s.streak, 0) as streak,
-       case when s.games >= 5 then s.elo end as elo
+       case when s.placed >= 5 then s.elo end as elo,
+       coalesce(s.placed, 0) as placed
 from ladder_players p
 left join ladder_seasons s on s.player_id = p.id and s.season = season_of(now())
 -- Sans les joueurs qui n'ont que des essais.
@@ -351,7 +381,7 @@ where exists (select 1 from ladder_seasons x where x.player_id = p.id and x.seas
 -- Elo final de chaque saison terminée, pour les joueurs qui ont fini leur placement.
 create view season_history as
 select player_id, season, elo, games, wins from ladder_seasons
-where season > 0 and season < season_of(now()) and games >= 5;
+where season > 0 and season < season_of(now()) and placed >= 5;
 
 -- Une ligne par joueur et par partie. Les points sont cachés tant que le placement de la saison n'est pas fini.
 create view match_results as
@@ -359,13 +389,13 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok, r.left_game,
+       r.guesses, r.guesses_ok, r.left_game, r.spared,
        r.placement,
-       case when s.games >= 5 then r.points end as points,
-       case when s.games >= 5 then r.detail end as detail,
-       case when s.games >= 5 then r.streak_factor end as streak_factor,
-       case when s.games >= 5 then r.elo_before end as elo_before,
-       case when s.games >= 5 then r.elo_after end as elo_after
+       case when s.placed >= 5 then r.points end as points,
+       case when s.placed >= 5 then r.detail end as detail,
+       case when s.placed >= 5 then r.streak_factor end as streak_factor,
+       case when s.placed >= 5 then r.elo_before end as elo_before,
+       case when s.placed >= 5 then r.elo_after end as elo_after
 from ladder_results r
 join ladder_games g using (game_id)
 join ladder_seasons s on s.season = r.season and s.player_id = r.player_id
@@ -375,7 +405,7 @@ where r.season > 0;
 -- Les essais, avec les mêmes colonnes. Elo et points sont visibles dès la première partie.
 -- La saison affichée est celle en cours, pour que le site les lise comme de vraies parties.
 create view leaderboard_test as
-select p.id, p.last_name, s.games, s.wins, s.streak, s.elo
+select p.id, p.last_name, s.games, s.wins, s.streak, s.elo, s.placed
 from ladder_players p
 join ladder_seasons s on s.player_id = p.id and s.season = 0;
 
@@ -384,7 +414,7 @@ select r.game_id, r.player_id, season_of(now()) as season, g.map_id, g.ended_at,
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok, r.left_game,
+       r.guesses, r.guesses_ok, r.left_game, r.spared,
        r.placement,
        r.points,
        r.detail,
@@ -409,5 +439,8 @@ alter table ladder_removed enable row level security;
 revoke all on ladder_players, ladder_games, ladder_seasons, ladder_results, ladder_hosts, ladder_removed from anon, authenticated;
 revoke all on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test from anon, authenticated;
 grant select on season_info, leaderboard, season_history, match_results, leaderboard_test, match_results_test to anon, authenticated;
-revoke all on function submit_game(jsonb, text), add_host(text), delete_test_games(), score_game(uuid), remove_game(uuid), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
+revoke all on function submit_game(jsonb, text), add_host(text), delete_test_games(), score_game(uuid), recalculate_season(int), remove_game(uuid), points_detail(ladder_results, boolean, int), streak_factor(int) from public, anon, authenticated;
 grant execute on function submit_game(jsonb, text) to anon;
+
+-- Les règles actuelles s'appliquent aussi aux parties déjà enregistrées.
+select recalculate_season(season) as parties_recalculees from (select distinct season from ladder_games) g;

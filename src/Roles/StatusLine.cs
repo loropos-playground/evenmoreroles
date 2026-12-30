@@ -14,6 +14,7 @@ namespace EvenMoreRoles.Roles;
 internal static class StatusLine
 {
     private const float NoticeTime = 5f;
+    private const float ExileWait = 5f; // Au cas où l'écran d'éjection ne serait jamais vu.
     private const float FromTop = 0.57f; // Juste sous la barre des tâches. L'écran fait 6 de haut.
 
     private sealed record Line(string Text, bool OnScreen, bool AboveName);
@@ -23,6 +24,8 @@ internal static class StatusLine
     private static readonly Dictionary<byte, Line> Lines = new();
     private static bool _paused;
     private static bool _meetingSeen;
+    private static bool _exileSeen;
+    private static float? _closedAt;
 
     // Chez chaque joueur qui a le mod : ce qu'il lit lui-même.
     private static string _mine = "";
@@ -43,7 +46,16 @@ internal static class StatusLine
         {
             if (!_paused) return false;
             if (MeetingHud.Instance != null) _meetingSeen = true;
-            else if (_meetingSeen && ExileController.Instance == null) _paused = false;
+            else if (_meetingSeen && ExileController.Instance != null) _exileSeen = true;
+            else if (_meetingSeen)
+            {
+                // Il peut y avoir un instant vide entre la fin du vote et l'écran d'éjection : la manche ne reprend qu'après cet écran.
+                _closedAt ??= Time.time;
+                if (!_exileSeen && Time.time < _closedAt + ExileWait) return true;
+                _paused = false;
+                Plugin.Logger.LogInfo($"{Time.time:0.0} s : reprise de la manche{(_exileSeen ? "" : ", sans écran d'éjection vu")}");
+            }
+
             return _paused;
         }
     }
@@ -93,7 +105,8 @@ internal static class StatusLine
     {
         Lines.Clear();
         Alerts.Clear();
-        _paused = _meetingSeen = false;
+        _paused = _meetingSeen = _exileSeen = false;
+        _closedAt = null;
         _mine = "";
     }
 
@@ -104,7 +117,8 @@ internal static class StatusLine
     {
         if (!GameState.AmHost) return;
         _paused = true;
-        _meetingSeen = false;
+        _meetingSeen = _exileSeen = false;
+        _closedAt = null;
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             if (player == null || player.Data == null || player.Data.Disconnected) continue;

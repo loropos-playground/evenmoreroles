@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Docteur : quand un corps est signalé, toute la table apprend depuis combien de temps environ ce joueur est mort.
-/// Il suffit qu'il soit dans la partie, même mort.
+/// Une fois mort, il ne donne plus rien, même pour son propre corps.
 /// </summary>
 [HarmonyPatch]
 internal sealed class Doctor : CustomRole
@@ -23,7 +23,7 @@ internal sealed class Doctor : CustomRole
     public override string Name => "Docteur";
     public override string Blurb => "La table apprend depuis quand un corps signalé est mort";
     public override string Description => "Grâce à lui, toute la table apprend le timing approximatif d'un corps signalé. " +
-        "Si les communications sont sabotées, le timing n'est pas donné.";
+        "Si les communications sont sabotées, ou s'il est mort, le timing n'est pas donné.";
     public override Team Team => Team.Crewmate;
 
     public override void OnGameStart() => DeathTimes.Clear();
@@ -59,7 +59,7 @@ internal sealed class Doctor : CustomRole
     private static Doctor? Find()
     {
         foreach (var data in GameData.Instance.AllPlayers)
-            if (data != null && !data.Disconnected && CustomRoles.Of(data.PlayerId) is Doctor role) return role;
+            if (data != null && CustomRoles.Of(data.PlayerId) is Doctor role && VotePower.FindAlive(data.PlayerId) != null) return role;
         return null;
     }
 }

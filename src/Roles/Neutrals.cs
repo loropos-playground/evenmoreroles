@@ -96,6 +96,7 @@ internal sealed class Taskito : NeutralRole
 /// <summary>Pyromane : il huile un joueur en restant immobile près de lui, ou en votant pour lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
 internal sealed class Arsonist : NeutralRole
 {
+    private const int WarnedFrom = 4; // Joueurs vivants huilés et joueurs morts.
     private const float StillDistance = 0.1f; // La position reçue d'un autre joueur tremble un peu.
 
     private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f);
@@ -107,7 +108,7 @@ internal sealed class Arsonist : NeutralRole
     private float _started;
     private float _nextAt;
     private Vector2 _place; // Où il se trouvait au début de l'huilage.
-    private bool _isMeeting;
+    private bool _isNewRound; // Le cooldown repart en entier quand les joueurs peuvent bouger, au début de la partie comme après une réunion.
     private bool _isReadyShown;
 
     public Arsonist()
@@ -126,8 +127,8 @@ internal sealed class Arsonist : NeutralRole
     {
         _oiled.Clear();
         _target = null;
-        _nextAt = 0f;
-        _isMeeting = _isReadyShown = false;
+        _isReadyShown = false;
+        _isNewRound = true;
     }
 
     public override void OnStolen(byte thief)
@@ -143,14 +144,40 @@ internal sealed class Arsonist : NeutralRole
     public override void BeforeMeeting()
     {
         _target = null;
-        _isMeeting = true;
+        _isNewRound = true;
+    }
+
+    /// <summary>
+    /// La table apprend qui est huilé dès que les joueurs vivants huilés et les morts sont assez nombreux.
+    /// S'il s'est huilé lui-même, il est dans la liste : son absence le trahirait.
+    /// </summary>
+    public override void OnMeetingStart(PlayerControl player)
+    {
+        var (alive, dead) = (0, 0);
+        var oiled = new List<string>();
+        foreach (var data in GameData.Instance.AllPlayers)
+        {
+            if (data == null) continue;
+            if (data.IsDead) dead++;
+            else if (VotePower.FindAlive(data.PlayerId) is { } other)
+            {
+                alive++;
+                if (_oiled.Contains(data.PlayerId)) oiled.Add(Highlight.Bold(ModMessage.PlainName(other)));
+            }
+        }
+
+        if (oiled.Count == 0 || oiled.Count + dead < WarnedFrom) return;
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId}, la table est prévenue : {oiled.Count} vivant(s) huilé(s) sur {alive}, {dead} mort(s)");
+        var players = oiled.Count > 1 ? "joueurs vivants" : "joueur vivant";
+        Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(Highlight.Paint(Name, Team),
+            $"Un Pyromane a huilé {Highlight.Bold($"{oiled.Count}")} {players} sur {Highlight.Bold($"{alive}")} : {string.Join(", ", oiled)}. Il gagne si tous les joueurs vivants sont huilés."));
     }
 
     // Son vote huile aussi, et compte comme un vrai vote. Il peut se huiler lui-même, mais cela ne compte pas pour gagner.
     public override bool UsesVote(PlayerControl voter, PlayerControl target)
     {
         if (!_oiled.Add(target.PlayerId)) return false;
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {voter.PlayerId} huile {target.PlayerId} par son vote");
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, {voter.PlayerId} huile {target.PlayerId} par son vote");
         ModMessage.SendPrivate(voter, Highlight.Paint(Name, Team), target.PlayerId == voter.PlayerId
             ? "Tu t'es huilé toi-même. Cela ne compte pas pour gagner."
             : $"{Highlight.Bold(ModMessage.PlainName(target))} est huilé, et ton vote compte.");
@@ -160,10 +187,11 @@ internal sealed class Arsonist : NeutralRole
 
     public override void OnUpdate(PlayerControl player)
     {
-        if (_isMeeting)
+        if (_isNewRound)
         {
-            _isMeeting = false;
+            _isNewRound = false;
             WaitCooldown();
+            Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, cooldown de {_cooldown.Value:0.#} s au début de la manche");
         }
 
         var others = new List<PlayerControl>();
@@ -214,7 +242,7 @@ internal sealed class Arsonist : NeutralRole
         _target = null;
         WaitCooldown();
         RoleDisplay.Refresh(player, new List<byte> { target.PlayerId });
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} huile {target.PlayerId}");
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, {player.PlayerId} huile {target.PlayerId}");
     }
 }
 

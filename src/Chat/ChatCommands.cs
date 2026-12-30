@@ -9,6 +9,7 @@ namespace EvenMoreRoles.Chat;
 
 /// <summary>
 /// Commandes du chat, pour tous les joueurs. L'hôte les lit et répond toujours en privé.
+/// « ! » remplace « / » pour les joueurs dont un autre mod bloque les messages en « / ». Toute la table lit alors la question.
 /// Avec « /cmd » devant, les serveurs officiels n'envoient le message qu'à l'hôte. Sans cela, tout le monde voit la question.
 /// </summary>
 [HarmonyPatch]
@@ -58,6 +59,14 @@ internal static class ChatCommands
 
         // Avec le mod, la question reste privée sans avoir à écrire « /cmd ».
         var text = field.Text.Trim();
+        if (IsShouted(text))
+        {
+            // Envoyée directement : un autre mod pourrait bloquer un message en « / » écrit dans le champ.
+            PlayerControl.LocalPlayer.RpcSendChat(PrivatePrefix + " " + WithoutPrefix(text)[1..]);
+            field.Clear();
+            return false;
+        }
+
         if (!StartsWithWord(text, PrivatePrefix)) field.textArea.SetText($"{PrivatePrefix} {text[1..]}", "");
         return true;
     }
@@ -66,6 +75,13 @@ internal static class ChatCommands
     {
         if (TryParsePower(text, out var command, out var arguments))
         {
+            // L'hôte n'envoie jamais ses commandes : les siennes restent privées.
+            if (IsShouted(text) && !player.AmOwner)
+            {
+                ModMessage.SendPrivate(player, "Commande", $"Cette commande ne marche pas avec « ! » : toute la table la voit. Écris <b>/cmd {command}</b>.");
+                return true;
+            }
+
             MeetingCommandRole.Run(player, command, arguments);
             return true;
         }
@@ -126,8 +142,11 @@ internal static class ChatCommands
     private static string WithoutPrefix(string? text)
     {
         text = text?.Trim().Normalize(NormalizationForm.FormC) ?? ""; // Certains claviers envoient l'accent à part.
+        if (IsShouted(text)) text = "/" + text[1..];
         return StartsWithWord(text, PrivatePrefix) ? "/" + text[PrivatePrefix.Length..].TrimStart().TrimStart('/') : text;
     }
+
+    private static bool IsShouted(string text) => text.TrimStart().StartsWith('!');
 
     private static bool StartsWithWord(string text, string word) =>
         text.StartsWith(word, StringComparison.OrdinalIgnoreCase) && (text.Length == word.Length || char.IsWhiteSpace(text[word.Length]));

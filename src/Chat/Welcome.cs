@@ -27,7 +27,8 @@ internal static class Welcome
         "<b>/role</b> : voir les rôles actifs\n" +
         "<b>/role Conseillère</b> ou <b>/r conseillere</b> : voir la description d'un rôle\n" +
         "En réunion, écris plutôt <b>/cmd role Conseillère</b> : les autres joueurs ne verront pas ta question." +
-        (Settings.GameSettings.TaskCommand.Enabled ? "\n<b>/task</b> : une fois mort, valider tes tâches de Coéquipier sans les faire" : "");
+        (Settings.GameSettings.TaskCommand.Enabled ? "\n<b>/task</b> : une fois mort, valider tes tâches de Coéquipier sans les faire" : "") +
+        $"\nSi un autre mod bloque « / », écris <b>!role</b>{(Settings.GameSettings.TaskCommand.Enabled ? " ou <b>!task</b>" : "")}.";
 
     // Par numéro de joueur dans le jeu. Un joueur qui part et revient en a un nouveau.
     private static readonly HashSet<int> Greeted = new();
