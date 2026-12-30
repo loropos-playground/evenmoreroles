@@ -33,7 +33,7 @@ internal static class RankedMode
         new("Le duel des Devins", "inhibitor", "evil-guesser", "nice-guesser", "tracker", "journalist", "sniffeur"),
         new("La nuit grise", "camouflager", "penguin", "sniffeur", "hacker", JudgePower.Id, "doctor"),
         new("La malédiction", "witch", "deathtask", JudgePower.Id, "voyante", "tosseur", "mayor"),
-        new("La traque", "bounty-hunter", "vampire", "double-agent", "snitch", "tosseur", "journalist")
+        new("La traque", "bounty-hunter", "vampire", "sniffeur", "snitch", "tosseur", "journalist")
     }.SelectMany(composition => Neutrals.SelectMany((first, index) => Neutrals.Skip(index + 1)
         .Select(second => composition with { Ids = composition.Ids.Append(first).Append(second).ToArray() }))).ToArray();
 
