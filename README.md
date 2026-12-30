@@ -126,6 +126,8 @@ et dans ta série, mais pas parmi tes 5 matchs de placement. Quitter la partie r
 
 Chaque joueur tué par une marque de la Sorcière lui rapporte 3 points, sans maximum. Un kill normal en rapporte 2, jusqu'à 8 points par partie.
 
+Un Coéquipier qui vote contre le Bouffon perd 5 points. Si le Bouffon est éjecté à cette réunion, il en perd 5 de plus.
+
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
 Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman. Le Bouffon est dans une partie sur quatre :
 

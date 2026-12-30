@@ -90,6 +90,8 @@ alter table ladder_results add column if not exists mark_kills int not null defa
 -- Elle compte comme victoire ou défaite, et dans la série, mais pas parmi les 5 matchs de placement.
 alter table ladder_results add column if not exists spared boolean not null default false;
 update ladder_results set left_game = true where death = 'left' and not left_game;
+-- Vrai pour un Coéquipier qui a voté contre le Bouffon à la réunion où celui-ci a été éjecté. Déduit des votes et des éjections.
+alter table ladder_results add column if not exists jester_out boolean not null default false;
 -- Parties comptées pour le placement : toutes, sauf celles où il a été tué au premier tour.
 alter table ladder_seasons add column if not exists placed int not null default 0;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
@@ -146,6 +148,8 @@ language sql immutable set search_path = public as $$
         -- Quitter avant la fin, vivant ou mort : défaite sèche, sans aucune action comptée, ni bonus ni malus.
         (2, 'votes',       case when r.team = 'crewmate' and not r.left_game then least(6, 2 * r.good_votes) end),
         (3, 'jester',      case when r.team = 'crewmate' and not r.left_game and jester_vote then -5 end),
+        -- Le Bouffon a été éjecté avec sa voix : 5 points de perte en plus de ceux du vote.
+        (3.5, 'jester_out', case when r.team = 'crewmate' and not r.left_game and r.jester_out then -5 end),
         (4, 'ejections',   case when r.team = 'impostor' and not r.left_game then 3 * ejections end),
         (5, 'kills',       case when r.team = 'impostor' and not r.left_game then least(8, 2 * (r.kills - r.mark_kills)) end),
         -- Kill par marque : 3 points chacun, sans maximum, à la place des 2 points d'un kill.
@@ -191,10 +195,15 @@ begin
         insert into ladder_seasons (season, player_id) values (v_season, r.player_id) on conflict do nothing;
         select * into v_state from ladder_seasons where season = v_season and player_id = r.player_id;
 
+        r.jester_out := r.team = 'crewmate' and exists (
+            select 1 from jsonb_to_recordset(payload->'votes') v(meeting int, voter int, target int, target_role text)
+            join jsonb_to_recordset(payload->'ejections') e(meeting int, target int) on e.meeting = v.meeting and e.target = v.target
+            where v.voter = r.slot and lower(v.target_role) = 'jester');
+
         -- Tué au premier tour par un autre joueur : seuls les victoires, les défaites et la série bougent. Celui qui quitte ensuite garde sa défaite.
         r.spared := coalesce(r.death = 'kill' and r.death_round = 1 and r.killed_by <> r.slot and not r.left_game, false);
         if r.spared then
-            update ladder_results set spared = true, detail = '[]', placement = v_state.placed < 5, streak_factor = 1,
+            update ladder_results set spared = true, jester_out = r.jester_out, detail = '[]', placement = v_state.placed < 5, streak_factor = 1,
                 points = 0, elo_before = v_state.elo, elo_after = v_state.elo
             where game_id = v_game and slot = r.slot;
             update ladder_seasons set games = games + 1, wins = wins + r.won::int,
@@ -222,7 +231,7 @@ begin
         r.elo_before := v_state.elo;
         r.elo_after := greatest(0, v_state.elo + r.points);
 
-        update ladder_results set spared = false, detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
+        update ladder_results set spared = false, jester_out = r.jester_out, detail = r.detail, placement = r.placement, streak_factor = r.streak_factor,
             points = r.points, elo_before = r.elo_before, elo_after = r.elo_after
         where game_id = v_game and slot = r.slot;
         update ladder_seasons set elo = r.elo_after, games = games + 1, placed = placed + 1, wins = wins + r.won::int, streak = v_streak
@@ -394,7 +403,7 @@ select r.game_id, r.player_id, r.season, g.map_id, g.ended_at, extract(epoch fro
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok, r.left_game, r.spared, r.mark_kills,
+       r.guesses, r.guesses_ok, r.left_game, r.spared, r.mark_kills, r.jester_out,
        r.placement,
        case when s.placed >= 5 then r.points end as points,
        case when s.placed >= 5 then r.detail end as detail,
@@ -419,7 +428,7 @@ select r.game_id, r.player_id, season_of(now()) as season, g.map_id, g.ended_at,
        r.color, r.role, r.team, r.add_ons, r.won, r.death, k.player_id as killed_by, k.name as killer_name,
        r.death_round, r.lived, r.first_death, r.kills, r.tasks_done, r.tasks_total, r.task_time,
        r.votes, r.good_votes, r.skips, r.verdicts, r.verdicts_ok, r.sheriff_kills, r.sheriff_ok, r.reports, r.buzzes,
-       r.guesses, r.guesses_ok, r.left_game, r.spared, r.mark_kills,
+       r.guesses, r.guesses_ok, r.left_game, r.spared, r.mark_kills, r.jester_out,
        r.placement,
        r.points,
        r.detail,
