@@ -4,7 +4,7 @@ namespace EvenMoreRoles.Roles;
 
 /// <summary>
 /// Agent double : un Coéquipier que les Imposteurs prennent pour l'un des leurs. Ils voient son pseudo en rouge, un rôle Imposteur à côté.
-/// L'écran de début ne le trahit pas : chaque Imposteur s'y voit seul (HiddenAllies). Il peut être tué normalement, et ne sait pas qui sont les Imposteurs.
+/// Sans le mod, il manque à leur écran de début (HiddenAllies). Il peut être tué normalement, et ne sait pas qui sont les Imposteurs.
 /// </summary>
 internal sealed class DoubleAgent : CustomRole
 {

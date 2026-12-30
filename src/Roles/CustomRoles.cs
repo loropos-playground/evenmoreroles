@@ -155,7 +155,6 @@ internal static class CustomRoles
         NotPlainCrewmates.Clear();
         Impostors.Clear();
         RobbedNeutrals.Clear();
-        HiddenAllies.Clear();
         RoleTasks.OnGameStart();
         _impostorsSeen = 0;
         _hostChoice = null;
@@ -193,17 +192,9 @@ internal static class CustomRoles
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
-    private static bool SetRole(PlayerControl __instance, ref RoleTypes roleType, bool canOverrideRole)
-    {
-        if (!_selecting) return true;
-        Assign(__instance, ref roleType);
-        if (!RoleManager.IsImpostorRole(roleType)) return true;
-        HiddenAllies.Hold(__instance, roleType, canOverrideRole);
-        return false;
-    }
-
     private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
     {
+        if (!_selecting) return;
         if (_testing)
         {
             if (_hostChoice != null && __instance.AmOwner)
@@ -255,13 +246,6 @@ internal static class CustomRoles
     {
         if (!_selecting) return;
         _selecting = false;
-        // Même après une erreur : sans les rôles des Imposteurs, les autres joueurs resteraient bloqués au début.
-        try { FinishDraw(); }
-        finally { HiddenAllies.SendAll(); }
-    }
-
-    private static void FinishDraw()
-    {
         VanillaRoles.RestoreAfterDraw();
         if (ImpostorSlots.Count > 0)
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");

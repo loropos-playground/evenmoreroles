@@ -72,7 +72,7 @@ internal static class RoleDisplay
         if (DoubleAgent.Fools(player.Data, viewer.Data))
             return !KnowsAllyRoles(viewer.PlayerId) ? DoubleAgent.PaintRed(name) : WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
         if (!AreAllies(player.Data, viewer.Data)) return name;
-        name = DoubleAgent.PaintRed(name); // Leur jeu ne le fait pas toujours : ils ont d'abord reçu leurs alliés comme Coéquipiers.
+        name = DoubleAgent.PaintRed(name); // Le jeu ne le fait pas pour un converti.
         return KnowsAllyRoles(viewer.PlayerId) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
 

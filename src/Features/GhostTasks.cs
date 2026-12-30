@@ -22,6 +22,7 @@ internal static class GhostTasks
     private const float ClearDelay = 1f; // Le temps que sa dernière tâche soit cochée chez lui.
 
     private static readonly Dictionary<byte, float> Left = new(); // Temps restant avant la prochaine tâche de chaque joueur.
+    private static readonly HashSet<byte> ToEmpty = new(); // Ceux qui attendent leur liste vide.
     private static readonly HashSet<byte> Users = new(); // Ceux qui ont écrit la commande, même s'ils ont tout fini.
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
@@ -29,6 +30,7 @@ internal static class GhostTasks
     {
         Left.Clear();
         Users.Clear();
+        ToEmpty.Clear();
     }
 
     /// <summary>Un joueur a écrit la commande. L'hôte lui répond en privé.</summary>
@@ -43,7 +45,7 @@ internal static class GhostTasks
 
         var (done, total) = TaskCount.Of(player.Data);
         Users.Add(player.PlayerId);
-        EmptyList(player.Data);
+        ToEmpty.Add(player.PlayerId);
         if (done >= total) return "Toutes tes tâches sont déjà validées.";
         if (Left.TryAdd(player.PlayerId, TimeBetweenTasks)) Plugin.Logger.LogInfo($"Tâches : {player.PlayerId} utilise /task, {done}/{total}");
         return $"Tu n'as plus rien à faire : tes tâches se valident toutes seules, une toutes les {TimeBetweenTasks:0} secondes hors réunion. Tu en es à {done}/{total}.";
@@ -54,7 +56,11 @@ internal static class GhostTasks
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update()
     {
-        if (Left.Count == 0 || !GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null || StatusLine.IsPaused) return;
+        if (Left.Count == 0 && ToEmpty.Count == 0 || !GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null || StatusLine.IsPaused) return;
+        // Jamais pendant une réunion ni une éjection : par prudence, rien ne change alors chez un joueur sans le mod.
+        foreach (var id in ToEmpty)
+            if (GameData.Instance.GetPlayerById(id) is { Disconnected: false, IsDead: true } data && data.Object != null) EmptyList(data);
+        ToEmpty.Clear();
         foreach (var id in Left.Keys.ToList())
         {
             Left[id] -= Time.deltaTime;
@@ -90,7 +96,7 @@ internal static class GhostTasks
         Plugin.Logger.LogInfo($"Tâches : {id} en est à {done}/{total}");
         if (done < total) return true;
         ModMessage.SendPrivate(data.Object, Title, "Toutes tes tâches sont validées.");
-        Later.Run(ClearDelay, () => { if (data != null && !data.Disconnected && data.Object != null && GameState.InGame) EmptyList(data); }); // Au cas où il en resterait.
+        Later.Run(ClearDelay, () => ToEmpty.Add(id)); // Au cas où il en resterait.
         return false;
     }
 

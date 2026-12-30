@@ -80,8 +80,8 @@ Avec le mod, `!` devient `/cmd` et part directement.
 
 ## Écran de début
 
-`src/Roles/HiddenAllies.cs` : chaque Imposteur s'y voit seul. Pendant le tirage, l'hôte garde les rôles des Imposteurs et les envoie après les autres,
-joueur par joueur : un allié arrive d'abord comme Coéquipier, puis avec son vrai rôle 4 s après l'écran de début.
+`src/Roles/HiddenAllies.cs` : avec le mod, un Imposteur s'y voit seul. Sans le mod, il voit ses vrais alliés. Ne jamais envoyer un allié comme Coéquipier :
+une fois éjecté, un Imposteur sans le mod restait sur un écran noir (0.40.0 et 0.40.1).
 
 ## Noms des rôles
 
