@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.40.2). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.40.3). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -75,7 +75,7 @@ Ils ne jouent que pour eux-mêmes.
 | Rôle | Pouvoir |
 | --- | --- |
 | [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. |
-| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue quand les vivants huilés et les morts sont au moins 4. |
+| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue quand les vivants huilés et les morts sont au moins 4, puis à chaque réunion tant qu'il est en vie. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
 | [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
 

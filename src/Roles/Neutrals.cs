@@ -108,6 +108,7 @@ internal sealed class Arsonist : NeutralRole
     private float _started;
     private float _nextAt;
     private Vector2 _place; // Où il se trouvait au début de l'huilage.
+    private bool _isTableWarned;
     private bool _isNewRound; // Le cooldown repart en entier quand les joueurs peuvent bouger, au début de la partie comme après une réunion.
     private bool _isReadyShown;
 
@@ -127,7 +128,7 @@ internal sealed class Arsonist : NeutralRole
     {
         _oiled.Clear();
         _target = null;
-        _isReadyShown = false;
+        _isReadyShown = _isTableWarned = false;
         _isNewRound = true;
     }
 
@@ -149,6 +150,7 @@ internal sealed class Arsonist : NeutralRole
 
     /// <summary>
     /// La table apprend qui est huilé dès que les joueurs vivants huilés et les morts sont assez nombreux.
+    /// Ensuite, le rappel revient à chaque réunion tant qu'il est en vie, même si tous les joueurs huilés sont morts.
     /// S'il s'est huilé lui-même, il est dans la liste : son absence le trahirait.
     /// </summary>
     public override void OnMeetingStart(PlayerControl player)
@@ -166,11 +168,14 @@ internal sealed class Arsonist : NeutralRole
             }
         }
 
-        if (oiled.Count == 0 || oiled.Count + dead < WarnedFrom) return;
+        if (!_isTableWarned && (oiled.Count == 0 || oiled.Count + dead < WarnedFrom)) return;
+        _isTableWarned = true;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId}, la table est prévenue : {oiled.Count} vivant(s) huilé(s) sur {alive}, {dead} mort(s)");
         var players = oiled.Count > 1 ? "joueurs vivants" : "joueur vivant";
-        Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(Highlight.Paint(Name, Team),
-            $"Un Pyromane a huilé {Highlight.Bold($"{oiled.Count}")} {players} sur {Highlight.Bold($"{alive}")} : {string.Join(", ", oiled)}. Il gagne si tous les joueurs vivants sont huilés."));
+        var text = oiled.Count == 0
+            ? $"Le Pyromane est toujours en vie. Pour l'instant, aucun des {Highlight.Bold($"{alive}")} joueurs vivants n'est huilé."
+            : $"Un Pyromane a huilé {Highlight.Bold($"{oiled.Count}")} {players} sur {Highlight.Bold($"{alive}")} : {string.Join(", ", oiled)}.";
+        Later.Run(RoleBriefing.Duration, () => ModMessage.SendPublic(Highlight.Paint(Name, Team), $"{text} Il gagne si tous les joueurs vivants sont huilés."));
     }
 
     // Son vote huile aussi, et compte comme un vrai vote. Il peut se huiler lui-même, mais cela ne compte pas pour gagner.
