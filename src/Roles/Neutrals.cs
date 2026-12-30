@@ -57,8 +57,7 @@ internal sealed class Jester : NeutralRole
     public override string Id => "jester";
     public override string Name => "Bouffon";
     public override string Blurb => "Fais-toi éjecter par un vote";
-    public override string Description => "Son seul but est de se faire éjecter. Il doit paraître suspect sans que cela se voie trop. S'il est éjecté à la suite d'un vote, il gagne seul." +
-        (_crewmateAt.Value > 0f ? $" À {(int)_crewmateAt.Value} joueurs en vie ou moins, il devient Coéquipier." : "");
+    public override string Description => "Son seul but est de se faire éjecter. Il doit paraître suspect sans que cela se voie trop. S'il est éjecté à la suite d'un vote, il gagne seul.";
 
     // Jamais pendant une réunion : un joueur mort pendant celle-ci ne change rien avant sa fin.
     public override void OnUpdate(PlayerControl player)
