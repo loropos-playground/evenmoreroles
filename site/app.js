@@ -41,6 +41,8 @@ const NONE = `<span class="none">–</span>`;
 const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : NONE;
 const mmss = s => s == null || Number.isNaN(s) ? NONE : `${Math.floor(s / 60)}:${String(Math.round(s % 60) % 60).padStart(2, "0")}`;
 const dec = n => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+// Matchs de placement déjà comptés. La base donne « placed » depuis la règle du premier tour ; avant, toutes les parties comptaient.
+const placed = p => p.placed ?? p.games;
 const signed = n => `<span class="${n > 0 ? "up" : n < 0 ? "down" : "dim"}">${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}</span>`;
 const sum = (a, f) => a.reduce((t, v) => t + (f(v) || 0), 0);
 const mean = a => a.length ? sum(a, v => v) / a.length : null;
@@ -88,7 +90,7 @@ async function data() {
 // La base cache déjà l’Elo et les points d’un joueur en placement. Le site les retire aussi, pour ne jamais les montrer.
 const HIDDEN = { points: null, detail: null, streak_factor: null, elo_before: null, elo_after: null };
 function take(d) {
-  const wait = new Set(d.players.filter(p => p.elo == null || p.games < PLACEMENT).map(p => p.id));
+  const wait = new Set(d.players.filter(p => p.elo == null || placed(p) < PLACEMENT).map(p => p.id));
   season = d.season; history = d.history;
   rows = d.rows.map(v => v.season === season.season && wait.has(v.player_id) ? { ...v, ...HIDDEN } : v).sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
   latest = rows[0]?.game_id ?? null;
@@ -144,7 +146,7 @@ function refresh() {
   scrollTo(0, y);
 }
 const ranked = () => players.filter(p => p.elo != null).sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.last_name.localeCompare(b.last_name)).map((p, i) => ({ ...p, rank: i + 1 }));
-const placing = () => players.filter(p => p.elo == null && p.games > 0).sort((a, b) => b.games - a.games || a.last_name.localeCompare(b.last_name));
+const placing = () => players.filter(p => p.elo == null && p.games > 0).sort((a, b) => placed(b) - placed(a) || b.games - a.games || a.last_name.localeCompare(b.last_name));
 
 /* ---------- favoris : gardés dans le navigateur, sans compte ---------- */
 const FK = "emr-favoris";
@@ -258,8 +260,8 @@ function fillLadder() {
   $("empty").hidden = vis.length > 0 || visWait.length > 0 && !!q;
   $("empty").textContent = q ? "Aucun joueur ne porte ce nom." : wait.length ? "Personne n’a encore fini son placement cette saison." : "Aucune partie classée cette saison pour l’instant.";
   $("placing").hidden = !visWait.length;
-  $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(p.games)}<small>${p.games}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
-  $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${s.games}/${PLACEMENT})</p>${steps(s.games)}<p class="dim">Son Elo reste caché jusqu’à la ${PLACEMENT}e partie.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
+  $("placingRows").innerHTML = visWait.map(p => `<li class="role row wait ${p.id === s.id ? "on" : ""}">${name(p)}${steps(placed(p))}<small>${placed(p)}/${PLACEMENT}</small><div class="lg">${quick("p", p.id, p.last_name)}</div></li>`).join("");
+  $("det").innerHTML = s ? `<div class="top">${av(s.last_name, "l")}<h2 class="big">${esc(s.last_name)}</h2>${s.elo == null ? `<p>En placement (${placed(s)}/${PLACEMENT})</p>${steps(placed(s))}<p class="dim">Son Elo reste caché jusqu’à son ${PLACEMENT}e match de placement.</p>` : `<p>${division(s.elo)}</p><p class="elo">${num(s.elo)}</p><p>Rang ${s.rank}</p>`}<div class="acts"><a class="btn" href="#/joueur/${s.id}">Ouvrir la fiche</a>${star("p", s.id, s.last_name)}</div></div>
   ${s.elo == null ? "" : `<section class="sec"><h2>Prochaine division</h2>${progress(s.elo)}</section>`}
   <section class="sec"><h2>Cette saison</h2><dl><div class="kv"><dt>Victoires</dt><dd>${s.wins}</dd></div><div class="kv"><dt>Défaites</dt><dd>${s.games - s.wins}</dd></div><div class="kv"><dt>Série en cours</dt><dd>${streakText(s.streak)}</dd></div>${s.elo == null ? "" : `<div class="kv"><dt>Dernière partie</dt><dd>${lastPoints(s)}</dd></div>`}</dl></section>` : "";
 }
@@ -278,7 +280,7 @@ function playerView(id, tab) {
   if (!TABS.some(t => t[0] === tab)) tab = "resume";
   const g = p.rows, colors = count(g, v => v.color || null);
   const body = { resume: tabResume, stats: tabStats, roles: tabRoles, parties: tabGames, ranked: tabRanked }[tab](p, g, colors);
-  const state = p.elo == null ? `En placement (${p.games}/${PLACEMENT})` : `${division(p.elo)} · ${num(p.elo)} Elo · rang ${p.rank}`;
+  const state = p.elo == null ? `En placement (${placed(p)}/${PLACEMENT})` : `${division(p.elo)} · ${num(p.elo)} Elo · rang ${p.rank}`;
   return [p.last_name, `<header class="head">${crumb("Classement", "", p.last_name)}<div class="right">${star("p", p.id, p.last_name)}</div></header>
   <div class="cols"><div class="list"><div class="sheet"><div class="id">${colors.length ? dot(COLORS[colors[0][0]] ?? "var(--t3)", 48) : av(p.last_name, "l")}<div><h1>${esc(p.last_name)}</h1><p>${state}</p></div></div>
   <nav class="tabs" aria-label="Sections de la fiche">${TABS.map(([k, l]) => `<a href="#/joueur/${p.id}${k === "resume" ? "" : "/" + k}" ${k === tab ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav>${body}</div></div></div>`];
@@ -296,7 +298,7 @@ function tabResume(p, g) {
   const mate = Object.entries(duo).filter(d => d[1][0]).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1])[0];
   const who = c => `<a class="lk" href="#/joueur/${esc(c)}">${esc(nameOf(c) ?? "?")}</a>`;
   const wins = g.filter(v => v.won).length;
-  return (p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(p.games)}<p class="note">${p.games ? `Encore ${plural(PLACEMENT - p.games, "partie")} avant de découvrir son Elo.` : "Aucune partie classée cette saison."}</p></div>` : `<div class="pan prog"><h2>${division(p.elo)}</h2>${progress(p.elo)}</div>`)
+  return (p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(placed(p))}<p class="note">${p.games ? `Encore ${plural(PLACEMENT - placed(p), "partie")} avant de découvrir son Elo.` : "Aucune partie classée cette saison."}</p></div>` : `<div class="pan prog"><h2>${division(p.elo)}</h2>${progress(p.elo)}</div>`)
     + cells([[g.length, "parties, toutes saisons", I.games], [pct(wins, g.length), "victoires", I.wins], [pct(g.filter(v => !v.death).length, g.length), "parties finies vivant", I.alive], [impG.length ? dec(sum(impG, v => v.kills) / impG.length) : null, "kills par partie en Imposteur", I.kills]],
     [[pct(sum(crew, v => v.good_votes), votes), "bons votes (Coéquipier)", I.vote], [streakText(p.streak), "série en cours", I.streak], [plural(best, "victoire"), "meilleure série", I.best], [g.length ? plural(Math.max(...g.map(v => v.kills)), "kill") : null, "record en une partie", I.medal]])
     + `<div class="pans">${pan("Victoires par camp", `<ul>${CAMPS.map(k => { const t = g.filter(v => v.team === k), w = t.filter(v => v.won).length; return `<li class="lb"><div>${dot(col(k))}<span class="nm">${TEAMS[k][0]}</span><b>${pct(w, t.length)}</b><span class="q">${w}/${t.length}</span></div><div class="bar"><i style="--c:${col(k)};width:${t.length ? 100 * w / t.length : 0}%"></i></div></li>`; }).join("")}</ul>`)}
@@ -332,12 +334,13 @@ function death(v) {
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
 function detail(v) {
+  if (v.spared) return `<ul class="pts"><li>Tué au premier tour <b>0 point</b></li></ul>`;
   return `<ul class="pts">${v.detail.map(([k, n]) => `<li>${k === "loss" && quit(v) ? "Partie quittée" : esc(REASONS[k]?.(v, n) ?? k)} ${signed(n)}</li>`).join("")}${+v.streak_factor > 1 ? `<li>Série de ${v.won ? "victoires" : "défaites"} <b>${factor(v.streak_factor)}</b></li>` : ""}${v.placement ? `<li>Placement <b>${factor(PLACEMENT_FACTOR)}</b></li>` : ""}</ul>`;
 }
 function tabGames(p, g) {
   if (!g.length) return `<p class="dim">Aucune partie classée.</p>`;
   const list = g.slice(0, 20), pts = list.some(v => v.points != null), wait = list.some(v => v.points == null);
-  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th>${pts ? `<th class="n" scope="col">Points</th>` : ""}<th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th></tr></thead><tbody>${list.map((v, i) => `<tr class="row"><td>${v.points == null ? when(v.ended_at) : `<button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button>`}</td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td>${pts ? `<td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td>` : ""}<td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td></tr>${v.points == null ? "" : `<tr class="more" id="d${i}" data-game="${esc(v.game_id)}" hidden><td colspan="7">${detail(v)}</td></tr>`}`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${list.length} dernières parties.` : "Sa seule partie."}${pts ? " Clique sur une partie pour voir le détail de ses points." : ""}${wait ? ` Les points restent cachés pendant les ${PLACEMENT} matchs de placement.` : ""}</p>`;
+  return `<div class="box"><table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Rôle</th><th scope="col">Résultat</th>${pts ? `<th class="n" scope="col">Points</th>` : ""}<th class="n" scope="col">Kills</th><th scope="col">Mort</th><th class="n" scope="col">Tâches</th></tr></thead><tbody>${list.map((v, i) => `<tr class="row"><td>${v.points == null ? when(v.ended_at) : `<button type="button" class="hit" data-open="d${i}" aria-expanded="false" aria-controls="d${i}">${when(v.ended_at)}</button>`}</td><td>${roleCell(v.role, v.team)}</td><td>${result(v)}</td>${pts ? `<td class="n">${v.points == null ? NONE : `<b>${signed(v.points)}</b>`}</td>` : ""}<td class="n">${v.kills}</td><td>${death(v)}</td><td class="n">${v.tasks_total ? `${v.tasks_done}/${v.tasks_total}` : NONE}</td></tr>${v.points == null ? "" : `<tr class="more" id="d${i}" data-game="${esc(v.game_id)}" hidden><td colspan="7">${detail(v)}</td></tr>`}`).join("")}</tbody></table></div><p class="note">${g.length > 1 ? `Ses ${list.length} dernières parties.` : "Sa seule partie."}${pts ? " Clique sur une partie pour voir le détail de ses points." : ""}${wait ? ` Les points restent cachés pendant les ${PLACEMENT} matchs de placement.` : ""}${wait && list.some(v => v.spared && v.points == null) ? " Une partie où il est tué au premier tour ne compte pas dans ces matchs." : ""}</p>`;
 }
 // Les saisons durent 3 mois et se suivent : leurs dates se déduisent de la saison en cours.
 function seasonDates(n) {
@@ -352,7 +355,7 @@ function finalRank(h) {
 function tabRanked(p, g) {
   const cur = g.filter(v => v.season === season.season && v.points != null), r = cur.slice(0, 20), past = history.filter(h => h.player_id === p.id).sort((a, b) => b.season - a.season);
   const pts = r.length ? [r[r.length - 1].elo_before, ...r.map(v => v.elo_after).reverse()] : [];
-  const now = p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(p.games)}<p class="note">Son Elo et sa courbe apparaîtront après ${PLACEMENT} parties classées dans la saison.</p></div>`
+  const now = p.elo == null ? `<div class="pan prog"><h2>Matchs de placement</h2>${steps(placed(p))}<p class="note">Son Elo et sa courbe apparaîtront après ses ${PLACEMENT} matchs de placement.</p></div>`
     : cells([[num(p.elo), "Elo", I.elo], [division(p.elo), "division"], [ordinal(p.rank), "au classement", I.rank], [num(Math.max(...cur.map(v => v.elo_after))), "meilleur Elo de la saison", I.best]])
       + `<h2 class="h" style="margin-bottom:0">Elo sur ses ${r.length} dernières parties de la saison</h2>${chart(pts, r)}`;
   return now + `<h2 class="h">Saisons passées</h2>${past.length ? `<div class="box"><table class="t past"><thead><tr><th scope="col">Saison</th><th scope="col">Division finale</th><th class="n" scope="col">Elo final</th><th class="n" scope="col">Rang final</th><th class="n" scope="col">Parties</th><th class="n" scope="col">Victoires</th></tr></thead><tbody>${past.map(h => `<tr><th scope="row">Saison ${h.season}<small>${seasonDates(h.season)}</small></th><td>${division(h.elo)}</td><td class="n"><b>${num(h.elo)}</b></td><td class="n">${finalRank(h)}</td><td class="n">${h.games}</td><td class="n">${pct(h.wins, h.games)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim">Sa division finale s’affichera ici à la fin de la saison.</p>`}<p class="acts" style="margin-top:24px"><a class="btn" href="#/points">Voir le système de points</a></p>`;
@@ -396,14 +399,14 @@ function pointsView() {
   const act = (name, pts, note) => `<li><div><b>${name}</b>${note ? `<p>${note}</p>` : ""}</div><span>${pts}</span></li>`;
   const group = (id, t, c, l) => `${sec(id, dot(c) + t, "h3")}<ul class="acl">${l.join("")}</ul>`;
   const ends = season ? ` La saison ${season.season} se termine le ${longDay(new Date(season.ends_at) - 1)}.` : "";
-  const items = [["divisions", "Les divisions"], ["placement", "Les matchs de placement"], ["resultat", "Le résultat de la partie"], ["actions", "Tes actions"], ["tous", "Tout le monde", 1], ["coequipier", "Coéquipier", 1], ["imposteur", "Imposteur", 1], ["juge", "Juge", 1], ...(isPlayable("sheriff") ? [["sherif", "Shérif", 1]] : []), ["devin", "Gentil Devin", 1], ["series", "Les séries"], ["exemple", "Un exemple"], ["saisons", "Les saisons"], ["regles", "Les règles à connaître"]];
+  const items = [["divisions", "Les divisions"], ["placement", "Les matchs de placement"], ["resultat", "Le résultat de la partie"], ["actions", "Tes actions"], ["tous", "Tout le monde", 1], ["coequipier", "Coéquipier", 1], ["imposteur", "Imposteur", 1], ["juge", "Juge", 1], ...(isPlayable("sheriff") ? [["sherif", "Shérif", 1]] : []), ["devin", "Gentil Devin", 1], ["series", "Les séries"], ["premier-tour", "Tué au premier tour"], ["exemple", "Un exemple"], ["saisons", "Les saisons"], ["regles", "Les règles à connaître"]];
   return ["Système de points", `<header class="head"><h1>Système de points</h1></header><div class="cols"><div class="list">${tocSmall("points", items)}<article class="art">
   <h1>Comment gagner de l’Elo</h1><p class="lead">Une victoire fait monter, une défaite fait descendre. Ce que tu fais pendant la partie décide de combien.</p>
 
   ${sec("divisions", "Les divisions")}<p>Chaque joueur a un seul Elo, tous rôles confondus. Il redescend de division dès qu’il passe sous son palier.</p>
   ${table([["Division"], ["Elo", 1], ["Points pour monter", 1]], DIVISIONS.map((d, i) => { const n = DIVISIONS[i + 1]; return `<tr><th scope="row"><span class="divi">${badge(i, 20)}${d[0]}</span></th><td class="n">${n ? `${num(d[1])} à ${num(n[1] - 1)}` : `${num(d[1])} et plus`}</td><td class="n">${n ? n[1] - d[1] : NONE}</td></tr>`; }))}
 
-  ${sec("placement", "Les matchs de placement")}<p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie.</p>
+  ${sec("placement", "Les matchs de placement")}<p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie. Une partie où tu es <a class="lk" href="#/points/premier-tour">tué au premier tour</a> ne compte pas dans ces ${PLACEMENT} matchs.</p>
 
   ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
   ${table([["Camp"], ["Victoire", 1], ["Défaite", 1]], [["crewmate", 20, -20], ["impostor", 20, -20], ["neutral", 40, -10]].map(([k, w, l]) => `<tr><th scope="row"><span class="divi">${dot(col(k))}${TEAMS[k][0]}</span></th><td class="n"><b>${P(w)}</b></td><td class="n"><b>${P(l)}</b></td></tr>`))}
@@ -419,12 +422,15 @@ function pointsView() {
   ${sec("series", "3. Les séries")}<p>Le total de la partie est multiplié selon ta série en cours.</p>
   ${table([["Parties de suite"], ...["1", "2", "3", "4", "5", "6 et +"].map(n => [n, 1])], [["Victoires", [1, 1.1, 1.2, 1.2, 1.2, 1.2]], ["Défaites", [1, 1.1, 1.2, 1.3, 1.4, 1.5]]].map(([n, l]) => `<tr><th scope="row">${n}</th>${l.map(v => `<td class="n">${factor(v)}</td>`).join("")}</tr>`))}
 
+  ${sec("premier-tour", "Tué au premier tour")}<p>Si un autre joueur te tue avant la première réunion, tu ne gagnes et ne perds aucun point, que ton camp gagne ou perde.</p>
+  <ul class="rules"><li>La partie compte quand même comme une victoire ou une défaite, et ta série suit le résultat de ton camp.</li><li>Elle ne compte pas dans tes ${PLACEMENT} matchs de placement.</li><li>Si tu quittes avant la fin, c’est une défaite normale.</li><li>Mourir de ta propre erreur ou être éjecté à la première réunion ne change rien : tes points sont calculés comme d’habitude.</li></ul>
+
   ${sec("exemple", "Un exemple")}<p>Un Coéquipier gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
   <ul class="pts big"><li>Victoire ${P(20)}</li><li>2 bons votes ${P(4)}</li><li>Toutes ses tâches ${P(10)}</li><li>Vivant à la fin ${P(3)}</li><li>Série de victoires <b>×1,2</b></li></ul><p class="tot">37 × 1,2 = <b class="up">+44 points</b></p>
 
   ${sec("saisons", "Les saisons")}<p>Une saison dure 3 mois. À la fin, tout le monde repart en placement à ${START} points. Tes stats restent, et ta fiche garde ta division finale.${ends}</p>
 
-  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1.</li><li>Quitter avant la fin, même une fois mort, compte comme une défaite, même si ton camp gagne. Tes points d’actions sont annulés, ta série de victoires s’arrête, et une série de défaites s’allonge. Une déconnexion ou un crash compte pareil.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
+  ${sec("regles", "Les règles à connaître")}<ul class="rules"><li>Une partie est classée si l’hôte a coché Ranked, de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs. L’hôte doit être autorisé, et les parties amicales ne comptent pas. <a class="lk" href="#/ranked">Voir les réglages Ranked</a></li><li>Une victoire rapporte toujours au moins 1 point, et une défaite en coûte toujours au moins 1, sauf si tu es <a class="lk" href="#/points/premier-tour">tué au premier tour</a>.</li><li>Quitter avant la fin, même une fois mort, compte comme une défaite, même si ton camp gagne. Tes points d’actions sont annulés, ta série de victoires s’arrête, et une série de défaites s’allonge. Une déconnexion ou un crash compte pareil.</li><li>L’Elo ne descend jamais sous 0.</li><li>Un joueur sans code ami peut jouer, mais il n’a pas d’Elo.</li></ul>
   </article></div><aside class="det lg">${toc("points", items)}</aside></div>`];
 }
 
