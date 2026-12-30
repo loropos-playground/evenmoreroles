@@ -46,7 +46,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Docteur](https://loropos-playground.github.io/evenmoreroles/#/role/doctor) | Tant qu'il est vivant, toute la table apprend le timing approximatif d'un corps signalé. |
 | [Hackeur](https://loropos-playground.github.io/evenmoreroles/#/role/hacker) | Au début de chaque réunion, sait combien de joueurs étaient dans chaque salle. |
 | [Balance](https://loropos-playground.github.io/evenmoreroles/#/role/snitch) | Une fois ses tâches finies, voit où sont les Imposteurs. Eux aussi la voient venir. |
-| [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. Il ne joue jamais avec le Méchant Devin. |
+| [Agent double](https://loropos-playground.github.io/evenmoreroles/#/role/double-agent) | Les Imposteurs le prennent pour l'un des leurs. Sur l'écran de début, chacun d'eux se voit seul. Il ne joue jamais avec le Méchant Devin. |
 | [Gentil Devin](https://loropos-playground.github.io/evenmoreroles/#/role/nice-guesser) | Devine le rôle d'un Imposteur ou d'un Neutre en réunion. S'il se trompe, il meurt. |
 | [Maire](https://loropos-playground.github.io/evenmoreroles/#/role/mayor) | Son vote compte double une fois assez de tâches finies. |
 | [Voyante](https://loropos-playground.github.io/evenmoreroles/#/role/voyante) | Vote pour un joueur et reçoit deux rôles possibles, dont le vrai. |

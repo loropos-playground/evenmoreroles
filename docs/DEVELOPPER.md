@@ -75,6 +75,14 @@ Tous les rôles activés sont dans la partie (compositions préréglées), sauf 
 
 Sans le mod, tout le monde voit la commande écrite, mais pas la réponse. `/cmd role Conseillère` n'est envoyé qu'à l'hôte.
 
+`!role` et `!task` marchent aussi, pour les joueurs dont un autre mod bloque les messages en `/`. `!guess` reçu par l'hôte est refusé : toute la table le lit.
+Avec le mod, `!` devient `/cmd` et part directement.
+
+## Écran de début
+
+`src/Roles/HiddenAllies.cs` : chaque Imposteur s'y voit seul. Pendant le tirage, l'hôte garde les rôles des Imposteurs et les envoie après les autres,
+joueur par joueur : un allié arrive d'abord comme Coéquipier, puis avec son vrai rôle 4 s après l'écran de début.
+
 ## Noms des rôles
 
 Les joueurs voient les noms français : `name` dans `site/roles.json`, qui fait référence. Le code, la base et les adresses du

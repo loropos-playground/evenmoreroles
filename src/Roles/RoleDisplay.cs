@@ -71,8 +71,9 @@ internal static class RoleDisplay
         name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
         if (DoubleAgent.Fools(player.Data, viewer.Data))
             return !KnowsAllyRoles(viewer.PlayerId) ? DoubleAgent.PaintRed(name) : WithRole(DoubleAgent.PaintRed(name), DoubleAgent.FakeRole(player.PlayerId, viewer.PlayerId), Team.Impostor);
-        if (IsConvertedAlly(player.Data, viewer.Data)) name = DoubleAgent.PaintRed(name);
-        return AreAllies(player.Data, viewer.Data) && KnowsAllyRoles(viewer.PlayerId) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
+        if (!AreAllies(player.Data, viewer.Data)) return name;
+        name = DoubleAgent.PaintRed(name); // Leur jeu ne le fait pas toujours : ils ont d'abord reçu leurs alliés comme Coéquipiers.
+        return KnowsAllyRoles(viewer.PlayerId) ? WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Impostor.Name, Team.Impostor) : name;
     }
 
     /// <summary>Un rôle sans pouvoir du mod qu'il faut pourtant lui écrire : le Juge, ou l'Imposteur qu'il est devenu.</summary>
@@ -87,10 +88,6 @@ internal static class RoleDisplay
         var size = System.Math.Clamp((int)(100f * (lineLength - plainName.Length) / length), 40, 70);
         return size == 70 ? info : $"<size={size}%>{info}</size>";
     }
-
-    /// <summary>Vrai si l'un des deux est devenu Imposteur en cours de partie : leur jeu ne colore pas leur pseudo en rouge.</summary>
-    public static bool IsConvertedAlly(NetworkedPlayerInfo a, NetworkedPlayerInfo b) =>
-        AreAllies(a, b) && (CustomRoles.IsConverted(a.PlayerId) || CustomRoles.IsConverted(b.PlayerId));
 
     // Le jeu centre tout le texte : les lignes vides gardent le pseudo à sa place, au-dessus du nom de la couleur.
     private static string WithStatus(string name, string status)

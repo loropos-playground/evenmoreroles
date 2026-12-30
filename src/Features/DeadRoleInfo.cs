@@ -112,7 +112,7 @@ internal static class DeadRoleInfo
         GameState.AmHost && PlayerControl.LocalPlayer != null ? NameMarks.Paint(NameMarks.Unpaint(name), id, PlayerControl.LocalPlayer.PlayerId) : name;
 
     private static bool IsRedAlly(NetworkedPlayerInfo data) => IsFooledBy(data)
-        || PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && RoleDisplay.IsConvertedAlly(data, PlayerControl.LocalPlayer.Data);
+        || PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && RoleDisplay.AreAllies(data, PlayerControl.LocalPlayer.Data);
 
     private static bool IsFooledBy(NetworkedPlayerInfo data)
     {

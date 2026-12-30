@@ -155,6 +155,7 @@ internal static class CustomRoles
         NotPlainCrewmates.Clear();
         Impostors.Clear();
         RobbedNeutrals.Clear();
+        HiddenAllies.Clear();
         RoleTasks.OnGameStart();
         _impostorsSeen = 0;
         _hostChoice = null;
@@ -192,9 +193,17 @@ internal static class CustomRoles
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
+    private static bool SetRole(PlayerControl __instance, ref RoleTypes roleType, bool canOverrideRole)
+    {
+        if (!_selecting) return true;
+        Assign(__instance, ref roleType);
+        if (!RoleManager.IsImpostorRole(roleType)) return true;
+        HiddenAllies.Hold(__instance, roleType, canOverrideRole);
+        return false;
+    }
+
     private static void Assign(PlayerControl __instance, ref RoleTypes roleType)
     {
-        if (!_selecting) return;
         if (_testing)
         {
             if (_hostChoice != null && __instance.AmOwner)
@@ -254,7 +263,7 @@ internal static class CustomRoles
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
         AddOns.Draw(Impostors);
-        DoubleAgent.JoinImpostorIntro();
+        HiddenAllies.SendAll();
     }
 
     // Les Neutres prennent la place de Coéquipiers. Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
