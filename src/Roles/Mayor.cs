@@ -7,6 +7,8 @@ namespace EvenMoreRoles.Roles;
 /// <summary>Maire : dès qu'il a fini assez de tâches, son vote compte plusieurs fois.</summary>
 internal sealed class Mayor : CustomRole
 {
+    private const float UnlockNoticeTime = 10f; // Ensuite, seul le message de chaque réunion le lui rappelle.
+
     private readonly Setting _tasks = Setting.Count("mayor.taches-finir-debloquer-vote-double", "Tâches à finir pour débloquer le vote double", 4f, 0f, 10f);
     private readonly Setting _votes = Setting.Count("mayor.voix-vote", "Voix par vote", 2f, 2f, 5f);
 
@@ -31,9 +33,9 @@ internal sealed class Mayor : CustomRole
     public override void OnUpdate(PlayerControl player)
     {
         var missing = MissingTasks(player);
-        if (missing == 0 && !_isUnlocked) StatusLine.Notify(player, _votes.Value == 2f ? "Vote compte double" : $"Vote compte {(int)_votes.Value} fois", Id);
+        if (missing == 0 && !_isUnlocked) StatusLine.Notify(player, _votes.Value == 2f ? "Vote compte double" : $"Vote compte {(int)_votes.Value} fois", Id, seconds: UnlockNoticeTime);
         _isUnlocked = missing == 0;
-        StatusLine.Set(player, missing == 0 ? $"Ton vote compte {(int)_votes.Value} fois" : $"Vote renforcé dans {Tasks(missing)}", aboveName: false);
+        StatusLine.Set(player, missing == 0 ? "" : $"Vote renforcé dans {Tasks(missing)}", aboveName: false);
     }
 
     public override void OnMeetingStart(PlayerControl player)

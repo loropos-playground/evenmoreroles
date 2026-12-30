@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.40.3). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.41.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -74,8 +74,8 @@ Ils ne jouent que pour eux-mêmes.
 
 | Rôle | Pouvoir |
 | --- | --- |
-| [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. |
-| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue quand les vivants huilés et les morts sont au moins 4, puis à chaque réunion tant qu'il est en vie. |
+| [Bouffon](https://loropos-playground.github.io/evenmoreroles/#/role/jester) | Gagne seul s'il se fait éjecter par un vote. À 4 joueurs en vie, il devient Coéquipier. |
+| [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue dès que 3 joueurs huilés sont encore vivants, puis à chaque réunion tant qu'il est en vie. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
 | [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
 
@@ -124,8 +124,10 @@ Il n'y a pas d'exception, même pour un plantage ou une déconnexion : le dépar
 Tué au premier tour par un autre joueur, tu ne gagnes et ne perds aucun point. La partie compte quand même comme une victoire ou une défaite,
 et dans ta série, mais pas parmi tes 5 matchs de placement. Quitter la partie reste une défaite.
 
+Chaque joueur tué par une marque de la Sorcière lui rapporte 3 points, sans maximum. Un kill normal en rapporte 2, jusqu'à 8 points par partie.
+
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
-Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman :
+Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman. Le Bouffon est dans une partie sur quatre :
 
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |

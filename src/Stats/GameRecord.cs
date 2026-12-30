@@ -88,7 +88,7 @@ internal sealed class GameRecord
             guesses_ok = p.GuessesOk
         }),
         votes = Votes.Select(v => new { meeting = v.Meeting, voter = v.Voter, target = v.Target, target_team = v.Team, target_role = v.Role }),
-        kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam }),
+        kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam, manner = k.Manner == GameRecap.Mark ? "mark" : null }),
         ejections = Ejections.Select(e => new { meeting = e.Meeting, target = e.Target, target_team = e.Team }),
         verdicts = Verdicts.Select(v => new { judge = v.Judge, target = v.Target, target_team = v.Team })
     }, new JsonSerializerOptions { WriteIndented = true });

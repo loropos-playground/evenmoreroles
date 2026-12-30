@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using EvenMoreRoles.Features;
 using EvenMoreRoles.Settings;
@@ -27,6 +28,7 @@ internal sealed class Foreman : MenuRole
     private float _lastTick;
     private float _stayed;
     private NetworkedPlayerInfo.TaskInfo? _task; // Null s'il doit rejoindre une salle.
+    private Console? _console; // Le poste de cette tâche.
     private string _order = "";
     private SystemTypes _room;
 
@@ -154,19 +156,22 @@ internal sealed class Foreman : MenuRole
     {
         _stayed = 0f;
         _task = null;
+        _console = null;
         var ship = ShipStatus.Instance;
         if (CustomRoles.TeamOf(victim.Data) == Team.Crewmate && victim.Data.Tasks != null)
         {
-            var left = new System.Collections.Generic.List<(NetworkedPlayerInfo.TaskInfo Info, NormalPlayerTask Task)>();
+            var left = new List<(NetworkedPlayerInfo.TaskInfo Info, NormalPlayerTask Task)>();
             foreach (var info in victim.Data.Tasks)
-                if (!info.Complete && ship.GetTaskById(info.TypeId) is { Length: not NormalPlayerTask.TaskLength.Long } task) left.Add((info, task));
+                if (!info.Complete && ship.GetTaskById(info.TypeId) is { Length: not NormalPlayerTask.TaskLength.Long } task && FindConsole(victim, info, task) != null) left.Add((info, task));
 
             if (left.Count > 0)
             {
                 var (info, task) = left[Random.Range(0, left.Count)];
                 _task = info;
+                _console = FindConsole(victim, info, task);
                 _room = task.StartAt;
                 _order = $"{TranslationController.Instance.GetString(task.TaskType)} à {TranslationController.Instance.GetString(_room)}";
+                Plugin.Logger.LogInfo($"Contremaître : {victim.PlayerId} reçoit {task.TaskType}, parmi {left.Count} tâche(s) au poste connu");
                 return;
             }
         }
@@ -176,6 +181,7 @@ internal sealed class Foreman : MenuRole
             && !room.roomArea.OverlapPoint(position)).ToList();
         _room = rooms[Random.Range(0, rooms.Count)].RoomId;
         _order = $"Reste {StayTime:0} s à {TranslationController.Instance.GetString(_room)}";
+        Plugin.Logger.LogInfo($"Contremaître : {victim.PlayerId} doit rejoindre {_room}");
     }
 
     private bool IsDone(PlayerControl victim, float elapsed)
@@ -187,8 +193,43 @@ internal sealed class Foreman : MenuRole
         return _stayed >= StayTime;
     }
 
+    /// <summary>
+    /// Le poste où aller pour cette tâche, ou rien si l'hôte ne peut pas le savoir : quand une tâche a plusieurs postes, comme le nœud météo
+    /// ou les fils, le jeu de chaque joueur choisit les siens et ne dit pas où il en est. Cette tâche n'est alors jamais imposée : la flèche serait fausse.
+    /// </summary>
+    private static Console? FindConsole(PlayerControl victim, NetworkedPlayerInfo.TaskInfo info, NormalPlayerTask model)
+    {
+        var consoles = new List<Console>();
+        foreach (var console in ShipStatus.Instance.AllConsoles)
+            if (console != null && Accepts(console, model.TaskType)) consoles.Add(console);
+        if (consoles.Count == 1) return consoles[0];
+        if (!victim.AmOwner) return null;
+
+        // Sa propre tâche, chez l'hôte : le jeu connaît le poste de l'étape en cours.
+        var position = victim.GetTruePosition();
+        foreach (var task in victim.myTasks)
+            if (task != null && task.Id == info.Id) return consoles.Where(task.ValidConsole).OrderBy(console => Vector2.Distance(position, console.transform.position)).FirstOrDefault();
+        return null;
+    }
+
+    private static bool Accepts(Console console, TaskTypes type)
+    {
+        if (console.TaskTypes != null && console.TaskTypes.Contains(type)) return true;
+        if (console.ValidTasks == null) return false;
+        foreach (var set in console.ValidTasks)
+            if (set != null && set.taskType == type) return true;
+        return false;
+    }
+
     private string ArrowTo(PlayerControl victim)
     {
+        if (_task != null && _console != null)
+        {
+            if (victim.AmOwner && ShipStatus.Instance.GetTaskById(_task.TypeId) is { } model) _console = FindConsole(victim, _task, model) ?? _console; // L'étape a pu changer.
+            Vector2 place = _console.transform.position;
+            return Vector2.Distance(victim.GetTruePosition(), place) <= _console.UsableDistance ? "•" : Arrow.To(victim, place);
+        }
+
         var room = ShipStatus.Instance.AllRooms.FirstOrDefault(room => room != null && room.RoomId == _room && room.roomArea != null);
         if (room == null || room.roomArea.OverlapPoint(victim.GetTruePosition())) return "•";
         return Arrow.To(victim, room.roomArea.bounds.center);

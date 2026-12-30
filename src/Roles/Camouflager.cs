@@ -18,8 +18,12 @@ internal sealed class Camouflager : MenuRole
     private const byte Gray = 15;
     private const float DataDelay = 0.5f; // Le jeu envoie les fiches changées peu après.
     private const float TimeBetweenPlayers = 0.05f; // Pour ne pas tout envoyer d'un coup dans une partie pleine.
+    private const float SecondPassDelay = 1f; // Tout est renvoyé une fois : des joueurs sans le mod voyaient parfois encore une tenue.
+    private const float SecondPassTime = 0.1f; // Entre deux joueurs.
 
     private sealed record Look(int Color, string Hat, string Skin, string Visor, string Pet);
+
+    private static Look Bare => new(Gray, HatData.EmptyId, SkinData.EmptyId, VisorData.EmptyId, PetData.EmptyId);
 
     private readonly Setting _duration = Setting.Seconds("camouflager.duree-camouflage", "Durée du camouflage", 10f, 1f, 60f, 1f);
     private readonly Setting _cooldown = Setting.Seconds("camouflager.cooldown-camouflage", "Cooldown du camouflage", 30f, 1f, 120f, 0.5f);
@@ -93,6 +97,7 @@ internal sealed class Camouflager : MenuRole
         StatusLine.Notify(player, "Camouflage actif", Id);
         RefreshNames();
         RefreshNamesAfter(delay);
+        Later.Run(delay + SecondPassDelay, () => HideAgain(use));
         return true;
     }
 
@@ -100,7 +105,40 @@ internal sealed class Camouflager : MenuRole
     {
         var outfit = player.Data.DefaultOutfit;
         _looks[player.PlayerId] = new Look(outfit.ColorId, outfit.HatId, outfit.SkinId, outfit.VisorId, outfit.PetId);
-        Wear(player, new Look(Gray, HatData.EmptyId, SkinData.EmptyId, VisorData.EmptyId, PetData.EmptyId), true);
+        Wear(player, Bare, true);
+    }
+
+    private void HideAgain(int use)
+    {
+        if (!_active || _use != use) return;
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, gris renvoyé à tous");
+        var delay = 0f;
+        foreach (var id in new List<byte>(_looks.Keys))
+        {
+            Later.Run(delay, () => { if (_active && _use == use && VotePower.FindAlive(id) is { } player) Wear(player, Bare, true, true); });
+            delay += SecondPassTime;
+        }
+
+        RefreshNamesAfter(delay);
+    }
+
+    // Même chose à la fin : chacun doit retrouver sa tenue sur tous les écrans.
+    private void GiveBackAgain(Dictionary<byte, Look> looks, float after)
+    {
+        var use = _use;
+        Later.Run(after + SecondPassDelay, () =>
+        {
+            if (_active || _use != use || !GameState.InGame) return;
+            Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, apparences renvoyées à tous");
+            var delay = 0f;
+            foreach (var (id, look) in looks)
+            {
+                Later.Run(delay, () => { if (!_active && _use == use) GiveBack(id, look, true); });
+                delay += SecondPassTime;
+            }
+
+            RefreshNamesAfter(delay);
+        });
     }
 
     /// <param name="always">Vrai si la fiche du joueur est déjà juste, mais pas ce qu'on voit de lui.</param>
@@ -130,6 +168,7 @@ internal sealed class Camouflager : MenuRole
             delay += TimeBetweenPlayers;
         }
 
+        if (!atOnce) GiveBackAgain(new Dictionary<byte, Look>(_looks), delay);
         _looks.Clear();
         RefreshNames();
         if (!atOnce) RefreshNamesAfter(delay);
@@ -185,6 +224,7 @@ internal sealed class Camouflager : MenuRole
             delay += TimeBetweenPlayers;
         }
 
+        if (!atOnce) GiveBackAgain(new Dictionary<byte, Look>(_grayInMeeting), delay);
         _grayInMeeting.Clear();
         RefreshNames();
         if (!atOnce) RefreshNamesAfter(delay);

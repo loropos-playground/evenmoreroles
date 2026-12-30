@@ -13,25 +13,59 @@ internal abstract class NeutralRole : CustomRole
     public override Team Team => Team.Neutral;
     public override bool HasTasks => false;
     public override byte[] ChooseTasks(byte[] tasks) => RoleTasks.KeepOne(tasks); // Retirée après l'écran de début.
+
+    protected static int CountAlive()
+    {
+        var alive = 0;
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (KillPower.IsAlive(player)) alive++;
+        return alive;
+    }
+
+    /// <summary>Il perd son rôle et joue avec les Coéquipiers. Lui seul est prévenu.</summary>
+    protected void BecomeCrewmate(PlayerControl player, string reason, int tasks)
+    {
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} devient Coéquipier, {reason}");
+        StatusLine.Set(player, "");
+        CustomRoles.Remove(player.PlayerId);
+        // Sans tâche à recevoir, sa liste reste vide.
+        if (tasks > 0) RoleTasks.Give(player, RoleTasks.Pick(RoleTasks.FastTasks(), tasks, new byte[0]));
+        else RoleTasks.Ignore(player.PlayerId);
+        GameData.Instance.RecomputeTaskCounts();
+        RoleBriefing.AnnounceNewRole(player, tasks > 0 ? "" : "\nTu n'as pas de tâches.");
+        RoleDisplay.Refresh(player);
+    }
 }
 
-/// <summary>Bouffon : il gagne seul s'il est éjecté à la suite d'un vote.</summary>
+/// <summary>Bouffon : il gagne seul s'il est éjecté à la suite d'un vote. Quand il reste peu de joueurs, il devient Coéquipier.</summary>
 [HarmonyPatch]
 internal sealed class Jester : NeutralRole
 {
     private readonly Setting _canReport = Setting.Toggle("jester.peut-signaler-corps", "Peut signaler un corps", true);
     private readonly Setting _canCall = Setting.Toggle("jester.peut-utiliser-bouton-urgence", "Peut utiliser le bouton d'urgence", true);
+    private readonly Setting _crewmateAt = Setting.Count("jester.crewmate-at", "Devient Coéquipier à ce nombre de joueurs (0 = jamais)", 4f, 0f, 10f);
+    private readonly Setting _tasks = Setting.Count("jester.taches-recues-quand-devient-coequipier", "Tâches reçues quand il devient Coéquipier", 0f, 0f, 5f);
 
     public Jester()
     {
         Options.Add(_canReport);
         Options.Add(_canCall);
+        Options.Add(_crewmateAt);
+        Options.Add(_tasks);
     }
 
     public override string Id => "jester";
     public override string Name => "Bouffon";
     public override string Blurb => "Fais-toi éjecter par un vote";
-    public override string Description => "Son seul but est de se faire éjecter. Il doit paraître suspect sans que cela se voie trop. S'il est éjecté à la suite d'un vote, il gagne seul.";
+    public override string Description => "Son seul but est de se faire éjecter. Il doit paraître suspect sans que cela se voie trop. S'il est éjecté à la suite d'un vote, il gagne seul." +
+        (_crewmateAt.Value > 0f ? $" À {(int)_crewmateAt.Value} joueurs en vie ou moins, il devient Coéquipier." : "");
+
+    // Jamais pendant une réunion : un joueur mort pendant celle-ci ne change rien avant sa fin.
+    public override void OnUpdate(PlayerControl player)
+    {
+        var alive = CountAlive();
+        if (!GameEnd.IsSoloDecided && alive <= (int)_crewmateAt.Value) BecomeCrewmate(player, $"{alive} joueurs en vie", (int)_tasks.Value);
+    }
 
     public override void OnEjection(PlayerControl owner, NetworkedPlayerInfo exiled, bool byJudge)
     {
@@ -96,7 +130,7 @@ internal sealed class Taskito : NeutralRole
 /// <summary>Pyromane : il huile un joueur en restant immobile près de lui, ou en votant pour lui. Il gagne seul quand tous les joueurs vivants sont huilés.</summary>
 internal sealed class Arsonist : NeutralRole
 {
-    private const int WarnedFrom = 4; // Joueurs vivants huilés et joueurs morts.
+    private const int WarnedFrom = 3; // Joueurs huilés encore vivants.
     private const float StillDistance = 0.1f; // La position reçue d'un autre joueur tremble un peu.
 
     private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 1f);
@@ -149,28 +183,26 @@ internal sealed class Arsonist : NeutralRole
     }
 
     /// <summary>
-    /// La table apprend qui est huilé dès que les joueurs vivants huilés et les morts sont assez nombreux.
+    /// La table apprend qui est huilé dès qu'assez de joueurs huilés sont encore vivants. Les morts ne comptent pas.
     /// Ensuite, le rappel revient à chaque réunion tant qu'il est en vie, même si tous les joueurs huilés sont morts.
     /// S'il s'est huilé lui-même, il est dans la liste : son absence le trahirait.
     /// </summary>
     public override void OnMeetingStart(PlayerControl player)
     {
-        var (alive, dead) = (0, 0);
+        var alive = 0;
         var oiled = new List<string>();
         foreach (var data in GameData.Instance.AllPlayers)
         {
-            if (data == null) continue;
-            if (data.IsDead) dead++;
-            else if (VotePower.FindAlive(data.PlayerId) is { } other)
+            if (data != null && VotePower.FindAlive(data.PlayerId) is { } other)
             {
                 alive++;
                 if (_oiled.Contains(data.PlayerId)) oiled.Add(Highlight.Bold(ModMessage.PlainName(other)));
             }
         }
 
-        if (!_isTableWarned && (oiled.Count == 0 || oiled.Count + dead < WarnedFrom)) return;
+        if (!_isTableWarned && oiled.Count < WarnedFrom) return;
         _isTableWarned = true;
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId}, la table est prévenue : {oiled.Count} vivant(s) huilé(s) sur {alive}, {dead} mort(s)");
+        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId}, la table est prévenue : {oiled.Count} vivant(s) huilé(s) sur {alive}");
         var players = oiled.Count > 1 ? "joueurs vivants" : "joueur vivant";
         var text = oiled.Count == 0
             ? $"Le Pyromane est toujours en vie. Pour l'instant, aucun des {Highlight.Bold($"{alive}")} joueurs vivants n'est huilé."
@@ -304,12 +336,11 @@ internal sealed class Hitman : NeutralRole
         if (_target == null || _target == player.PlayerId) PickTarget(player); // Le Voleur peut avoir pris le rôle qui le visait.
         var target = _target is { } id ? VotePower.FindAlive(id) : null;
 
-        var alive = 0;
-        foreach (var other in PlayerControl.AllPlayerControls)
-            if (KillPower.IsAlive(other)) alive++;
+        var alive = CountAlive();
         if (target == null || alive <= (int)_crewmateAt.Value)
         {
-            BecomeCrewmate(player, target == null ? "sans cible" : $"{alive} joueurs en vie");
+            _target = null;
+            BecomeCrewmate(player, target == null ? "sans cible" : $"{alive} joueurs en vie", (int)_tasks.Value);
             return;
         }
 
@@ -325,20 +356,6 @@ internal sealed class Hitman : NeutralRole
         if (choices.Count == 0) return;
         _target = choices[Random.Range(0, choices.Count)].PlayerId;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} vise {_target}");
-        RoleDisplay.Refresh(player);
-    }
-
-    private void BecomeCrewmate(PlayerControl player, string reason)
-    {
-        Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} devient Coéquipier, {reason}");
-        _target = null;
-        StatusLine.Set(player, "");
-        CustomRoles.Remove(player.PlayerId);
-        // Sans tâche à recevoir, sa liste reste vide.
-        if (_tasks.Value > 0f) RoleTasks.Give(player, RoleTasks.Pick(RoleTasks.FastTasks(), (int)_tasks.Value, new byte[0]));
-        else RoleTasks.Ignore(player.PlayerId);
-        GameData.Instance.RecomputeTaskCounts();
-        RoleBriefing.AnnounceNewRole(player, _tasks.Value > 0f ? "" : "\nTu n'as pas de tâches.");
         RoleDisplay.Refresh(player);
     }
 }

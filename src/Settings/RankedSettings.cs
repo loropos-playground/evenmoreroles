@@ -91,6 +91,8 @@ internal static class RankedSettings
 
         ["jester.peut-signaler-corps"] = Yes,
         ["jester.peut-utiliser-bouton-urgence"] = Yes,
+        ["jester.crewmate-at"] = 4f,
+        ["jester.taches-recues-quand-devient-coequipier"] = 5f,
         ["hitman.crewmate-at"] = 4f,
         ["hitman.taches-recues-quand-devient-coequipier"] = 5f,
         ["arsonist.duree-huiler-joueur"] = 3f,

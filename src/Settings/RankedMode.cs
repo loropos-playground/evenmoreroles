@@ -118,10 +118,12 @@ internal static class RankedMode
         if (HudManager.InstanceExists && HudManager.Instance.Notifier != null) HudManager.Instance.Notifier.AddDisconnectMessage(text);
     }
 
-    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres.</summary>
+    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres. Le Bouffon gagne souvent : il est dans une partie sur quatre.</summary>
     private static void Draw()
     {
-        var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name).ToArray();
+        // 3 paires avec le Bouffon à 1 chance, 3 sans lui à 3 chances : 3 sur 12.
+        var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name)
+            .SelectMany(index => Enumerable.Repeat(index, Compositions[index].Ids.Contains("jester") ? 1 : 3)).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
     }

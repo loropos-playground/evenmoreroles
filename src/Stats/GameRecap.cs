@@ -97,6 +97,9 @@ internal static class GameRecap
         return lines;
     }
 
+    /// <summary>Texte d'un kill par marque. La base, elle, reçoit un code fixe (<see cref="GameRecord"/>).</summary>
+    public const string Mark = "marque";
+
     /// <summary>Façon de tuer à écrire après le nom de la victime, vide pour un kill normal.</summary>
     /// <param name="fromAfar">Le tueur n'a pas bougé : la victime est morte sur place.</param>
     public static string MannerOf(string role, bool isOwnFault, bool fromAfar, bool withoutBody) => (role, isOwnFault, withoutBody) switch
@@ -104,7 +107,7 @@ internal static class GameRecap
         (_, true, true) => "s'est trompé de rôle",
         ("mercenary", true, _) => "temps écoulé",
         (_, true, _) => "",
-        ("witch", _, true) => "marque",
+        ("witch", _, true) => Mark,
         (_, _, true) => "rôle deviné",
         ("vampire", _, _) => "morsure",
         ("penguin", _, _) => "attrapé",

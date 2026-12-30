@@ -71,11 +71,20 @@ internal static class StatusLine
     public static void SetAlert(PlayerControl player, string text, string source) =>
         Set(Alerts, (player.PlayerId, source), player, new Line(text, true, true));
 
+    // Chaque message a son numéro : l'effacement d'un ancien ne doit pas retirer un plus récent.
+    private static readonly Dictionary<(byte Player, string Source), int> Notices = new();
+    private static int _lastNotice;
+
     /// <summary>Message vert de quelques secondes, au-dessus du pseudo sans le mod et en haut de l'écran avec le mod.</summary>
-    public static void Notify(PlayerControl player, string text, string source, bool onScreen = true)
+    public static void Notify(PlayerControl player, string text, string source, bool onScreen = true, float seconds = NoticeTime)
     {
-        Set(Alerts, (player.PlayerId, source), player, new Line($"<color=#40FF40>{text}</color>", onScreen, true));
-        Later.Run(NoticeTime, () => { if (player != null && player.Data != null) SetAlert(player, "", source); });
+        var key = (player.PlayerId, source);
+        var line = new Line($"<color=#40FF40>{text}</color>", onScreen, true);
+        if (Alerts.GetValueOrDefault(key) == line) return; // Déjà affiché : il disparaît à l'heure prévue.
+        var number = ++_lastNotice;
+        Notices[key] = number;
+        Set(Alerts, key, player, line);
+        Later.Run(seconds, () => { if (player != null && player.Data != null && Notices.GetValueOrDefault(key) == number) SetAlert(player, "", source); });
     }
 
     private static void Set<TKey>(Dictionary<TKey, Line> lines, TKey key, PlayerControl player, Line line) where TKey : notnull
