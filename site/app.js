@@ -458,7 +458,6 @@ function rankedView() {
 
   ${sec("roles", "Réglages des rôles")}<p>La valeur entre parenthèses est celle d’une partie amicale, quand elle est différente.</p>
   ${camps.map(([k, l]) => sec("roles-" + k, dot(col(k)) + TEAMS[k][1], "h3") + l.map(r => `<section class="rs"><h4><a href="#/role/${r.id}">${icon(r)}${esc(r.name)}</a></h4><dl class="set">${r.options.map(([n, d], i) => `<div><dt>${esc(n)}</dt><dd>${rk.roles[r.id][i] === d ? "" : `<span class="dim">(${esc(d)})</span> `}${esc(rk.roles[r.id][i])}</dd></div>`).join("")}</dl></section>`).join("")).join("")}
-  <p class="note">L’Agent double n’a pas de réglage.</p>
   </article></div><aside class="det lg">${toc("ranked", items)}</aside></div>`];
 }
 
