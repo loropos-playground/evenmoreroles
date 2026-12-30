@@ -2,7 +2,7 @@
   "neutrals": ["jester", "taskito", "arsonist", "hitman"],
   "compositions": [
     ["L’enquête", "Chaque camp cherche des informations.", ["consigliere", "mercenary"], ["voyante", "doctor", "mayor", "snitch"]],
-    ["Le duel des Devins", "Ici, dire son rôle peut tuer.", ["inhibitor", "evil-guesser"], ["nice-guesser", "tracker", "journalist", "double-agent"]],
+    ["Le duel des Devins", "Ici, dire son rôle peut tuer.", ["inhibitor", "evil-guesser"], ["nice-guesser", "tracker", "journalist", "sniffeur"]],
     ["La nuit grise", "On ne peut plus se fier à ce qu’on voit.", ["camouflager", "penguin"], ["sniffeur", "hacker", "judge", "doctor"]],
     ["La malédiction", "La table doit trouver la Sorcière avant la fin de la réunion.", ["witch", "deathtask"], ["judge", "voyante", "tosseur", "mayor"]],
     ["La traque", "Le danger est sur la carte plus qu’en réunion.", ["bounty-hunter", "vampire"], ["double-agent", "snitch", "tosseur", "journalist"]]
