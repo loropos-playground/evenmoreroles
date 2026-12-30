@@ -255,6 +255,13 @@ internal static class CustomRoles
     {
         if (!_selecting) return;
         _selecting = false;
+        // Même après une erreur : sans les rôles des Imposteurs, les autres joueurs resteraient bloqués au début.
+        try { FinishDraw(); }
+        finally { HiddenAllies.SendAll(); }
+    }
+
+    private static void FinishDraw()
+    {
         VanillaRoles.RestoreAfterDraw();
         if (ImpostorSlots.Count > 0)
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
@@ -263,7 +270,6 @@ internal static class CustomRoles
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
         AddOns.Draw(Impostors);
-        HiddenAllies.SendAll();
     }
 
     // Les Neutres prennent la place de Coéquipiers. Le rôle du jeu ne change pas : il suffit de choisir parmi les Coéquipiers qui n'ont rien reçu de spécial.
