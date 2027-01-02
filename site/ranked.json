@@ -14,6 +14,7 @@
     ["Tâches", [["Tâches longues", "2"], ["Tâches courtes", "8"], ["Tâches communes", "0", "Elles sont tirées parmi les courtes."], ["Tâches visuelles", "Non"], ["Barre de tâches", "Pendant les réunions"]]]
   ],
   "mod": [
+    ["Nombre de Neutres", "1 à 3", "Au choix de l’hôte, même en Ranked. 2 au départ."],
     ["Bouclier anti T1", "60 s", "Protège au début le premier tué de la partie d’avant."],
     ["Fils en ordre aléatoire", "Oui", "Pour les joueurs qui ont le mod."],
     ["Scanner à plusieurs", "Oui", "Plusieurs joueurs passent au scanner en même temps."],
