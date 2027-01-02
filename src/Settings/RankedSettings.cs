@@ -107,7 +107,7 @@ internal static class RankedSettings
         ["cupid.crewmate-at"] = 5f,
         ["cupid.taches-recues-devient-coequipier"] = 5f,
         ["cupid.couple-hasard-avec-cupidon"] = 30f,
-        ["cupid.couple-hasard-partie-sans-cupidon"] = 50f,
+        ["cupid.couple-hasard-partie-sans-cupidon"] = 20f, // 50 % en amicale.
 
         ["snitch.tasks-left"] = 1f,
         ["snitch.fleches-aussi-vers-neutres"] = No,
