@@ -218,6 +218,9 @@ internal sealed class Arsonist : NeutralRole
         return false;
     }
 
+    // Le camouflage a pu cacher ce message : s'il est prêt, il le relit.
+    public override void OnCamouflageEnded() => _isReadyShown = false;
+
     public override void OnUpdate(PlayerControl player)
     {
         if (_isNewRound)

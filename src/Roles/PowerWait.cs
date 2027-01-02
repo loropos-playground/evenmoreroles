@@ -43,6 +43,16 @@ internal static class PowerWait
         Chat.ModMessage.SendName(player, player, RoleDisplay.NameSeenBy(player, player));
     }
 
+    /// <summary>Après un camouflage, l'hôte redit à chaque joueur qui a le mod si son pouvoir attend encore. Il ne relance aucune attente.</summary>
+    public static void Confirm()
+    {
+        if (!GameState.AmHost || !GameState.InGame || MeetingHud.Instance != null) return;
+        Plugin.Logger.LogInfo($"{Time.time:0.0} s : après un changement d'apparence, pouvoirs inactifs : {(EndsAt.Count == 0 ? "aucun" : string.Join(", ", EndsAt.Select(wait => $"{wait.Key} encore {wait.Value - Time.time:0.0} s")))}");
+        foreach (var player in PlayerControl.AllPlayerControls)
+            if (KillPower.IsAlive(player) && !player.AmOwner && CustomRoles.Of(player.PlayerId) is { } role && role.Team != Team.Impostor)
+                ModRpc.SendFromHost(ModRpc.Kind.PowerWait, writer => writer.Write(IsWaiting(player.PlayerId)), player.OwnerId);
+    }
+
     /// <summary>Chez un joueur qui a le mod : l'hôte lui dit si son pouvoir attend encore.</summary>
     public static void Show(bool isWaiting)
     {

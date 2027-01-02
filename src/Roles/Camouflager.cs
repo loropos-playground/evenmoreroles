@@ -169,6 +169,7 @@ internal sealed class Camouflager : MenuRole
         }
 
         if (!atOnce) GiveBackAgain(new Dictionary<byte, Look>(_looks), delay);
+        if (!atOnce) CustomRoles.OnCamouflageEnded();
         _looks.Clear();
         RefreshNames();
         if (!atOnce) RefreshNamesAfter(delay);
@@ -235,7 +236,10 @@ internal sealed class Camouflager : MenuRole
     private static void RefreshNamesAfter(float delay) => Later.Run(delay + DataDelay, () =>
     {
         if (!GameState.InGame) return;
+        // Une fiche encore en attente partirait après les pseudos, et les effacerait jusqu'à la réunion suivante.
+        if (MeetingHud.Instance == null) Chat.ModMessage.SendPendingData();
         foreach (var viewer in PlayerControl.AllPlayerControls) RoleDisplay.Refresh(viewer);
+        PowerWait.Confirm();
     });
 
     private void RefreshNames()

@@ -396,6 +396,12 @@ internal static class CustomRoles
             if (OwnerOf(role) is { } owner) role.OnEjection(owner, player, wasOverruled);
     }
 
+    public static void OnCamouflageEnded()
+    {
+        foreach (var (id, role) in Assigned)
+            if (VotePower.FindAlive(id) != null) role.OnCamouflageEnded();
+    }
+
     // Pour comprendre une partie d'après le journal : un départ peut cacher un écran bloqué.
     [HarmonyPrefix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
     private static void OnPlayerLeft(InnerNet.ClientData data, DisconnectReasons reason)
