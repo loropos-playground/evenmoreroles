@@ -18,6 +18,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Réglage | Fichier dans `src/Features/` | Qui en profite |
 | --- | --- | --- |
 | Ranked (10 à 12 joueurs) | `src/Settings/RankedMode.cs` et `RankedSettings.cs` | Tout le lobby |
+| Nombre de Neutres (1 à 3) | `src/Settings/RankedMode.cs` en Ranked, `CustomRoles.AssignCrewmates` en amicale | Tout le lobby |
 | Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
 | Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
 | Ajouter un pet à tous les joueurs de la partie | `PetForAll.cs` | Tout le lobby |

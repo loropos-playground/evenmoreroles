@@ -35,11 +35,15 @@ internal static class RoleGuide
         foreach (var category in RoleCategory.All)
         {
             var names = Announced(category, withBaseRoles).Select(role => WithCount(role.Name, role.Count)).ToList();
-            if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
+            if (names.Count > 0) lines.Add($"{Highlight.Bold(TitleOf(category))} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
         return lines;
     }
+
+    /// <summary>En amicale, l'hôte peut activer plus de Neutres que la partie n'en aura : « Neutres (2 au hasard) ».</summary>
+    public static string TitleOf(RoleCategory category) =>
+        category.Team == Team.Neutral && category.Roles.Count(role => role.IsActive) > RankedMode.NeutralCount ? $"{category.Title} ({RankedMode.NeutralCount} au hasard)" : category.Title;
 
     /// <summary>Rôles d'une catégorie que tout le monde peut connaître. Les add-ons restent secrets. Le Solitaire est remplacé par deux rôles Imposteur au hasard.</summary>
     public static List<(string Name, int Count)> Announced(RoleCategory category, bool withBaseRoles)

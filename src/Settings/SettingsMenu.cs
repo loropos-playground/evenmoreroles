@@ -223,7 +223,7 @@ internal static class SettingsMenu
             var items = RoleGuide.Announced(category, withBaseRoles: true)
                 .Select(role => (role.Name, role.Count > 1 ? $"× {role.Count}" : null, true)).ToList();
             if (items.Count == 0) continue;
-            DrawSection(__instance, y, category.Title, items);
+            DrawSection(__instance, y, RoleGuide.TitleOf(category), items);
             y -= SectionHeight(items.Count);
         }
 

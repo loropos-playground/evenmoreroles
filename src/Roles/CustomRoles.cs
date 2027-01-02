@@ -272,6 +272,10 @@ internal static class CustomRoles
 
         var drawn = Shuffle(All.Where(r => r.Team != Team.Impostor && r.IsActive && r != _hostChoice?.Role && !DoubleAgent.IsUseless(r, Impostors.Count)
             && !(r is DoubleAgent && Get<EvilGuesser>() != null)));
+        var neutrals = drawn.Where(role => role.Team == Team.Neutral).Take(RankedMode.NeutralCount - (_hostChoice?.Role?.Team == Team.Neutral ? 1 : 0));
+        // Les Neutres passent d'abord, pour que leur nombre soit tenu même avec plus de rôles que de joueurs.
+        drawn = neutrals.Concat(drawn.Where(role => role.Team != Team.Neutral)).ToList();
+        if (_testing) drawn = Shuffle(drawn); // À deux ou trois, l'hôte veut essayer tous ses rôles.
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
     }
