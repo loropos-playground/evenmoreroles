@@ -64,6 +64,7 @@ internal sealed class Cupid : NeutralRole
     {
         if (_first == thief) _first = null;
         _near.Reset();
+        Couple.OnCupidStolen();
     }
 
     public override void BeforeMeeting()

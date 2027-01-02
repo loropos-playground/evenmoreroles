@@ -47,7 +47,7 @@ internal static class Couple
     /// <summary>Vrai si celui qui regarde doit voir ce pseudo en rose.</summary>
     public static bool IsPinkFor(byte playerId, byte viewerId) => CustomRoles.Of(viewerId) is Cupid cupid
         ? Includes(playerId) && _isByCupid || cupid.IsFirstChoice(playerId) || Includes(viewerId) && Includes(playerId)
-        : Includes(playerId) && Includes(viewerId);
+        : Includes(viewerId) && (Includes(playerId) || _isByCupid && CustomRoles.Of(playerId) is Cupid);
 
     /// <summary>Oublie la partie précédente.</summary>
     public static void Forget()
@@ -96,14 +96,26 @@ internal static class Couple
         foreach (var id in _lovers)
         {
             if (VotePower.FindAlive(id) is not { } lover || PartnerOf(id) is not { } partner) continue;
-            RoleDisplay.Refresh(lover, _lovers.ToList());
-            StatusLine.Notify(lover, $"Tu es en couple avec {VotePower.ColorName(partner)}", Source, seconds: NoticeTime);
+            RoleDisplay.Refresh(lover, PinkNames());
+            StatusLine.Notify(lover, $"Tu es en couple avec {VotePower.ColorName(partner)} ({RoleGuide.ExactName(partner.Data)})", Source, seconds: NoticeTime);
         }
+    }
+
+    private static List<byte> PinkNames() => Cupid is { } owner ? _lovers.Append(owner.PlayerId).ToList() : _lovers.ToList();
+
+    /// <summary>Le joueur qui a formé le couple, mort ou vif, ou celui qui a volé son rôle.</summary>
+    private static PlayerControl? Cupid => _isByCupid && CustomRoles.Get<Cupid>() is { } cupid ? CustomRoles.OwnerOf(cupid) : null;
+
+    /// <summary>Le Voleur a pris le rôle de Cupidon : les amoureux doivent voir son pseudo en rose, et plus celui de l'ancien.</summary>
+    public static void OnCupidStolen()
+    {
+        if (!Counts) return;
+        foreach (var id in _lovers) RoleDisplay.Refresh(VotePower.FindAlive(id));
     }
 
     private static PlayerControl? PartnerOf(byte id) => VotePower.FindAlive(_lovers[0] == id ? _lovers[1] : _lovers[0]);
 
-    /// <summary>À la première réunion, Cupidon apprend les deux rôles, et chaque amoureux les règles du couple.</summary>
+    /// <summary>À la première réunion, Cupidon apprend les deux rôles, et chaque amoureux celui de l'autre et les règles du couple.</summary>
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
     private static void OnMeetingStart()
     {
@@ -111,25 +123,27 @@ internal static class Couple
         _isTold = true;
         var title = Highlight.Paint("Couple", Team.Neutral);
         var lovers = _lovers.Select(VotePower.FindAlive).OfType<PlayerControl>().ToList();
-        var roles = string.Join(" et ", lovers.Select(lover =>
-            $"{Highlight.Bold(ModMessage.PlainName(lover))} ({Highlight.Paint(RoleGuide.ExactName(lover.Data), CustomRoles.TeamOf(lover.Data))})"));
+        var roles = string.Join(" et ", lovers.Select(NameAndRole));
         Later.Run(RoleBriefing.Duration, () =>
         {
-            if (_isByCupid && CustomRoles.Get<Cupid>() is { } cupid && CustomRoles.OwnerOf(cupid) is { } owner)
-                ModMessage.SendPrivate(owner, Highlight.Paint(cupid.Name, cupid.Team), $"Ton couple : {roles}. Tu gagnes avec eux, même mort.");
+            var cupid = Cupid;
+            Plugin.Logger.LogInfo("Couple : messages de la réunion envoyés");
+            if (cupid != null) ModMessage.SendPrivate(cupid, Highlight.Paint("Cupidon", Team.Neutral), $"Ton couple : {roles}. Tu gagnes avec eux, même mort.");
             foreach (var lover in lovers)
                 if (KillPower.IsAlive(lover) && PartnerOf(lover.PlayerId) is { } partner)
-                    ModMessage.SendPrivate(lover, title, $"Tu es en couple avec {Highlight.Bold(ModMessage.PlainName(partner))}. Si l'un de vous meurt, l'autre meurt aussi. {HowToWin(lover)}");
+                    ModMessage.SendPrivate(lover, title, $"Tu es en couple avec {NameAndRole(partner)}. {(cupid == null || cupid.PlayerId == lover.PlayerId || cupid.PlayerId == partner.PlayerId ? "" : $"Cupidon est {Highlight.Bold(ModMessage.PlainName(cupid))}. ")}Si l'un de vous meurt, l'autre meurt aussi. {HowToWin(lover)}");
         });
     }
+
+    private static string NameAndRole(PlayerControl player) =>
+        $"{Highlight.Bold(ModMessage.PlainName(player))} ({Highlight.Paint(RoleGuide.ExactName(player.Data), CustomRoles.TeamOf(player.Data))})";
 
     private static string HowToWin(PlayerControl lover)
     {
         if (AreBothImpostors) return "Vous gagnez avec les Imposteurs.";
-        // La même phrase pour tous : elle ne doit rien dire du rôle de l'autre.
-        var goal = $"Vous gagnez si vous êtes tous les deux parmi les {LastPlayers} derniers en vie, ou si l'un de vous est Neutre et remplit son objectif.";
-        if (!_isByCupid) return $"{goal} Si vous êtes du même camp, vous gagnez aussi avec lui.";
-        return CustomRoles.TeamOf(lover.Data) == Team.Neutral ? goal : $"{goal} Tu ne gagnes plus avec ton camp.";
+        var goal = $"Vous gagnez si vous êtes tous les deux parmi les {LastPlayers} derniers en vie{(_lovers.Any(id => TeamOf(id) == Team.Neutral) ? ", ou si le Neutre du couple remplit son objectif" : "")}.";
+        if (CustomRoles.TeamOf(lover.Data) == Team.Neutral) return goal;
+        return HasLeftCamp(lover.PlayerId) ? $"{goal} Tu ne gagnes plus avec ton camp." : $"{goal} Vous gagnez aussi avec votre camp.";
     }
 
     // ---------------------------------------------------------------- mort et départ
@@ -201,7 +215,7 @@ internal static class Couple
     private static List<byte> Winners()
     {
         var winners = _lovers.ToList();
-        if (_isByCupid && CustomRoles.Get<Cupid>() is { } cupid && CustomRoles.OwnerOf(cupid) is { } owner) winners.Add(owner.PlayerId);
+        if (Cupid is { } cupid) winners.Add(cupid.PlayerId);
         return winners;
     }
 
