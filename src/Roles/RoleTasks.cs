@@ -28,7 +28,11 @@ internal static class RoleTasks
         finally { _giving = false; }
     }
 
+    /// <summary>Faux si ses tâches ne valent rien pour lui dans le camp des Coéquipiers : points, stats, /task.</summary>
     public static bool Count(byte playerId) => !Ignored.Contains(playerId) && !CustomRoles.IsConverted(playerId) && !Couple.HasLeftCamp(playerId) && CustomRoles.Of(playerId) is not { HasTasks: false };
+
+    // Deux Coéquipiers en couple gardent leurs points de tâches, mais n'aident pas leur camp à gagner.
+    private static bool HelpsCrew(byte playerId) => Count(playerId) && !Couple.Includes(playerId);
 
     /// <summary>
     /// Une seule tâche, courte si possible, pour un rôle qui n'en a pas de vraies : avec une liste vide, le jeu sans mod
@@ -79,7 +83,7 @@ internal static class RoleTasks
         var ignored = false;
         foreach (var data in __instance.AllPlayers)
         {
-            if (data == null || data.Disconnected || data.Tasks == null || data.Role == null || !data.Role.TasksCountTowardProgress || Count(data.PlayerId)) continue;
+            if (data == null || data.Disconnected || data.Tasks == null || data.Role == null || !data.Role.TasksCountTowardProgress || HelpsCrew(data.PlayerId)) continue;
             if (data.IsDead && !GameManager.Instance.LogicOptions.GetGhostsDoTasks()) continue;
             ignored = true;
             foreach (var task in data.Tasks)
