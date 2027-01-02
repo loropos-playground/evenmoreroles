@@ -25,6 +25,7 @@ internal static class Couple
     private static bool _isByCupid;
     private static bool _isOver;    // Un amoureux est parti.
     private static bool _isTold;    // Les messages de la réunion sont partis.
+    private static bool _isPublic;  // Tout le monde sait qu'un couple a été tiré au hasard.
     private static bool _oneDied;
     private static bool _leavesBody;
     private static float _deathAt;
@@ -73,7 +74,7 @@ internal static class Couple
     public static void Forget()
     {
         _lovers = _shown = System.Array.Empty<byte>();
-        _isByCupid = _isOver = _isTold = _oneDied = false;
+        _isByCupid = _isOver = _isTold = _isPublic = _oneDied = false;
     }
 
     // ---------------------------------------------------------------- formation
@@ -136,13 +137,25 @@ internal static class Couple
 
     private static PlayerControl? PartnerOf(byte id) => VotePower.FindAlive(_lovers[0] == id ? _lovers[1] : _lovers[0]);
 
-    /// <summary>À la première réunion, Cupidon apprend les deux rôles, et chaque amoureux celui de l'autre et les règles du couple.</summary>
+    /// <summary>À la première réunion, tout le monde apprend qu'un couple a été tiré au hasard, Cupidon apprend les deux rôles, et chaque amoureux celui de l'autre et les règles du couple.</summary>
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
     private static void OnMeetingStart()
     {
-        if (!GameState.AmHost || !GameState.InGame || _isTold || !IsTogether) return;
-        _isTold = true;
+        if (!GameState.AmHost || !GameState.InGame || !WasFormed) return;
         var title = Highlight.Paint("Couple", Team.Neutral);
+        if (!_isByCupid && !_isPublic)
+        {
+            // Pas avant : les vivants n'ouvrent le chat qu'en réunion. Même si le couple est déjà mort ou séparé, et sans dire qui.
+            _isPublic = true;
+            Later.Run(RoleBriefing.Duration, () =>
+            {
+                Plugin.Logger.LogInfo("Couple : tirage au hasard annoncé à tous");
+                ModMessage.SendPublic(title, "Un couple a été tiré au hasard au début de la partie.");
+            });
+        }
+
+        if (_isTold || !IsTogether) return;
+        _isTold = true;
         var lovers = _lovers.Select(VotePower.FindAlive).OfType<PlayerControl>().ToList();
         var roles = string.Join(" et ", lovers.Select(NameAndRole));
         Later.Run(RoleBriefing.Duration, () =>
