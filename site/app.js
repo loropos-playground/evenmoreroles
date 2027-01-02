@@ -329,12 +329,12 @@ const quit = v => v.left_game ?? v.death === "left";
 function death(v) {
   if (!v.death || v.death === "left") return quit(v) ? `<span class="dim">A quitté</span>` : "Vivant";
   const k = nameOf(v.killed_by) ?? v.killer_name;
-  const s = { vote: "éjecté", judge: "éjecté par un Juge" }[v.death] ?? (v.killed_by === v.player_id ? "mort de sa propre erreur" : k ? `tué par ${esc(k)}` : "tué");
+  const s = { vote: "éjecté", judge: "éjecté par un Juge", other: "mort avec son amoureux" }[v.death] ?? (v.killed_by === v.player_id ? "mort de sa propre erreur" : k ? `tué par ${esc(k)}` : "tué");
   return `<span class="dim">${v.death_round ? `T${v.death_round}, ${s}` : s[0].toUpperCase() + s.slice(1)}${quit(v) ? ", puis a quitté" : ""}</span>`;
 }
 // Le détail des points : « Victoire +20 », « 2 bons votes +4 »… puis les multiplicateurs.
 function detail(v) {
-  if (v.spared) return `<ul class="pts"><li>Tué au premier tour <b>0 point</b></li></ul>`;
+  if (v.spared) return `<ul class="pts"><li>${v.death === "other" ? "Mort avec son amoureux" : "Tué"} au premier tour <b>0 point</b></li></ul>`;
   return `<ul class="pts">${v.detail.map(([k, n]) => `<li>${k === "loss" && quit(v) ? "Partie quittée" : esc(REASONS[k]?.(v, n) ?? k)} ${signed(n)}</li>`).join("")}${+v.streak_factor > 1 ? `<li>Série de ${v.won ? "victoires" : "défaites"} <b>${factor(v.streak_factor)}</b></li>` : ""}${v.placement ? `<li>Placement <b>${factor(PLACEMENT_FACTOR)}</b></li>` : ""}</ul>`;
 }
 function tabGames(p, g) {
@@ -408,7 +408,7 @@ function pointsView() {
 
   ${sec("placement", "Les matchs de placement")}<p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie. Une partie où tu es <a class="lk" href="#/points/premier-tour">tué au premier tour</a> ne compte pas dans ces ${PLACEMENT} matchs.</p>
 
-  ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
+  ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins. Un amoureux de <a class="lk" href="#/role/cupid">Cupidon</a> qui a quitté son camp a les mêmes points qu’un Neutre, sans points de vote, de kill ni de tâches.</p>
   ${table([["Camp"], ["Victoire", 1], ["Défaite", 1]], [["crewmate", 20, -20], ["impostor", 20, -20], ["neutral", 40, -10]].map(([k, w, l]) => `<tr><th scope="row"><span class="divi">${dot(col(k))}${TEAMS[k][0]}</span></th><td class="n"><b>${P(w)}</b></td><td class="n"><b>${P(l)}</b></td></tr>`))}
 
   ${sec("actions", "2. Tes actions")}<p>Elles s’ajoutent au résultat, que tu gagnes ou que tu perdes.</p>
@@ -422,7 +422,7 @@ function pointsView() {
   ${sec("series", "3. Les séries")}<p>Le total de la partie est multiplié selon ta série en cours.</p>
   ${table([["Parties de suite"], ...["1", "2", "3", "4", "5", "6 et +"].map(n => [n, 1])], [["Victoires", [1, 1.1, 1.2, 1.2, 1.2, 1.2]], ["Défaites", [1, 1.1, 1.2, 1.3, 1.4, 1.5]]].map(([n, l]) => `<tr><th scope="row">${n}</th>${l.map(v => `<td class="n">${factor(v)}</td>`).join("")}</tr>`))}
 
-  ${sec("premier-tour", "Tué au premier tour")}<p>Si un autre joueur te tue avant la première réunion, tu ne gagnes et ne perds aucun point, que ton camp gagne ou perde.</p>
+  ${sec("premier-tour", "Tué au premier tour")}<p>Si un autre joueur te tue avant la première réunion, tu ne gagnes et ne perds aucun point, que ton camp gagne ou perde. C’est pareil si tu meurs à ce moment avec ton amoureux.</p>
   <ul class="rules"><li>La partie compte quand même comme une victoire ou une défaite, et ta série suit le résultat de ton camp.</li><li>Elle ne compte pas dans tes ${PLACEMENT} matchs de placement.</li><li>Si tu quittes avant la fin, c’est une défaite normale.</li><li>Mourir de ta propre erreur ou être éjecté à la première réunion ne change rien : tes points sont calculés comme d’habitude.</li></ul>
 
   ${sec("exemple", "Un exemple")}<p>Un Coéquipier gagne sa 3e partie de suite. Il a fait deux bons votes, fini toutes ses tâches et survécu.</p>
@@ -449,7 +449,7 @@ function rankedView() {
 
   ${sec("compositions", "Les compositions")}<p>Le mod tire une de ces ${rk.compositions.length} compositions au hasard, jamais deux fois la même de suite, et y ajoute 2 Neutres. Tout le lobby les voit dans le chat avant la partie.</p>
   <div class="bx"><table class="t comp"><thead><tr><th scope="col">Composition</th>${["impostor", "crewmate"].map(k => `<th scope="col">${TEAMS[k][1]}</th>`).join("")}</tr></thead><tbody>${rk.compositions.map(([n, d, ...camp]) => `<tr><th scope="row">${esc(n)}<small>${esc(d)}</small></th>${camp.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
-  ${sec("neutres", "Les 2 Neutres", "h3")}<p>Ils sont tirés au hasard parmi ces 4 rôles, quelle que soit la composition. Le Bouffon est plus rare : il sort dans une partie sur quatre. Chacun des trois autres sort dans un peu plus d’une partie sur deux.</p><ul class="rl draw">${rk.neutrals.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul>
+  ${sec("neutres", "Les 2 Neutres", "h3")}<p>Ils sont tirés au hasard parmi ces ${rk.neutrals.length} rôles, quelle que soit la composition. Le Bouffon est plus rare : il sort dans une partie sur quatre. Chacun des quatre autres sort dans un peu moins d’une partie sur deux.</p><ul class="rl draw">${rk.neutrals.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul>
   ${sec("addon", "L’add-on secret", "h3")}<p>Un add-on s’ajoute en secret, tiré au hasard entre ${camps[3][1].map(r => `<a class="lk" href="#/role/${r.id}">${esc(r.name)}</a>`).join(" et ")}. Il n’est pas annoncé dans le chat.</p>
 
   ${sec("partie", "Réglages de la partie")}${rk.game.map(([t, l], i) => sec("partie-" + i, t, "h3") + lines(l)).join("")}
