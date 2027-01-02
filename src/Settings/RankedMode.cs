@@ -118,15 +118,24 @@ internal static class RankedMode
         if (HudManager.InstanceExists && HudManager.Instance.Notifier != null) HudManager.Instance.Notifier.AddDisconnectMessage(text);
     }
 
-    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres. Le Bouffon gagne souvent : il est dans une partie sur quatre.</summary>
+    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres. Le Bouffon est dans une partie sur quatre, Cupidon dans une sur trois.</summary>
     private static void Draw()
     {
-        // 4 paires avec le Bouffon à 1 chance, 6 sans lui à 2 chances : 4 sur 16.
         var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name)
-            .SelectMany(index => Enumerable.Repeat(index, Compositions[index].Ids.Contains("jester") ? 1 : 2)).ToArray();
+            .SelectMany(index => Enumerable.Repeat(index, ChancesOf(Compositions[index]))).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
     }
+
+    // Sur 36 par composition : 3 pour la paire Bouffon et Cupidon, 3 × 2 pour le Bouffon avec un autre, 3 × 3 pour Cupidon avec un autre, 3 × 6 sans eux.
+    // Le Bouffon a donc 9 chances sur 36, Cupidon 12, et chacun des trois autres 17.
+    private static int ChancesOf(RankedComposition composition) => (composition.Ids.Contains("jester"), composition.Ids.Contains("cupid")) switch
+    {
+        (true, true) => 3,
+        (true, false) => 2,
+        (false, true) => 3,
+        _ => 6
+    };
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update()

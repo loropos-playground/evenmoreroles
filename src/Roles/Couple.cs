@@ -14,7 +14,8 @@ namespace EvenMoreRoles.Roles;
 [HarmonyPatch]
 internal static class Couple
 {
-    private const int LastPlayers = 3; // Le couple gagne s'il en fait partie.
+    /// <summary>Le couple gagne s'il est parmi ces derniers joueurs en vie.</summary>
+    public const int LastPlayers = 3;
     private const float DeathDelay = 0.5f; // Après l'animation du kill.
     private const float NoticeTime = 8f;
     private const string Source = "couple";

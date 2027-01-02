@@ -16,9 +16,10 @@ internal sealed class Cupid : NeutralRole
     private readonly Setting _nextWait = Setting.Seconds("cupid.attente-entre-deux-choix", "Attente entre les deux choix", 3f, 0f, 60f, 1f);
     private readonly Setting _distance = Setting.Count("cupid.distance", "Distance pour choisir un amoureux (1 courte, 3 longue)", 1f, 1f, 3f);
     private readonly Setting _crewmateAt = Setting.Count("cupid.crewmate-at", "Sans couple, devient Coéquipier à ce nombre de joueurs (0 = jamais)", 5f, 0f, 10f);
-    private readonly Setting _tasks = Setting.Count("cupid.taches-recues-quand-devient-coequipier", "Tâches reçues quand il devient Coéquipier", 0f, 0f, 5f);
-    private readonly Setting _drawnInstead = Setting.Number("cupid.couple-hasard-place-cupidon", "Couple tiré au hasard à la place de Cupidon", 0f, 0f, 100f, 5f, " %");
-    private readonly Setting _drawnWithout = Setting.Number("cupid.couple-hasard-sans-cupidon", "Couple tiré au hasard dans les parties sans Cupidon", 0f, 0f, 100f, 5f, " %");
+    // Ces trois clés ont changé avec leur valeur de départ : la 0.44.0 a enregistré 0 chez l'hôte.
+    private readonly Setting _tasks = Setting.Count("cupid.taches-recues-devient-coequipier", "Tâches reçues quand il devient Coéquipier", 5f, 0f, 5f);
+    private readonly Setting _drawnInstead = Setting.Number("cupid.couple-hasard-avec-cupidon", "Couple tiré au hasard à la place de Cupidon", 30f, 0f, 100f, 5f, " %");
+    private readonly Setting _drawnWithout = Setting.Number("cupid.couple-hasard-partie-sans-cupidon", "Couple tiré au hasard dans les parties sans Cupidon", 50f, 0f, 100f, 5f, " %");
 
     private readonly NearbyTarget _near = new();
     private byte? _first; // Le premier amoureux, en attendant le second. Lui ne le sait pas encore.

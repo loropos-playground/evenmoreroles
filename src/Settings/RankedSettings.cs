@@ -105,9 +105,9 @@ internal static class RankedSettings
         ["cupid.attente-entre-deux-choix"] = 3f,
         ["cupid.distance"] = 1f,
         ["cupid.crewmate-at"] = 5f,
-        ["cupid.taches-recues-quand-devient-coequipier"] = 5f,
-        ["cupid.couple-hasard-place-cupidon"] = 0f, // Un couple sans Cupidon n'a pas de barème.
-        ["cupid.couple-hasard-sans-cupidon"] = 0f,
+        ["cupid.taches-recues-devient-coequipier"] = 5f,
+        ["cupid.couple-hasard-avec-cupidon"] = 30f,
+        ["cupid.couple-hasard-partie-sans-cupidon"] = 50f,
 
         ["snitch.tasks-left"] = 1f,
         ["snitch.fleches-aussi-vers-neutres"] = No,

@@ -279,10 +279,17 @@ internal static class CustomRoles
     // Un couple au hasard prend la place de Cupidon : son joueur devient alors un simple Coéquipier.
     private static void DrawCouple()
     {
+        if (CountPlayers() <= Couple.LastPlayers) return; // Le couple gagnerait dès le début.
         var cupid = Get<Cupid>();
         var chance = All.OfType<Cupid>().First().DrawChance(cupid != null);
         if (cupid != null && _hostChoice?.Role == cupid || UnityEngine.Random.value * 100f >= chance) return;
-        if (cupid != null) Assigned.Remove(Assigned.First(pair => pair.Value == cupid).Key);
+        if (cupid != null)
+        {
+            var owner = Assigned.First(pair => pair.Value == cupid).Key;
+            Assigned.Remove(owner);
+            Plugin.Logger.LogInfo($"Tirage : {owner} perd {cupid.Name}, remplacé par un couple au hasard");
+        }
+
         Couple.Draw();
     }
 
