@@ -224,6 +224,7 @@ internal sealed class Arsonist : NeutralRole
         {
             _isNewRound = false;
             WaitCooldown();
+            PowerWait.Start(player, _cooldown.Value);
             Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, cooldown de {_cooldown.Value:0.#} s au début de la manche");
         }
 

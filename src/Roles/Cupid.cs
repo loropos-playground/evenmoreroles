@@ -79,6 +79,7 @@ internal sealed class Cupid : NeutralRole
         {
             _isNewRound = false;
             Wait(_roundWait.Value);
+            if (!Couple.WasFormed && !Couple.IsTogether) PowerWait.Start(player, _roundWait.Value); // Après son couple, il n'a plus de pouvoir à attendre.
         }
 
         if (GameEnd.IsSoloDecided || Couple.IsTorn || Couple.IsTogether) return;

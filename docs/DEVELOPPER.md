@@ -59,6 +59,8 @@ la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
 Les règles du couple de Cupidon (mort liée, camp, victoire) sont dans `Couple.cs` : seul l'hôte le connaît.
 Un rôle qui tue sans être Imposteur (`KillsWithPet`) passe par `PetKill.cs` : le pet sans le mod, un bouton dessiné avec le mod.
 `CustomRoles.Convert` fait changer un joueur de camp en cours de partie, et `RoleChange.cs` change son rôle du jeu.
+Un pouvoir qui s'active quelques secondes après le début de la partie ou d'une manche appelle `PowerWait.Start` : son joueur lit son rôle en
+rouge, puis à la couleur de son camp une fois le pouvoir actif (Journaliste, Sniffeur, Pyromane, Cupidon).
 Un rôle qui agit en réunion hérite de `MeetingCommandRole` : une commande du chat pour tous, et des boutons pour ceux qui ont le mod
 (`MeetingButtons.cs`), qui envoient cette même commande à l'hôte.
 Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.

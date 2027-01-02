@@ -120,6 +120,7 @@ internal static class RankedSettings
         ["journalist.duos-notes-manche-maximum"] = 3f,
         ["journalist.duos-reveles-reunion"] = 3f,
         ["journalist.distance"] = 3f,
+        ["journalist.attente-debut-partie"] = 10f,
         ["judge.jugements-partie"] = 1f,
         ["judge.neutre-compte-comme-coupable"] = Yes,
         ["judge.role-accuse-revele-tous"] = No,
