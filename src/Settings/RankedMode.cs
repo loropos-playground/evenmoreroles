@@ -23,8 +23,8 @@ internal static class RankedMode
     // Après une partie, les joueurs reviennent un par un dans le lobby : on leur laisse le temps avant de décocher.
     private const float ReturnTime = 45f;
 
-    // Tous les Neutres de la V1 : chaque composition en tire deux.
-    private static readonly string[] Neutrals = { "jester", "taskito", "arsonist", "hitman" };
+    // Tous les Neutres : chaque composition en tire deux.
+    private static readonly string[] Neutrals = { "jester", "taskito", "arsonist", "hitman", "cupid" };
 
     // Une entrée par composition et par paire de Neutres : un seul numéro à envoyer aux joueurs qui ont le mod.
     private static readonly RankedComposition[] Compositions = new RankedComposition[]
@@ -121,9 +121,9 @@ internal static class RankedMode
     /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres. Le Bouffon gagne souvent : il est dans une partie sur quatre.</summary>
     private static void Draw()
     {
-        // 3 paires avec le Bouffon à 1 chance, 3 sans lui à 3 chances : 3 sur 12.
+        // 4 paires avec le Bouffon à 1 chance, 6 sans lui à 2 chances : 4 sur 16.
         var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name)
-            .SelectMany(index => Enumerable.Repeat(index, Compositions[index].Ids.Contains("jester") ? 1 : 3)).ToArray();
+            .SelectMany(index => Enumerable.Repeat(index, Compositions[index].Ids.Contains("jester") ? 1 : 2)).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
     }

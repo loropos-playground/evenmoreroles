@@ -53,7 +53,7 @@ internal sealed class Mayor : CustomRole
     // Une partie avec moins de tâches que le réglage ne doit pas lui retirer son pouvoir.
     private int MissingTasks(PlayerControl player)
     {
-        var (done, total) = TaskCount.Of(player.Data);
+        var (done, total) = TaskCount.All(player.Data);
         return Math.Max(0, Math.Min((int)_tasks.Value, total) - done);
     }
 

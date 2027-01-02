@@ -92,6 +92,8 @@ alter table ladder_results add column if not exists spared boolean not null defa
 update ladder_results set left_game = true where death = 'left' and not left_game;
 -- Vrai pour un Coéquipier qui a voté contre le Bouffon à la réunion où celui-ci a été éjecté. Déduit des votes et des éjections.
 alter table ladder_results add column if not exists jester_out boolean not null default false;
+-- Vrai pour un amoureux de Cupidon qui ne gagne plus avec son camp : il suit le barème des Neutres.
+alter table ladder_results add column if not exists couple boolean not null default false;
 -- Parties comptées pour le placement : toutes, sauf celles où il a été tué au premier tour.
 alter table ladder_seasons add column if not exists placed int not null default 0;
 create index if not exists ladder_results_player on ladder_results (player_id, season);
@@ -139,21 +141,23 @@ $$;
 -- ---------------------------------------------------------------- barème
 
 -- Détail des points d'un joueur, avant les multiplicateurs. `r` contient les faits de la partie.
+-- Un amoureux suit le barème des Neutres : 40 ou -10, sans les points de vote, de kill ou de tâches de son ancien camp.
 create or replace function points_detail(r ladder_results, jester_vote boolean, ejections int) returns jsonb
 language sql immutable set search_path = public as $$
-    select coalesce(jsonb_agg(jsonb_build_array(k, p) order by i), '[]') from (values
+    select coalesce(jsonb_agg(jsonb_build_array(k, p) order by i), '[]') from (select case when r.couple then 'neutral' else r.team end as team) t
+    cross join lateral (values
         (1, case when r.won then 'win' else 'loss' end,
-            case when r.team = 'neutral' then case when r.won then 40 else -10 end
+            case when t.team = 'neutral' then case when r.won then 40 else -10 end
                  else case when r.won then 20 else -20 end end),
         -- Quitter avant la fin, vivant ou mort : défaite sèche, sans aucune action comptée, ni bonus ni malus.
-        (2, 'votes',       case when r.team = 'crewmate' and not r.left_game then least(6, 2 * r.good_votes) end),
-        (3, 'jester',      case when r.team = 'crewmate' and not r.left_game and jester_vote then -5 end),
+        (2, 'votes',       case when t.team = 'crewmate' and not r.left_game then least(6, 2 * r.good_votes) end),
+        (3, 'jester',      case when t.team = 'crewmate' and not r.left_game and jester_vote then -5 end),
         -- Le Bouffon a été éjecté avec sa voix : 5 points de perte en plus de ceux du vote.
-        (3.5, 'jester_out', case when r.team = 'crewmate' and not r.left_game and r.jester_out then -5 end),
-        (4, 'ejections',   case when r.team = 'impostor' and not r.left_game then 3 * ejections end),
-        (5, 'kills',       case when r.team = 'impostor' and not r.left_game then least(8, 2 * (r.kills - r.mark_kills)) end),
+        (3.5, 'jester_out', case when t.team = 'crewmate' and not r.left_game and r.jester_out then -5 end),
+        (4, 'ejections',   case when t.team = 'impostor' and not r.left_game then 3 * ejections end),
+        (5, 'kills',       case when t.team = 'impostor' and not r.left_game then least(8, 2 * (r.kills - r.mark_kills)) end),
         -- Kill par marque : 3 points chacun, sans maximum, à la place des 2 points d'un kill.
-        (5, 'mark_kills', case when r.team = 'impostor' and not r.left_game then 3 * r.mark_kills end),
+        (5, 'mark_kills', case when t.team = 'impostor' and not r.left_game then 3 * r.mark_kills end),
         (6, 'judge_ok',    case when not r.left_game then 3 * r.verdicts_ok end),
         (7, 'judge_bad',   case when not r.left_game then -3 * (r.verdicts - r.verdicts_ok) end),
         (8, 'sheriff_ok',  case when not r.left_game then 4 * r.sheriff_ok end),
@@ -161,9 +165,9 @@ language sql immutable set search_path = public as $$
         -- Le Méchant Devin n'est pas compté ici : ses bonnes réponses sont déjà des kills d'Imposteur.
         (10, 'guess_ok',   case when lower(r.role) = 'nice-guesser' and not r.left_game then 4 * r.guesses_ok end),
         (11, 'guess_bad',  case when lower(r.role) = 'nice-guesser' and not r.left_game then -4 * (r.guesses - r.guesses_ok) end),
-        (12, 'tasks_all',  case when r.team = 'crewmate' and not r.left_game and r.tasks_total > 0
+        (12, 'tasks_all',  case when t.team = 'crewmate' and not r.left_game and r.tasks_total > 0
                                  and r.tasks_done >= r.tasks_total then 10 end),
-        (13, 'tasks_half', case when r.team = 'crewmate' and not r.left_game and r.tasks_total > 0
+        (13, 'tasks_half', case when t.team = 'crewmate' and not r.left_game and r.tasks_total > 0
                                  and r.tasks_done < r.tasks_total and 2 * r.tasks_done >= r.tasks_total then 5 end),
         (14, 'alive',      case when r.death is null and not r.left_game then 3 end)
     ) v(i, k, p) where p <> 0
@@ -200,8 +204,8 @@ begin
             join jsonb_to_recordset(payload->'ejections') e(meeting int, target int) on e.meeting = v.meeting and e.target = v.target
             where v.voter = r.slot and lower(v.target_role) = 'jester');
 
-        -- Tué au premier tour par un autre joueur : seuls les victoires, les défaites et la série bougent. Celui qui quitte ensuite garde sa défaite.
-        r.spared := coalesce(r.death = 'kill' and r.death_round = 1 and r.killed_by <> r.slot and not r.left_game, false);
+        -- Tué au premier tour par un autre joueur, ou mort avec son amoureux (« other ») : seuls les victoires, les défaites et la série bougent. Celui qui quitte ensuite garde sa défaite.
+        r.spared := coalesce(r.death_round = 1 and not r.left_game and ((r.death = 'kill' and r.killed_by <> r.slot) or r.death = 'other'), false);
         if r.spared then
             update ladder_results set spared = true, jester_out = r.jester_out, detail = '[]', placement = v_state.placed < 5, streak_factor = 1,
                 points = 0, elo_before = v_state.elo, elo_after = v_state.elo
@@ -284,7 +288,7 @@ begin
     -- Les faits, joueur par joueur.
     insert into ladder_results (game_id, slot, player_id, season, name, color, role, team, add_ons, won, death, killed_by,
         death_round, lived, first_death, kills, tasks_done, tasks_total, task_time, votes, good_votes, skips,
-        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok, left_game, mark_kills)
+        verdicts, verdicts_ok, sheriff_kills, sheriff_ok, reports, buzzes, guesses, guesses_ok, left_game, mark_kills, couple)
     select v_game, p.slot, pl.id, v_season, p.name, p.color, p.role, p.team, coalesce(p.add_ons, '{}'),
         p.won and not lf.gone, p.death, p.killed_by, p.death_round,
         coalesce(p.lived, extract(epoch from v_end - v_start)::int), coalesce(p.first_death, false),
@@ -292,10 +296,10 @@ begin
         vo.votes, vo.good, vo.skips, ve.total, ve.ok,
         case when lower(p.role) = 'sheriff' then k.kills else 0 end,
         case when lower(p.role) = 'sheriff' then k.guilty else 0 end,
-        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0), lf.gone, k.marks
+        coalesce(p.reports, 0), coalesce(p.buzzes, 0), coalesce(p.guesses, 0), coalesce(p.guesses_ok, 0), lf.gone, k.marks, coalesce(p.couple, false)
     from jsonb_to_recordset(payload->'players') p(slot int, friend_code text, name text, color text, role text, team text,
         add_ons text[], won boolean, death text, killed_by int, death_round int, lived int, first_death boolean,
-        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int, "left" boolean)
+        tasks_done int, tasks_total int, task_time int, reports int, buzzes int, guesses int, guesses_ok int, "left" boolean, couple boolean)
     left join ladder_players pl on pl.friend_code = p.friend_code
     -- Avant la 0.39.7, le mod ne signale que le départ d'un joueur vivant, avec death = "left".
     cross join lateral (select coalesce(p."left", false) or p.death is not distinct from 'left' as gone) lf

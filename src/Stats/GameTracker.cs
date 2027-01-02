@@ -28,6 +28,7 @@ internal static class GameTracker
 
     private static GameRecord? _game;
     private static bool _judgeEjection;
+    private static readonly HashSet<byte> LoverDeaths = new(); // Morts avec leur amoureux.
 
     // ---------------------------------------------------------------- début et fin
 
@@ -35,6 +36,7 @@ internal static class GameTracker
     private static void ForgetLastGame()
     {
         _game = null;
+        LoverDeaths.Clear();
         GameRecap.Messages.Clear();
     }
 
@@ -67,15 +69,14 @@ internal static class GameTracker
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
     private static void OnGameEnd(GameOverReason endReason)
     {
-        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), data => data.Role.DidWin(endReason));
+        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), data => GameEnd.WinsWithTeam(data, endReason));
     }
 
-    /// <summary>Un camp gagne, mais l'hôte doit encore changer des rôles pour l'écran de fin. Un converti a peut-être gardé un rôle Coéquipier.</summary>
-    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(),
-        data => CustomRoles.IsConverted(data.PlayerId) ? GameManager.Instance.DidImpostorsWin(endReason) : data.Role.DidWin(endReason));
+    /// <summary>Un camp gagne, mais l'hôte doit encore changer des rôles pour l'écran de fin.</summary>
+    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(), data => GameEnd.WinsWithTeam(data, endReason));
 
-    /// <summary>Un Neutre gagne seul : tous les autres ont perdu.</summary>
-    public static void FinishSolo(byte winner) => Finish(SoloWin, data => data.PlayerId == winner);
+    /// <summary>Un Neutre gagne seul, ou un couple avec Cupidon : tous les autres ont perdu.</summary>
+    public static void FinishSolo(List<byte> winners) => Finish(SoloWin, data => winners.Contains(data.PlayerId));
 
     private static void Finish(string reason, Func<NetworkedPlayerInfo, bool> hasWon) => Safely(() =>
     {
@@ -86,6 +87,7 @@ internal static class GameTracker
 
         foreach (var player in game.Players.Values)
         {
+            player.InCouple = Couple.HasLeftCamp(player.Slot);
             var data = GameData.Instance.GetPlayerById(player.Slot);
             if (player.Left || data == null || data.Disconnected)
             {
@@ -96,8 +98,7 @@ internal static class GameTracker
                 continue;
             }
 
-            // Pour le jeu, un Neutre est un Coéquipier : il ne gagne pas pour autant avec eux.
-            player.Won = data.Role != null && (player.Team != "neutral" || reason == SoloWin) && hasWon(data);
+            player.Won = data.Role != null && hasWon(data);
             // Les tâches d'un imposteur sont fausses : elles ne comptent pas.
             if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = TaskCount.Of(data);
         }
@@ -196,8 +197,12 @@ internal static class GameTracker
         AddKill(killer, victim, fromAfar: true, withoutBody: true);
     });
 
+    /// <summary>Il meurt avec son amoureux, sans tueur. À appeler juste avant la mort.</summary>
+    public static void OnLoverDeath(byte victim) => LoverDeaths.Add(victim);
+
     private static void AddKill(byte killer, PlayerRecord victim, bool fromAfar, bool withoutBody)
     {
+        if (LoverDeaths.Contains(victim.Slot)) return;
         var role = _game!.Players.TryGetValue(killer, out var player) ? player.Role : "";
         victim.KilledBy = killer;
         _game.Kills.Add((killer, victim.Slot, victim.Team, GameRecap.MannerOf(role, killer == victim.Slot, fromAfar, withoutBody)));
@@ -217,7 +222,7 @@ internal static class GameTracker
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Death != null) return;
 
         var ejected = reason == DeathReason.Exile && !Roles.KillPower.IsKillingWithoutBody;
-        player.Death = !ejected ? "kill" : _judgeEjection ? "judge" : "vote";
+        player.Death = LoverDeaths.Contains(player.Slot) ? "other" : !ejected ? "kill" : _judgeEjection ? "judge" : "vote";
         // Une éjection appartient au tour qui vient de finir.
         player.DeathRound = ejected ? Math.Max(1, _game.Meetings) : _game.Meetings + 1;
         player.Lived = _game.Seconds;

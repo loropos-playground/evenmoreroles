@@ -368,6 +368,21 @@ def _():
             + perso(176, 462, .9, "noir", cravate + p(CORPS, w=13) + oreillette + fusil + bras(COULEURS["noir"], 266, 292, (190, 262)), visiere=lunettes))
 
 
+@role("cupid")
+def _():
+    def coeur(x, y, s, fill="#ff4f93", angle=0, w=9):
+        return groupe(x, y, s, p("M0 34C-46 4 -44 -34 -20 -36C-8 -37 -2 -28 0 -20C2 -28 8 -37 20 -36C44 -34 46 4 0 34Z", fill, w=w) + p("M-25 -18C-24 -25 -20 -27 -15 -27", stroke="#fff", w=6, extra='stroke-opacity=".7"'), angle)
+    c = COULEURS["blanc"]
+    aile = p("M78 190C20 90 -70 70 -128 104C-112 124 -100 130 -84 134C-112 146 -120 160 -122 178C-96 184 -82 180 -66 176C-84 194 -88 208 -84 226C-30 246 40 240 84 226Z", "#fff", w=13) + p("M-62 130C-20 130 20 150 48 180M-50 176C-10 170 20 184 46 204", stroke="#c6d2ea", w=8)
+    aureole = ovale(180, -18, 74, 18, "none", 22) + ovale(180, -18, 74, 18, "none", 10, "#ffce3d")
+    arc = (p("M392 62C470 120 470 276 392 334", w=28) + p("M392 62C470 120 470 276 392 334", stroke="#e0b040", w=14) + p("M392 62L330 198L392 334", stroke="#fff", w=5)
+           + p("M318 198H478", w=18) + p("M318 198H478", stroke="#9a6a35", w=8) + coeur(494, 198, .72, angle=-90) + p("M334 198L314 182M334 198L314 214", stroke="#ff8fbd", w=8))
+    amoureux = (perso(584, 436, .53, "rouge") + perso(704, 436, .53, "bleu", flip=True)
+                + coeur(644, 168, 1.35) + coeur(560, 112, .6, "#ff8fbd", -14) + coeur(728, 122, .7, "#ff8fbd", 12))
+    return (salle("#7a2f5c", "#351228", "#ff9ccb", 630) + lueur(630, 240, 260, "#ff7ab8", .55) + amoureux
+            + coeur(60, 70, .55, "#ff8fbd", -12) + coeur(400, 56, .45, "#ff8fbd", 10) + perso(206, 462, .84, "blanc", aureole + arc + bras(c, 372, 204), aile))
+
+
 # ================================================================ Add-ons
 
 @role("tiebreaker")

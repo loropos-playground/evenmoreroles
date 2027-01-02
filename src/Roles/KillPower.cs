@@ -50,6 +50,15 @@ internal static class KillPower
             return false;
         }
 
+        if (target != null && Couple.AreLovers(__instance.PlayerId, target.PlayerId))
+        {
+            Plugin.Logger.LogInfo($"Kill refusé : {__instance.PlayerId} et {target.PlayerId} sont en couple");
+            __instance.isKilling = false;
+            ReleaseButton(__instance, target);
+            StatusLine.Notify(__instance, "Tu ne peux pas tuer ton amoureux", "couple.refus");
+            return false;
+        }
+
         // Le jeu croit celui qui tue sur parole : deux clics rapprochés feraient deux morts avant que son cooldown ne reparte.
         if (target != null && ReadyToKillAt.TryGetValue(__instance.PlayerId, out var readyAt) && Time.realtimeSinceStartup < readyAt)
         {
@@ -161,6 +170,16 @@ internal static class KillPower
             var current = MeetingHud.Instance;
             if (current != null && current.CurrentState is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding)) current.CheckForEndVoting();
         });
+    }
+
+    /// <summary>L'amoureux d'un joueur mort le suit. Ce n'est le kill de personne : l'Appât et les statistiques n'y voient aucun tueur.</summary>
+    public static void KillWithLover(PlayerControl victim, bool inMeeting, bool leavesBody)
+    {
+        Plugin.Logger.LogInfo($"Couple : {victim.PlayerId} suit son amoureux, {(inMeeting ? "en réunion" : leavesBody ? "avec un corps" : "sans corps")}");
+        Stats.GameTracker.OnLoverDeath(victim.PlayerId);
+        if (inMeeting) KillInMeeting(victim.PlayerId, victim);
+        else if (leavesBody) KillFromAfar(victim.PlayerId, victim);
+        else KillWithoutBody(victim.PlayerId, victim);
     }
 
     public static byte KillerId(PlayerControl shownKiller) => _realKiller ?? shownKiller.PlayerId;

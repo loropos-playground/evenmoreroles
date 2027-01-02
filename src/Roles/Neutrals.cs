@@ -130,17 +130,14 @@ internal sealed class Taskito : NeutralRole
 internal sealed class Arsonist : NeutralRole
 {
     private const int WarnedFrom = 3; // Joueurs huilés encore vivants.
-    private const float StillDistance = 0.1f; // La position reçue d'un autre joueur tremble un peu.
 
     private readonly Setting _duration = Setting.Seconds("arsonist.duree-huiler-joueur", "Durée pour huiler un joueur", 3f, 0f, 5f, 0.5f);
     private readonly Setting _cooldown = Setting.Seconds("arsonist.cooldown-huilage", "Cooldown de l'huilage", 10f, 0f, 60f, 0.5f);
     private readonly Setting _distance = Setting.Count("arsonist.distance", "Distance pour huiler un joueur (1 courte, 3 longue)", 1f, 1f, 3f);
 
     private readonly HashSet<byte> _oiled = new();
-    private byte? _target;
-    private float _started;
+    private readonly NearbyTarget _near = new();
     private float _nextAt;
-    private Vector2 _place; // Où il se trouvait au début de l'huilage.
     private bool _isTableWarned;
     private bool _isNewRound; // Le cooldown repart en entier quand les joueurs peuvent bouger, au début de la partie comme après une réunion.
     private bool _isReadyShown;
@@ -160,7 +157,7 @@ internal sealed class Arsonist : NeutralRole
     public override void OnGameStart()
     {
         _oiled.Clear();
-        _target = null;
+        _near.Reset();
         _isReadyShown = _isTableWarned = false;
         _isNewRound = true;
     }
@@ -168,7 +165,7 @@ internal sealed class Arsonist : NeutralRole
     public override void OnStolen(byte thief)
     {
         _oiled.Remove(thief);
-        _target = null;
+        _near.Reset();
         WaitCooldown();
     }
 
@@ -177,7 +174,7 @@ internal sealed class Arsonist : NeutralRole
 
     public override void BeforeMeeting()
     {
-        _target = null;
+        _near.Reset();
         _isNewRound = true;
     }
 
@@ -253,29 +250,8 @@ internal sealed class Arsonist : NeutralRole
 
     private void Oil(PlayerControl player, List<PlayerControl> others)
     {
-        var position = player.GetTruePosition();
-        var reach = KillPower.DistanceOf(_distance);
-        bool IsClose(PlayerControl other) => !other.inVent && Vector2.Distance(position, other.GetTruePosition()) <= reach
-            && !PhysicsHelpers.AnythingBetween(position, other.GetTruePosition(), Constants.ShipAndObjectsMask, false);
-
-        var target = _target is { } id ? VotePower.FindAlive(id) : null;
-        if (target == null || !IsClose(target))
-        {
-            target = others.Where(other => !_oiled.Contains(other.PlayerId) && IsClose(other)).OrderBy(other => Vector2.Distance(position, other.GetTruePosition())).FirstOrDefault();
-            _target = target?.PlayerId;
-            _started = Time.time;
-            _place = position;
-        }
-        else if (Vector2.Distance(position, _place) > StillDistance)
-        {
-            // Il doit rester immobile. Sa cible peut bouger, tant qu'elle reste à portée.
-            _started = Time.time;
-            _place = position;
-        }
-
-        if (target == null || Time.time < _started + _duration.Value) return;
+        if (_near.Track(player, others.Where(other => !_oiled.Contains(other.PlayerId)), KillPower.DistanceOf(_distance), _duration.Value) is not { } target) return;
         _oiled.Add(target.PlayerId);
-        _target = null;
         WaitCooldown();
         RoleDisplay.Refresh(player, new List<byte> { target.PlayerId });
         Plugin.Logger.LogInfo($"{Time.time:0.0} s : pouvoir {Id}, {player.PlayerId} huile {target.PlayerId}");
@@ -332,7 +308,7 @@ internal sealed class Hitman : NeutralRole
     public override void OnUpdate(PlayerControl player)
     {
         if (GameEnd.IsSoloDecided) return;
-        if (_target == null || _target == player.PlayerId) PickTarget(player); // Le Voleur peut avoir pris le rôle qui le visait.
+        if (_target is not { } current || current == player.PlayerId || Couple.AreLovers(current, player.PlayerId)) PickTarget(player); // Le Voleur peut avoir pris le rôle qui le visait.
         var target = _target is { } id ? VotePower.FindAlive(id) : null;
 
         var alive = CountAlive();
@@ -351,7 +327,7 @@ internal sealed class Hitman : NeutralRole
         // Pas le Bouffon : son éjection ferait gagner les deux.
         var choices = new List<PlayerControl>();
         foreach (var other in PlayerControl.AllPlayerControls)
-            if (KillPower.IsAlive(other) && other.PlayerId != player.PlayerId && !CustomRoles.IsImpostor(other.Data) && CustomRoles.Of(other.PlayerId) is not Jester) choices.Add(other);
+            if (KillPower.IsAlive(other) && other.PlayerId != player.PlayerId && !Couple.AreLovers(other.PlayerId, player.PlayerId) && !CustomRoles.IsImpostor(other.Data) && CustomRoles.Of(other.PlayerId) is not Jester) choices.Add(other);
         if (choices.Count == 0) return;
         _target = choices[Random.Range(0, choices.Count)].PlayerId;
         Plugin.Logger.LogInfo($"Pouvoir : {Id} {player.PlayerId} vise {_target}");

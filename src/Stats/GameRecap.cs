@@ -49,9 +49,11 @@ internal static class GameRecap
     {
         var winners = game.Players.Values.Where(player => player.Won).ToList();
         if (winners.Count == 0) return new List<string> { "Personne n'a gagné." };
-        if (isSolo) return new List<string> { $"{NameAndRole(winners[0])} a gagné seul." };
+        if (isSolo && winners.Count == 1) return new List<string> { $"{NameAndRole(winners[0])} a gagné seul." };
+        if (isSolo) return winners.Select(NameAndRole).Prepend($"Le {Highlight.Bold("couple")} a gagné :").ToList();
 
-        var team = TeamOf(winners[0]);
+        // Cupidon peut gagner avec les Imposteurs.
+        var team = winners.Exists(player => TeamOf(player) == Team.Impostor) ? Team.Impostor : TeamOf(winners[0]);
         var lines = new List<string> { $"Les {Highlight.Paint(team == Team.Impostor ? "Imposteurs" : "Coéquipiers", team)} ont gagné :" };
         lines.AddRange(winners.Select(NameAndRole));
         return lines;
@@ -71,6 +73,8 @@ internal static class GameRecap
         // Un Devin qui se trompe, ou un Mercenaire trop lent : ce n'est le kill de personne.
         var alone = game.Kills.Where(kill => kill.Killer == kill.Victim).Select(kill => Victim(game, kill.Victim, kill.Manner)).ToList();
         if (alone.Count > 0) lines.Add($"Morts par leur faute : {string.Join(", ", alone)}");
+        var lovers = game.Players.Values.Where(player => player.Death == "other").Select(PlainName).ToList();
+        if (lovers.Count > 0) lines.Add($"Morts avec leur amoureux : {string.Join(", ", lovers)}");
         return lines;
     }
 

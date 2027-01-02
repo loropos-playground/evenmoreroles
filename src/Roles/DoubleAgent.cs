@@ -8,7 +8,7 @@ namespace EvenMoreRoles.Roles;
 /// </summary>
 internal sealed class DoubleAgent : CustomRole
 {
-    private const string Red = "<color=#FF1919>";
+    public const string Red = "<color=#FF1919>";
 
     public override string Id => "double-agent";
     public override string Name => "Agent double";

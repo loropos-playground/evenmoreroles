@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.43.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.44.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -68,7 +68,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Pingouin](https://loropos-playground.github.io/evenmoreroles/#/role/penguin) | Attrape un joueur, le traîne avec lui, puis le tue. |
 | [Vampire](https://loropos-playground.github.io/evenmoreroles/#/role/vampire) | Mord un joueur, qui meurt un peu plus tard. |
 
-### Neutres (4)
+### Neutres (5)
 
 Ils ne jouent que pour eux-mêmes.
 
@@ -78,6 +78,7 @@ Ils ne jouent que pour eux-mêmes.
 | [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue dès que 3 joueurs huilés sont encore vivants, puis à chaque réunion tant qu'il est en vie. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
 | [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
+| [Cupidon](https://loropos-playground.github.io/evenmoreroles/#/role/cupid) | Unit deux joueurs et gagne avec eux, même mort. Si un amoureux meurt, l'autre aussi. Le couple gagne s'il est parmi les 3 derniers en vie. |
 
 ### Add-ons (2)
 
@@ -126,10 +127,12 @@ et dans ta série, mais pas parmi tes 5 matchs de placement. Quitter la partie r
 
 Chaque joueur tué par une marque de la Sorcière lui rapporte 3 points, sans maximum. Un kill normal en rapporte 2, jusqu'à 8 points par partie.
 
+Un amoureux de Cupidon qui a quitté son camp suit le barème des Neutres : 40 points de victoire, 10 de défaite, sans points de vote, de kill ni de tâches.
+
 Un Coéquipier qui vote contre le Bouffon perd 5 points. Si le Bouffon est éjecté à cette réunion, il en perd 5 de plus.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
-Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman. Le Bouffon est dans une partie sur quatre :
+Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane, le Hitman et Cupidon. Le Bouffon est dans une partie sur quatre :
 
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |

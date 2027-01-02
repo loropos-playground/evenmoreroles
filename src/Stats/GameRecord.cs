@@ -16,9 +16,10 @@ internal sealed class PlayerRecord
     public string Team = "crewmate";
     public string[] AddOns = Array.Empty<string>();
     public bool Won;
+    public bool InCouple; // Amoureux qui ne gagnait plus avec son camp : la base lui applique le barème des Neutres.
     public bool Left; // Parti avant la fin, vivant ou mort.
     public string? LeftReason; // Raison donnée par le jeu, par exemple ExitGame.
-    public string? Death; // kill, vote, judge, left ; null = vivant
+    public string? Death; // kill, vote, judge, left, other (mort avec son amoureux) ; null = vivant
     public byte? KilledBy;
     public int? DeathRound;
     public int? Lived;
@@ -72,6 +73,7 @@ internal sealed class GameRecord
             team = p.Team,
             add_ons = p.AddOns,
             won = p.Won,
+            couple = p.InCouple,
             left = p.Left,
             left_reason = p.LeftReason,
             death = p.Death,

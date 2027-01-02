@@ -1,5 +1,5 @@
 {
-  "neutrals": ["jester", "taskito", "arsonist", "hitman"],
+  "neutrals": ["jester", "taskito", "arsonist", "hitman", "cupid"],
   "compositions": [
     ["L’enquête", "Chaque camp cherche des informations.", ["consigliere", "mercenary"], ["voyante", "doctor", "mayor", "snitch"]],
     ["Le duel des Devins", "Ici, dire son rôle peut tuer.", ["inhibitor", "evil-guesser"], ["nice-guesser", "tracker", "journalist", "double-agent"]],
@@ -48,6 +48,7 @@
     "arsonist": ["3 s", "10 s", "1"],
     "taskito": ["5", "0"],
     "hitman": ["4 joueurs", "5"],
+    "cupid": ["3 s", "10 s", "3 s", "1", "5 joueurs", "5", "0 %", "0 %"],
     "tiebreaker": ["Non", "Oui", "Non"],
     "bait": ["1 s", "5 s", "Non"]
   }

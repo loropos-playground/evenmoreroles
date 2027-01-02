@@ -22,7 +22,7 @@ internal static class CustomRoles
         new Consigliere(), new Tracker(), new Voyante(), new Tosseur(), new Vampire(), new Penguin(), new Foreman(), new Sniffeur(), new Mayor(), new DoubleAgent(),
         new Hacker(), new Doctor(), new Journalist(), new Inhibitor(), new Mercenary(),
         new Snitch(), new NiceGuesser(), new EvilGuesser(), new Witch(),
-        new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman()
+        new BountyHunter(), new Camouflager(), new Jester(), new Arsonist(), new Taskito(), new Hitman(), new Cupid()
     };
 
     private static readonly Dictionary<byte, CustomRole> Assigned = new();
@@ -61,12 +61,15 @@ internal static class CustomRoles
     /// <summary>Les rôles de ce type présents dans la partie. C'est une copie : la liste peut changer pendant le parcours.</summary>
     public static List<T> InGame<T>() where T : CustomRole => Assigned.Values.OfType<T>().ToList();
 
+    /// <summary>Vrai aussi pour un Neutre mort en perdant son rôle.</summary>
+    public static bool IsNeutral(byte playerId) => Of(playerId)?.Team == Team.Neutral || RobbedNeutrals.Contains(playerId);
+
     /// <summary>Les joueurs Neutres encore là, morts compris.</summary>
     public static List<PlayerControl> Neutrals()
     {
         var neutrals = new List<PlayerControl>();
         foreach (var player in PlayerControl.AllPlayerControls)
-            if (player != null && player.Data != null && !player.Data.Disconnected && (Of(player.PlayerId)?.Team == Team.Neutral || RobbedNeutrals.Contains(player.PlayerId))) neutrals.Add(player);
+            if (player != null && player.Data != null && !player.Data.Disconnected && IsNeutral(player.PlayerId)) neutrals.Add(player);
         return neutrals;
     }
 
@@ -133,6 +136,7 @@ internal static class CustomRoles
         _introEnded = _meetingAnnounced = false;
         // Selon le chargement, le tirage peut déjà être en cours chez l'hôte : il fait son propre nettoyage.
         if (GameState.AmHost) return;
+        Couple.Forget();
         Assigned.Clear();
         Converted.Clear();
     }
@@ -140,6 +144,7 @@ internal static class CustomRoles
     [HarmonyPostfix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
     private static void OnGameJoined()
     {
+        Couple.Forget();
         Assigned.Clear();
         Converted.Clear();
     }
@@ -149,6 +154,7 @@ internal static class CustomRoles
     [HarmonyPrefix, HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
     private static void BeforeSelection()
     {
+        Couple.Forget();
         Assigned.Clear();
         Converted.Clear();
         ImpostorSlots.Clear();
@@ -251,6 +257,7 @@ internal static class CustomRoles
             Plugin.Logger.LogWarning($"Tirage : {ImpostorSlots.Count} rôle(s) sans joueur, {_impostorsSeen} Imposteur(s) vus");
         if (Get<Loner>() != null && _impostorsSeen > 1) Plugin.Logger.LogWarning($"Tirage : {_impostorsSeen} Imposteurs malgré le Solitaire");
         AssignCrewmates();
+        DrawCouple();
         Plugin.Logger.LogInfo($"Tirage : {Assigned.Count} rôle(s) du mod dans la partie");
         Send();
         AddOns.Draw(Impostors);
@@ -267,6 +274,16 @@ internal static class CustomRoles
             && !(r is DoubleAgent && Get<EvilGuesser>() != null)));
         var players = Shuffle(free);
         for (var i = 0; i < drawn.Count && i < players.Count; i++) Assigned[players[i]] = drawn[i];
+    }
+
+    // Un couple au hasard prend la place de Cupidon : son joueur devient alors un simple Coéquipier.
+    private static void DrawCouple()
+    {
+        var cupid = Get<Cupid>();
+        var chance = All.OfType<Cupid>().First().DrawChance(cupid != null);
+        if (cupid != null && _hostChoice?.Role == cupid || UnityEngine.Random.value * 100f >= chance) return;
+        if (cupid != null) Assigned.Remove(Assigned.First(pair => pair.Value == cupid).Key);
+        Couple.Draw();
     }
 
     public static int CountPlayers()

@@ -47,7 +47,7 @@ Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). L
 | --- | --- |
 | Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
 | Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
-| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`) |
+| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`), Cupidon (`Cupid.cs`) |
 | Add-ons | Appât, Arbitre (`AddOns.cs`) |
 
 Le pouvoir et les réglages de chaque rôle sont dans `site/roles.json`, affiché par le site.
@@ -56,6 +56,7 @@ Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`
 pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
 joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Un add-on hérite de `AddOn`. Les Neutres prennent
 la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
+Les règles du couple de Cupidon (mort liée, camp, victoire) sont dans `Couple.cs` : seul l'hôte le connaît.
 Un rôle qui tue sans être Imposteur (`KillsWithPet`) passe par `PetKill.cs` : le pet sans le mod, un bouton dessiné avec le mod.
 `CustomRoles.Convert` fait changer un joueur de camp en cours de partie, et `RoleChange.cs` change son rôle du jeu.
 Un rôle qui agit en réunion hérite de `MeetingCommandRole` : une commande du chat pour tous, et des boutons pour ceux qui ont le mod

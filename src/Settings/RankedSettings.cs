@@ -100,6 +100,14 @@ internal static class RankedSettings
         ["arsonist.distance"] = 1f,
         ["taskito.taches-plus-celles-coequipiers"] = 5f,
         ["taskito.dont-taches-longues"] = 0f,
+        ["cupid.temps-immobile-choisir-amoureux"] = 3f,
+        ["cupid.attente-debut-manche"] = 10f,
+        ["cupid.attente-entre-deux-choix"] = 3f,
+        ["cupid.distance"] = 1f,
+        ["cupid.crewmate-at"] = 5f,
+        ["cupid.taches-recues-quand-devient-coequipier"] = 5f,
+        ["cupid.couple-hasard-place-cupidon"] = 0f, // Un couple sans Cupidon n'a pas de barème.
+        ["cupid.couple-hasard-sans-cupidon"] = 0f,
 
         ["snitch.tasks-left"] = 1f,
         ["snitch.fleches-aussi-vers-neutres"] = No,
