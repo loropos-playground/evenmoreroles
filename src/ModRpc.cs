@@ -27,7 +27,8 @@ internal static class ModRpc
         MeetingPower,
         PetKill,
         PowerWait,
-        Lovers
+        Lovers,
+        MarkButton
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -72,6 +73,9 @@ internal static class ModRpc
                     break;
                 case Kind.PetKill:
                     Roles.PetKill.Read(reader);
+                    break;
+                case Kind.MarkButton:
+                    Roles.MarkButton.Read(reader);
                     break;
                 case Kind.PowerWait:
                     Roles.PowerWait.Show(reader.ReadBoolean());

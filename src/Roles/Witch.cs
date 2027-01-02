@@ -7,8 +7,8 @@ using UnityEngine;
 namespace EvenMoreRoles.Roles;
 
 /// <summary>
-/// Sorcière : un clic sur Kill marque un joueur, deux clics rapides le tuent. À la fin de la réunion suivante, les joueurs marqués meurent
-/// si elle est encore en vie.
+/// Sorcière : un clic sur Kill marque un joueur, deux clics rapides le tuent. Avec le mod, elle a un bouton pour chacun (MarkButton).
+/// À la fin de la réunion suivante, les joueurs marqués meurent si elle est encore en vie.
 /// </summary>
 internal sealed class Witch : CustomRole
 {
@@ -30,6 +30,7 @@ internal sealed class Witch : CustomRole
     private byte _witch;
     private bool _meetingPassed;
     private bool _diedBefore;
+    private (float ReadyAt, int Marked)? _sent; // Ce que sait son bouton Marquer.
 
     public Witch()
     {
@@ -43,7 +44,8 @@ internal sealed class Witch : CustomRole
     public override string Name => "Sorcière";
     public override string Blurb => "Marque des joueurs : ils mourront si tu survis à la réunion";
 
-    public override string Description => $"Un clic sur Kill marque un joueur, deux clics rapides le tuent. La marque a un cooldown de {_cooldown.InSeconds}. " +
+    public override string Description => "Avec le mod, elle a un bouton pour marquer et un pour tuer. Sans le mod, un clic sur Kill marque un joueur, deux clics rapides le tuent. " +
+        $"La marque a un cooldown de {_cooldown.InSeconds}. " +
         "Une croix violette apparaît à côté du pseudo des joueurs marqués. " +
         (_public.Enabled ? "Tous les joueurs apprennent qui est marqué à la réunion suivante. " : "Les joueurs marqués l'apprennent à la réunion suivante. ") +
         "Si la Sorcière est éjectée, ils sont sauvés. Sinon, ils meurent tous.";
@@ -60,6 +62,7 @@ internal sealed class Witch : CustomRole
         _markedThisRound = 0;
         _markReadyAt = _countdownUntil = 0f;
         _meetingPassed = _diedBefore = false;
+        _sent = null;
     }
 
     // ---------------------------------------------------------------- marques
@@ -152,6 +155,9 @@ internal sealed class Witch : CustomRole
         if (_meetingPassed) Finish(kill: true);
         ShowCountdown(player);
         KillPower.SetLabel(player, !HasMarksLeft ? KillPower.NormalLabel : _perRound.Enabled ? $"Marquer ({(int)_perRound.Value - _markedThisRound})" : "Marquer");
+        if (_sent == (_markReadyAt, _marked.Count)) return;
+        _sent = (_markReadyAt, _marked.Count);
+        MarkButton.Send(player, Mathf.Max(0f, _markReadyAt - Time.time), _cooldown.Value, _marked);
     }
 
     // Éjectée ou tuée pendant la réunion, elle sauve toujours les joueurs marqués.

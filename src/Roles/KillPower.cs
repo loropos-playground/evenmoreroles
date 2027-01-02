@@ -28,6 +28,11 @@ internal static class KillPower
     /// <summary>Texte d'un kill normal : le bouton garde alors le dessin du jeu.</summary>
     public const string NormalLabel = "Tuer";
 
+    /// <summary>Le texte envoyé par l'hôte pour le bouton du joueur local.</summary>
+    public static string MyLabel => _myLabel;
+
+    public static bool IsLabelNormal => _myLabel is "" or NormalLabel;
+
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
@@ -308,8 +313,9 @@ internal static class KillPower
     private static void DrawLabel(HudManager __instance)
     {
         if (!GameState.InGame || __instance.KillButton == null || __instance.KillButton.buttonLabelText == null) return;
-        ButtonArt.Draw(__instance.KillButton, _myLabel is "" or NormalLabel ? "" : CustomRoles.OfLocalPlayer?.Id ?? "");
-        if (_myLabel != "" && __instance.KillButton.buttonLabelText.text != _myLabel) __instance.KillButton.OverrideText(_myLabel);
+        var label = MarkButton.IsNeeded ? NormalLabel : _myLabel; // Le pouvoir de la Sorcière a son propre bouton.
+        ButtonArt.Draw(__instance.KillButton, label is "" or NormalLabel ? "" : CustomRoles.OfLocalPlayer?.Id ?? "");
+        if (label != "" && __instance.KillButton.buttonLabelText.text != label) __instance.KillButton.OverrideText(label);
     }
 
     // ---------------------------------------------------------------- vents
