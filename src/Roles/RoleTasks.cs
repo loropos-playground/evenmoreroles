@@ -28,7 +28,7 @@ internal static class RoleTasks
         finally { _giving = false; }
     }
 
-    public static bool Count(byte playerId) => !Ignored.Contains(playerId) && !CustomRoles.IsConverted(playerId) && !Couple.HasLeftCamp(playerId) && CustomRoles.Of(playerId) is not { HasTasks: false };
+    public static bool Count(byte playerId) => !Ignored.Contains(playerId) && !CustomRoles.IsConverted(playerId) && !Couple.Includes(playerId) && CustomRoles.Of(playerId) is not { HasTasks: false };
 
     /// <summary>
     /// Une seule tâche, courte si possible, pour un rôle qui n'en a pas de vraies : avec une liste vide, le jeu sans mod
