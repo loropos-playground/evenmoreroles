@@ -136,7 +136,8 @@ Un amoureux de Cupidon qui a quitté son camp suit le barème des Neutres : 40 p
 Un Coéquipier qui vote contre le Bouffon perd 5 points. Si le Bouffon est éjecté à cette réunion, il en perd 5 de plus.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
-Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane, le Hitman et Cupidon. Le Bouffon est dans une partie sur quatre :
+Il y ajoute 1, 2 ou 3 Neutres, selon le réglage « Nombre de Neutres », tirés au hasard parmi le Bouffon, le Taskito, le Pyromane, le Hitman et Cupidon.
+Quel que soit ce nombre, le Bouffon est dans une partie sur quatre et Cupidon joue dans une sur trois. Changer le nombre garde la composition et tire de nouveaux Neutres :
 
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |
@@ -176,6 +177,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Réglage | Effet | Valeurs | Pour qui |
 | --- | --- | --- | --- |
 | Ranked | La partie compte pour le classement. Voir [Parties Ranked](#parties-ranked). | Oui, non. De 10 à 12 joueurs. | Tout le lobby |
+| Nombre de Neutres | Nombre de rôles Neutres dans la partie, en Ranked comme en amicale. En amicale, si tu en actives plus, ils sont tirés au hasard. Si tu en actives moins, seuls ceux-là jouent. | 1 à 3, 2 au départ | Tout le lobby |
 | Votes en temps réel | Les morts voient chaque vote dès qu'il est posé | Oui, non | Morts avec le mod |
 | Cacher le pet des morts | Un joueur mort ne laisse pas son pet derrière lui | Oui, non | Tout le lobby |
 | Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas. | Oui, non | Tout le lobby |

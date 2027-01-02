@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using EvenMoreRoles.Settings;
 
 namespace EvenMoreRoles.Roles;
 
@@ -30,7 +31,8 @@ internal sealed record BaseRole(string Id, string Name, Team Team, string Descri
         var isImpostor = Team == Team.Impostor;
 
         // Les Neutres prennent la place de Coéquipiers.
-        var special = CustomRoles.All.Count(role => role.IsActive && !DoubleAgent.IsUseless(role, impostors) && role.Team == Team.Impostor == isImpostor)
+        var special = CustomRoles.All.Count(role => role.Team == Team && role.IsActive && !DoubleAgent.IsUseless(role, impostors))
+            + (isImpostor ? 0 : Math.Min(RankedMode.NeutralCount, CustomRoles.All.Count(role => role.Team == Team.Neutral && role.IsActive)))
             + VanillaRoles.KeptRoles().Where(role => role.TeamType == RoleTeamTypes.Impostor == isImpostor).Sum(VanillaRoles.CountOf);
         return Math.Max(0, (isImpostor ? impostors : players - impostors) - special);
     }

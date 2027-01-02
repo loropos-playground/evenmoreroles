@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using EvenMoreRoles.Chat;
 using EvenMoreRoles.Roles;
@@ -7,8 +8,14 @@ using UnityEngine;
 
 namespace EvenMoreRoles.Settings;
 
-/// <summary>Une composition du mode Ranked : deux Imposteurs, quatre Coéquipiers et les deux Neutres tirés, par identifiant.</summary>
-internal sealed record RankedComposition(string Name, params string[] Ids);
+/// <summary>Une composition du mode Ranked : deux Imposteurs, quatre Coéquipiers, puis les Neutres tirés, par identifiant.</summary>
+internal sealed record RankedComposition(string Name, params string[] Ids)
+{
+    private const int Others = 6;
+
+    public int NeutralCount => Ids.Length - Others;
+    public string NeutralNames => string.Join(", ", Ids.Skip(Others));
+}
 
 /// <summary>
 /// Mode Ranked : la partie compte pour le classement, ses rôles viennent d'une composition tirée au hasard et ses réglages sont imposés (<see cref="RankedSettings"/>).
@@ -24,19 +31,19 @@ internal static class RankedMode
     // Après une partie, les joueurs reviennent un par un dans le lobby : on leur laisse le temps avant de décocher.
     private const float ReturnTime = 45f;
 
-    // Tous les Neutres : chaque composition en tire deux.
+    // Tous les Neutres : chaque composition en tire le nombre choisi par l'hôte.
     private static readonly string[] Neutrals = { "jester", "taskito", "arsonist", "hitman", "cupid" };
 
-    // Une entrée par composition et par paire de Neutres : un seul numéro à envoyer aux joueurs qui ont le mod.
-    private static readonly RankedComposition[] Compositions = new RankedComposition[]
+    // Une entrée par composition et par groupe de Neutres : un seul numéro à envoyer aux joueurs qui ont le mod.
+    // Les groupes de deux restent en premier : une version d'avant ce réglage lit les mêmes numéros.
+    private static readonly RankedComposition[] Compositions = new[] { 2, 1, 3 }.SelectMany(count => new RankedComposition[]
     {
         new("L'enquête", "consigliere", "mercenary", "voyante", "doctor", "mayor", "snitch"),
         new("Le duel des Devins", "inhibitor", "evil-guesser", "nice-guesser", "tracker", "journalist", "sniffeur"),
         new("La nuit grise", "camouflager", "penguin", "sniffeur", "hacker", JudgePower.Id, "doctor"),
         new("La malédiction", "witch", "deathtask", JudgePower.Id, "voyante", "tosseur", "mayor"),
         new("La traque", "bounty-hunter", "vampire", "sniffeur", "snitch", "tosseur", "journalist")
-    }.SelectMany(composition => Neutrals.SelectMany((first, index) => Neutrals.Skip(index + 1)
-        .Select(second => composition with { Ids = composition.Ids.Append(first).Append(second).ToArray() }))).ToArray();
+    }.SelectMany(composition => Groups(Neutrals, count).Select(group => composition with { Ids = composition.Ids.Concat(group).ToArray() }))).ToArray();
 
     private const byte None = 255;
 
@@ -61,6 +68,12 @@ internal static class RankedMode
 
     /// <summary>Vrai si le rôle ou l'add-on est dans la partie : choisi par la composition en Ranked, par l'hôte sinon.</summary>
     public static bool IsActive(string id, bool chosenByHost) => Current is { } composition ? composition.Ids.Contains(id) || id == _addOn : chosenByHost;
+
+    /// <summary>Nombre de Neutres de la partie, s'il y en a assez d'activés en amicale.</summary>
+    public static int NeutralCount => Current?.NeutralCount ?? WantedNeutrals;
+
+    private static int WantedNeutrals => (int)GameSettings.NeutralCount.Value;
+    private static bool HasRightNeutrals => Compositions[_current].NeutralCount == WantedNeutrals;
 
     public static byte Index => _current;
 
@@ -92,11 +105,11 @@ internal static class RankedMode
         }
 
         _outSince = null;
-        if (_current == None) Draw();
+        if (_current >= Compositions.Length || !HasRightNeutrals) Draw();
         RankedSettings.Apply();
         SettingsMenu.Refresh(); // Même si les réglages du jeu étaient déjà les bons, ceux du mod changent.
         Tell((IsTestLobby ? "Ranked en mode test : la partie sera un essai, hors du classement." : "Ranked : les réglages de la partie sont imposés.") + " Écris /roll pour changer de composition.");
-        Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
+        Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} », Neutres {Current?.NeutralNames}");
     }
 
     /// <summary>Commande /roll de l'hôte, dans le lobby : tire une autre composition. Il la lit tout de suite, les autres joueurs quand il a fini (<see cref="Welcome"/>).</summary>
@@ -105,7 +118,7 @@ internal static class RankedMode
         // Pendant le compte à rebours, les joueurs viennent de recevoir la composition de la partie.
         var refusal = LobbyBehaviour.Instance == null ? "Cette commande ne marche que dans le lobby."
             : Current == null ? "Coche d'abord « Ranked » dans les réglages de la partie."
-            : GameStartManager.InstanceExists && GameStartManager.Instance.startState != GameStartManager.StartingStates.NotStarting ? "La partie se lance : annule le lancement pour changer de composition."
+            : IsStarting ? "La partie se lance : annule le lancement pour changer de composition."
             : null;
         if (refusal != null)
         {
@@ -116,7 +129,18 @@ internal static class RankedMode
         Draw();
         GameSettings.Send();
         Welcome.ShowToHost();
-        Plugin.Logger.LogInfo($"Ranked : nouvelle composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
+        Plugin.Logger.LogInfo($"Ranked : nouvelle composition « {Current?.Name} », Neutres {Current?.NeutralNames}");
+    }
+
+    private static bool IsStarting => GameStartManager.InstanceExists && GameStartManager.Instance.startState != GameStartManager.StartingStates.NotStarting;
+
+    /// <summary>L'hôte a changé le nombre de Neutres : la composition reste, ses Neutres sont tirés de nouveau. Renvoie vrai si elle a changé.</summary>
+    private static bool FitNeutrals()
+    {
+        if (Current == null || HasRightNeutrals) return false;
+        Draw(keepsComposition: true);
+        Plugin.Logger.LogInfo($"Ranked : {WantedNeutrals} Neutre(s), composition « {Current?.Name} », Neutres {Current?.NeutralNames}");
+        return true;
     }
 
     private static void Uncheck()
@@ -139,24 +163,35 @@ internal static class RankedMode
         if (HudManager.InstanceExists && HudManager.Instance.Notifier != null) HudManager.Instance.Notifier.AddDisconnectMessage(text);
     }
 
-    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres. Le Bouffon est dans une partie sur quatre, et Cupidon joue dans une sur trois.</summary>
-    private static void Draw()
+    /// <summary>Jamais deux fois la même de suite, quels que soient ses Neutres, sauf pour ne changer qu'eux. Quel que soit leur nombre, le Bouffon est dans une partie sur quatre, et Cupidon joue dans une sur trois.</summary>
+    private static void Draw(bool keepsComposition = false)
     {
-        var others = Enumerable.Range(0, Compositions.Length).Where(index => _current >= Compositions.Length || Compositions[index].Name != Compositions[_current].Name)
+        var others = Enumerable.Range(0, Compositions.Length).Where(index => Compositions[index].NeutralCount == WantedNeutrals
+                && (_current >= Compositions.Length || Compositions[index].Name == Compositions[_current].Name == keepsComposition))
             .SelectMany(index => Enumerable.Repeat(index, ChancesOf(Compositions[index]))).ToArray();
         _current = (byte)others[UnityEngine.Random.Range(0, others.Length)];
         _played = false;
     }
 
-    // Sur 252 par composition : Bouffon 63, Cupidon 120, et 107 pour chacun des trois autres.
+    // Sur 252 par composition : Bouffon 63 et Cupidon 120, avec 1, 2 ou 3 Neutres. Chacun des trois autres a 23, 107 ou 191.
     // Un couple au hasard remplace Cupidon 3 fois sur 10 (RankedSettings) : il joue donc 84 fois sur 252, une partie sur trois. Changer ce réglage change ces chances.
-    private static int ChancesOf(RankedComposition composition) => (composition.Ids.Contains("jester"), composition.Ids.Contains("cupid")) switch
+    private static int ChancesOf(RankedComposition composition) => (composition.NeutralCount, composition.Ids.Contains("jester"), composition.Ids.Contains("cupid")) switch
     {
-        (true, true) => 30,
-        (true, false) => 11,
-        (false, true) => 30,
-        _ => 33
+        (1, true, _) => 63,
+        (1, _, true) => 120,
+        (1, _, _) => 23,
+        (2, true, true) => 30,
+        (2, true, false) => 11,
+        (2, false, true) => 30,
+        (2, _, _) => 33,
+        (_, true, true) => 10,
+        (_, true, false) => 11,
+        (_, false, true) => 30,
+        _ => 99
     };
+
+    private static IEnumerable<string[]> Groups(string[] ids, int count) => count == 0 ? new[] { Array.Empty<string>() }
+        : ids.SelectMany((first, index) => Groups(ids.Skip(index + 1).ToArray(), count - 1).Select(rest => rest.Prepend(first).ToArray()));
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     private static void Update()
@@ -187,6 +222,8 @@ internal static class RankedMode
 
         if (!GameSettings.Ranked.Enabled) return;
         RankedSettings.Apply();
+        // Pendant le compte à rebours, les joueurs viennent de recevoir la composition de la partie.
+        if (!IsStarting && FitNeutrals()) GameSettings.Send();
         if (HasRightPlayers) _outSince = null;
         else if (_outSince is not { } since) _outSince = Time.time;
         else if (Time.time > since + ReturnTime)
@@ -215,6 +252,7 @@ internal static class RankedMode
         }
 
         RankedSettings.Apply();
+        FitNeutrals();
         foreach (var data in GameData.Instance.AllPlayers)
             if (data != null && !data.Disconnected && Stats.GameTracker.FriendCodeOf(data) == "") Tell($"{data.PlayerName} n'a pas de code ami : il ne sera pas classé.");
     }
@@ -232,7 +270,7 @@ internal static class RankedMode
         }
 
         Plugin.Logger.LogInfo(Current is { } composition
-            ? $"Partie Ranked{(IsGameTest ? " d'essai" : IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », Neutres {string.Join(", ", composition.Ids.TakeLast(2))}, {CustomRoles.CountPlayers()} joueurs"
+            ? $"Partie Ranked{(IsGameTest ? " d'essai" : IsGameRanked ? "" : " non comptée")} : composition « {composition.Name} », Neutres {composition.NeutralNames}, {CustomRoles.CountPlayers()} joueurs"
             : "Partie amicale : rien ne sera enregistré");
     }
 }
