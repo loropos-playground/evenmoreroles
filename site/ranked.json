@@ -48,7 +48,7 @@
     "arsonist": ["2,5 s", "10 s", "1"],
     "taskito": ["5", "0"],
     "hitman": ["4 joueurs", "5"],
-    "cupid": ["3 s", "10 s", "3 s", "1", "5 joueurs", "5", "30 %", "50 %"],
+    "cupid": ["3 s", "10 s", "3 s", "1", "5 joueurs", "5", "30 %", "20 %"],
     "tiebreaker": ["Non", "Oui", "Non"],
     "bait": ["1 s", "5 s", "Non"]
   }
