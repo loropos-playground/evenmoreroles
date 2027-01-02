@@ -14,7 +14,10 @@ internal sealed class PlayerRecord
     public string Color = "";
     public string Role = "";
     public string Team = "crewmate";
+    public string[] AddOns = Array.Empty<string>();
     public bool Won;
+    public bool Left; // Parti avant la fin, vivant ou mort.
+    public string? LeftReason; // Raison donnée par le jeu, par exemple ExitGame.
     public string? Death; // kill, vote, judge, left ; null = vivant
     public byte? KilledBy;
     public int? DeathRound;
@@ -25,6 +28,8 @@ internal sealed class PlayerRecord
     public int? TaskTime;
     public int Reports;
     public int Buzzes;
+    public int Guesses; // Tentatives des Devins, et bonnes réponses.
+    public int GuessesOk;
 }
 
 /// <summary>
@@ -38,12 +43,12 @@ internal sealed class GameRecord
     public readonly DateTime StartedAt = DateTime.UtcNow;
     public readonly Dictionary<byte, PlayerRecord> Players = new();
     public readonly List<(int Meeting, byte Voter, byte? Target, string? Team, string? Role)> Votes = new();
-    public readonly List<(byte Killer, byte Victim, string VictimTeam)> Kills = new();
+    public readonly List<(byte Killer, byte Victim, string VictimTeam, string Manner)> Kills = new();
     public readonly List<(int Meeting, byte Target, string Team)> Ejections = new();
     public readonly List<(byte Judge, byte Target, string Team)> Verdicts = new();
     public int MapId;
     public int Meetings;
-    public bool TestMode;
+    public bool IsTest; // Partie Ranked d'essai : la base la range à part du classement.
 
     public int Seconds => (int)(DateTime.UtcNow - StartedAt).TotalSeconds;
 
@@ -51,6 +56,7 @@ internal sealed class GameRecord
     {
         game_id = Id,
         mod_version = Plugin.Version,
+        test = IsTest,
         map_id = MapId,
         started_at = StartedAt,
         ended_at = endedAt,
@@ -64,7 +70,10 @@ internal sealed class GameRecord
             color = p.Color,
             role = p.Role,
             team = p.Team,
+            add_ons = p.AddOns,
             won = p.Won,
+            left = p.Left,
+            left_reason = p.LeftReason,
             death = p.Death,
             killed_by = p.KilledBy,
             death_round = p.DeathRound,
@@ -74,10 +83,12 @@ internal sealed class GameRecord
             tasks_total = p.TasksTotal,
             task_time = p.TaskTime,
             reports = p.Reports,
-            buzzes = p.Buzzes
+            buzzes = p.Buzzes,
+            guesses = p.Guesses,
+            guesses_ok = p.GuessesOk
         }),
         votes = Votes.Select(v => new { meeting = v.Meeting, voter = v.Voter, target = v.Target, target_team = v.Team, target_role = v.Role }),
-        kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam }),
+        kills = Kills.Select(k => new { killer = k.Killer, victim = k.Victim, victim_team = k.VictimTeam, manner = k.Manner == GameRecap.Mark ? "mark" : null }),
         ejections = Ejections.Select(e => new { meeting = e.Meeting, target = e.Target, target_team = e.Team }),
         verdicts = Verdicts.Select(v => new { judge = v.Judge, target = v.Target, target_team = v.Team })
     }, new JsonSerializerOptions { WriteIndented = true });

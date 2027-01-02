@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EvenMoreRoles.Roles;
 using EvenMoreRoles.Settings;
 using HarmonyLib;
 using InnerNet;
@@ -9,12 +10,14 @@ namespace EvenMoreRoles.Stats;
 
 /// <summary>
 /// Note chez l'hôte ce qui se passe pendant la partie : votes, kills, éjections, verdicts, tâches.
+/// Tout reste en mémoire pour le résumé de fin de partie. Seule une partie Ranked est enregistrée.
 /// L'hôte reçoit ces informations pour tout le lobby, donc les joueurs sans mod comptent aussi.
 /// </summary>
 [HarmonyPatch]
 internal static class GameTracker
 {
     private const byte SkipVote = 253;
+    private const string SoloWin = "NeutralWin";
 
     // Dans l'ordre des couleurs du jeu. Le site utilise les mêmes noms.
     private static readonly string[] Colors =
@@ -23,19 +26,22 @@ internal static class GameTracker
         "Bordeaux", "Rose pâle", "Banane", "Gris", "Beige", "Corail"
     };
 
-    private static readonly List<(byte Judge, byte Target)> Overrules = new();
     private static GameRecord? _game;
     private static bool _judgeEjection;
 
     // ---------------------------------------------------------------- début et fin
 
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-    private static void ForgetLastGame() => _game = null;
+    private static void ForgetLastGame()
+    {
+        _game = null;
+        GameRecap.Messages.Clear();
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
     private static void OnIntroEnded() => Safely(() =>
     {
-        if (_game != null || !LadderConfig.Enabled || !GameState.AmHost || !GameState.InGame) return;
+        if (_game != null || !GameState.AmHost || !GameState.InGame) return;
         if (TutorialManager.InstanceExists || GameManager.Instance == null || !GameManager.Instance.IsNormal()) return;
 
         var game = new GameRecord { MapId = GameOptionsManager.Instance.CurrentGameOptions.MapId };
@@ -46,20 +52,32 @@ internal static class GameTracker
             game.Players[data.PlayerId] = new PlayerRecord
             {
                 Slot = data.PlayerId,
-                FriendCode = data.FriendCode ?? "",
+                FriendCode = FriendCodeOf(data),
                 Name = data.PlayerName ?? "",
-                Color = color >= 0 && color < Colors.Length ? Colors[color] : ""
+                Color = color >= 0 && color < Colors.Length ? Colors[color] : "",
+                AddOns = AddOns.IdsOf(data.PlayerId)
             };
         }
 
-        Overrules.Clear();
         _judgeEjection = false;
         _game = game;
         RefreshRoles();
     });
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.RpcEndGame))]
-    private static void OnGameEnd(GameOverReason endReason) => Safely(() =>
+    private static void OnGameEnd(GameOverReason endReason)
+    {
+        if (!GameEnd.IsSoloDecided) Finish(endReason.ToString(), data => data.Role.DidWin(endReason));
+    }
+
+    /// <summary>Un camp gagne, mais l'hôte doit encore changer des rôles pour l'écran de fin. Un converti a peut-être gardé un rôle Coéquipier.</summary>
+    public static void FinishTeam(GameOverReason endReason) => Finish(endReason.ToString(),
+        data => CustomRoles.IsConverted(data.PlayerId) ? GameManager.Instance.DidImpostorsWin(endReason) : data.Role.DidWin(endReason));
+
+    /// <summary>Un Neutre gagne seul : tous les autres ont perdu.</summary>
+    public static void FinishSolo(byte winner) => Finish(SoloWin, data => data.PlayerId == winner);
+
+    private static void Finish(string reason, Func<NetworkedPlayerInfo, bool> hasWon) => Safely(() =>
     {
         if (_game == null) return;
         var game = _game;
@@ -69,21 +87,24 @@ internal static class GameTracker
         foreach (var player in game.Players.Values)
         {
             var data = GameData.Instance.GetPlayerById(player.Slot);
-            if (data == null || data.Disconnected)
+            if (player.Left || data == null || data.Disconnected)
             {
-                // Partir vivant est une défaite. Un mort peut partir : il garde le résultat de son camp et ses actions.
-                if (player.Death == null) player.Death = "left";
-                else player.Won = TeamWon(player.Team, endReason);
+                // Partir avant la fin est une défaite, même mort et même si son camp gagne. La base annule alors ses actions.
+                player.Left = true;
+                player.Won = false;
+                player.Death ??= "left";
                 continue;
             }
 
-            player.Won = data.Role != null && data.Role.DidWin(endReason);
+            // Pour le jeu, un Neutre est un Coéquipier : il ne gagne pas pour autant avec eux.
+            player.Won = data.Role != null && (player.Team != "neutral" || reason == SoloWin) && hasWon(data);
             // Les tâches d'un imposteur sont fausses : elles ne comptent pas.
-            if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = CountTasks(data);
+            if (player.Team == "crewmate") (player.TasksDone, player.TasksTotal) = TaskCount.Of(data);
         }
 
-        game.TestMode |= GameSettings.TestMode.Enabled;
-        LadderUploader.Save(game, endReason.ToString());
+        game.IsTest = RankedMode.IsGameTest;
+        if (RankedMode.IsGameRanked && LadderConfig.Enabled) LadderUploader.Save(game, reason);
+        GameRecap.Build(game, reason == SoloWin);
     });
 
     // ---------------------------------------------------------------- réunions
@@ -93,7 +114,6 @@ internal static class GameTracker
     {
         if (_game == null) return;
         _game.Meetings++;
-        Overrules.Clear();
         RefreshRoles();
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var caller)) return;
         if (target == null) caller.Buzzes++;
@@ -101,8 +121,9 @@ internal static class GameTracker
     });
 
     [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote), typeof(PlayerId), typeof(PlayerId))]
-    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId)
+    private static void OnVote(PlayerId srcPlayerId, PlayerId suspectPlayerId, bool __runOriginal)
     {
+        if (!__runOriginal) return; // Vote annulé par un pouvoir : seul le vote suivant compte.
         var voter = srcPlayerId.Value;
         var suspect = suspectPlayerId.Value;
         Safely(() =>
@@ -123,18 +144,6 @@ internal static class GameTracker
         Safely(() => _game?.Votes.RemoveAll(v => v.Meeting == _game.Meetings && v.Voter == voter));
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.AddOrUpdateJudgeOverrule))]
-    private static void OnVerdict(PlayerId judgePlayerId, PlayerId targetPlayerId)
-    {
-        var judge = judgePlayerId.Value;
-        var target = targetPlayerId.Value;
-        Safely(() =>
-        {
-            Overrules.RemoveAll(o => o.Judge == judge);
-            Overrules.Add((judge, target));
-        });
-    }
-
     [HarmonyPrefix, HarmonyPatch(typeof(ExileController), nameof(ExileController.BeginForGameplay))]
     private static void OnEjection(NetworkedPlayerInfo player, bool wasOverruled) => Safely(() =>
     {
@@ -148,15 +157,22 @@ internal static class GameTracker
         }
 
         // Verdict juste : la cible est éjectée. Verdict faux : c'est le Juge.
-        var index = Overrules.FindIndex(o => o.Target == ejected.Slot || o.Judge == ejected.Slot);
-        if (index < 0)
+        if (JudgePower.VerdictOn(ejected.Slot) is not var (judge, target))
         {
             Plugin.Logger.LogWarning("Classement : verdict sans Juge connu, il ne sera pas compté.");
             return;
         }
 
-        var (judge, target) = Overrules[index];
         if (_game.Players.TryGetValue(target, out var judged)) _game.Verdicts.Add((judge, target, judged.Team));
+    });
+
+    // Plusieurs fonctions du mod écoutent déjà ce départ. La raison sert à comprendre un litige, elle ne change pas les points.
+    [HarmonyPrefix, HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+    private static void OnPlayerLeft(InnerNet.ClientData data, DisconnectReasons reason) => Safely(() =>
+    {
+        if (_game == null || !GameState.InGame || data?.Character == null || !_game.Players.TryGetValue(data.Character.PlayerId, out var player)) return;
+        player.Left = true;
+        player.LeftReason = reason.ToString();
     });
 
     // ---------------------------------------------------------------- morts et tâches
@@ -168,8 +184,30 @@ internal static class GameTracker
         if ((resultFlags & MurderResultFlags.Succeeded) == 0) return;
         RefreshRoles(); // Avant que le jeu ne remplace le rôle de la victime par « fantôme ».
         if (!_game.Players.TryGetValue(target.PlayerId, out var victim)) return;
-        victim.KilledBy = __instance.PlayerId;
-        _game.Kills.Add((__instance.PlayerId, target.PlayerId, victim.Team));
+        AddKill(Roles.KillPower.KillerId(__instance), victim, fromAfar: __instance.PlayerId == target.PlayerId, withoutBody: false);
+    });
+
+    /// <summary>Kill d'un pouvoir qui ne passe pas par <c>MurderPlayer</c>. À appeler juste avant la mort.</summary>
+    public static void OnKillWithoutBody(byte killer, byte target) => Safely(() =>
+    {
+        if (_game == null) return;
+        RefreshRoles();
+        if (!_game.Players.TryGetValue(target, out var victim)) return;
+        AddKill(killer, victim, fromAfar: true, withoutBody: true);
+    });
+
+    private static void AddKill(byte killer, PlayerRecord victim, bool fromAfar, bool withoutBody)
+    {
+        var role = _game!.Players.TryGetValue(killer, out var player) ? player.Role : "";
+        victim.KilledBy = killer;
+        _game.Kills.Add((killer, victim.Slot, victim.Team, GameRecap.MannerOf(role, killer == victim.Slot, fromAfar, withoutBody)));
+    }
+
+    public static void OnGuess(byte guesser, bool isRight) => Safely(() =>
+    {
+        if (_game == null || !_game.Players.TryGetValue(guesser, out var player)) return;
+        player.Guesses++;
+        if (isRight) player.GuessesOk++;
     });
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die))]
@@ -178,7 +216,7 @@ internal static class GameTracker
         if (_game == null || reason == DeathReason.Disconnect) return;
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Death != null) return;
 
-        var ejected = reason == DeathReason.Exile;
+        var ejected = reason == DeathReason.Exile && !Roles.KillPower.IsKillingWithoutBody;
         player.Death = !ejected ? "kill" : _judgeEjection ? "judge" : "vote";
         // Une éjection appartient au tour qui vient de finir.
         player.DeathRound = ejected ? Math.Max(1, _game.Meetings) : _game.Meetings + 1;
@@ -192,7 +230,7 @@ internal static class GameTracker
         if (_game == null || __instance.Data == null) return;
         if (!_game.Players.TryGetValue(__instance.PlayerId, out var player) || player.Team != "crewmate") return;
         // Noté à chaque tâche, pour ne rien perdre si le joueur part après sa mort.
-        (player.TasksDone, player.TasksTotal) = CountTasks(__instance.Data);
+        (player.TasksDone, player.TasksTotal) = TaskCount.Of(__instance.Data);
         if (player.TasksTotal > 0 && player.TasksDone >= player.TasksTotal) player.TaskTime ??= _game.Seconds;
     });
 
@@ -205,32 +243,24 @@ internal static class GameTracker
         foreach (var player in _game.Players.Values)
         {
             var data = GameData.Instance.GetPlayerById(player.Slot);
+            if (player.FriendCode == "" && data != null) player.FriendCode = FriendCodeOf(data); // Il a pu arriver après le début.
             if (data == null || data.IsDead || data.Disconnected || data.Role == null) continue;
-            player.Role = data.Role.Role.ToString();
-            // Les rôles Neutres n'existent pas encore dans le mod : ils devront renvoyer « neutral » ici.
-            player.Team = data.Role.IsImpostor ? "impostor" : "crewmate";
+            var custom = CustomRoles.Of(player.Slot);
+            player.Role = custom?.Id ?? (CustomRoles.IsConverted(player.Slot) ? "Impostor" : data.Role.Role.ToString());
+            player.Team = custom?.Team == Team.Neutral ? "neutral" : CustomRoles.IsImpostor(data) ? "impostor" : "crewmate";
         }
     }
 
-    /// <summary>Pour un joueur déjà parti, dont le jeu n'a plus le rôle.</summary>
-    private static bool TeamWon(string team, GameOverReason endReason) => team switch
+    /// <summary>Vide pour un invité : la base ne peut pas le classer.</summary>
+    public static string FriendCodeOf(NetworkedPlayerInfo data)
     {
-        "impostor" => GameManager.Instance.DidImpostorsWin(endReason),
-        "crewmate" => GameManager.Instance.DidHumansWin(endReason),
-        _ => false // Un Neutre mort ne gagne pas après coup. À revoir quand ces rôles existeront.
-    };
-
-    private static (int Done, int Total) CountTasks(NetworkedPlayerInfo data)
-    {
-        int done = 0, total = 0;
-        if (data.Tasks == null) return (done, total);
-        foreach (var task in data.Tasks)
+        if (!string.IsNullOrEmpty(data.FriendCode)) return data.FriendCode;
+        try { return AmongUsClient.Instance.GetClientFromPlayerInfo(data)?.FriendCode ?? ""; }
+        catch (Exception e)
         {
-            total++;
-            if (task.Complete) done++;
+            Plugin.Logger.LogWarning($"Classement : code ami de {data.PlayerId} illisible. {e.Message}"); // Ne doit pas gêner le lancement.
+            return "";
         }
-
-        return (done, total);
     }
 
     /// <summary>Une erreur dans les stats ne doit jamais gêner la partie.</summary>

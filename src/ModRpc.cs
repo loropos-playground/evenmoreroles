@@ -16,7 +16,16 @@ internal static class ModRpc
     public enum Kind : byte
     {
         Settings,
-        Vote
+        Vote,
+        Roles,
+        Note,
+        MapPoint,
+        Status,
+        KillLabel,
+        Follow,
+        AddOns,
+        MeetingPower,
+        PetKill
     }
 
     /// <param name="targetClientId">-1 pour tout le monde.</param>
@@ -46,6 +55,33 @@ internal static class ModRpc
                     break;
                 case Kind.Vote:
                     Features.LiveVotes.Add(reader.ReadByte(), reader.ReadByte());
+                    break;
+                case Kind.Roles:
+                    Roles.CustomRoles.Read(reader);
+                    break;
+                case Kind.AddOns:
+                    Roles.AddOns.Read(reader);
+                    break;
+                case Kind.MeetingPower:
+                    Roles.MeetingButtons.Read(reader);
+                    break;
+                case Kind.PetKill:
+                    Roles.PetKill.Read(reader);
+                    break;
+                case Kind.Note:
+                    Roles.MeetingNotes.Add(reader.ReadByte(), reader.ReadString());
+                    break;
+                case Kind.Status:
+                    Roles.StatusLine.Show(reader.ReadString());
+                    break;
+                case Kind.KillLabel:
+                    Roles.KillPower.ShowLabel(reader.ReadString());
+                    break;
+                case Kind.Follow:
+                    Roles.Penguin.Follow(reader.ReadByte());
+                    break;
+                case Kind.MapPoint:
+                    Roles.MapPoints.Set(reader.ReadByte(), new UnityEngine.Vector2(reader.ReadSingle(), reader.ReadSingle()));
                     break;
             }
         }
