@@ -133,6 +133,15 @@ internal static class Welcome
         });
     }
 
+    /// <summary>L'hôte lit tout de suite la composition qu'il vient de tirer. Elle ne lui est pas renvoyée avec celle des autres joueurs.</summary>
+    public static void ShowToHost()
+    {
+        // Pas encore accueilli, ou de retour de partie : ses autres messages doivent encore partir.
+        var host = AmongUsClient.Instance.ClientId;
+        if (KnownRoles.ContainsKey(host)) KnownRoles[host] = RoleGuide.ChosenRoles();
+        SendComposition(PlayerControl.LocalPlayer);
+    }
+
     private static void SendComposition(PlayerControl player)
     {
         if (IsReady(player)) ModMessage.SendPrivate(player, "Rôles actifs", RoleGuide.Composition());

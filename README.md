@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.44.2). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.44.3). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -103,6 +103,7 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 | `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
 | `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
 | `/task` | Pour un Coéquipier mort : ses tâches disparaissent de sa carte et de sa liste, puis se valident une à une, toutes les 10 secondes, sauf pendant une réunion. `/tasks`, `/tache` et `/tâches` marchent aussi. |
+| `/roll` | Pour l'hôte, dans le lobby, quand **Ranked** est coché : tirer une autre composition |
 
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.
@@ -116,6 +117,9 @@ Les Devins ne peuvent pas utiliser `!guess` sans le mod, car tout le monde verra
 
 Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs, ou moins avec le mode test : la partie est alors un essai, hors du classement. Sinon la partie est **amicale** : tu choisis les rôles
 et rien n'est enregistré après le résumé de fin de partie.
+
+La composition est tirée au hasard. Pour en changer, l'hôte écrit `/roll` dans le chat du lobby, autant de fois qu'il veut : il lit la nouvelle tout de suite,
+les autres joueurs 10 secondes après le dernier tirage, ou au lancement.
 
 Chaque joueur doit être connecté à son compte Among Us : un invité, sans code ami, ne reçoit pas de points. L'hôte est prévenu au lancement.
 

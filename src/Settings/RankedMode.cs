@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using EvenMoreRoles.Chat;
 using EvenMoreRoles.Roles;
 using HarmonyLib;
 using UnityEngine;
@@ -94,8 +95,28 @@ internal static class RankedMode
         if (_current == None) Draw();
         RankedSettings.Apply();
         SettingsMenu.Refresh(); // Même si les réglages du jeu étaient déjà les bons, ceux du mod changent.
-        Tell(IsTestLobby ? "Ranked en mode test : la partie sera un essai, hors du classement." : "Ranked : les réglages de la partie sont imposés.");
+        Tell((IsTestLobby ? "Ranked en mode test : la partie sera un essai, hors du classement." : "Ranked : les réglages de la partie sont imposés.") + " Écris /roll pour changer de composition.");
         Plugin.Logger.LogInfo($"Ranked : coché, composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
+    }
+
+    /// <summary>Commande /roll de l'hôte, dans le lobby : tire une autre composition. Il la lit tout de suite, les autres joueurs quand il a fini (<see cref="Welcome"/>).</summary>
+    public static void Reroll(PlayerControl host)
+    {
+        // Pendant le compte à rebours, les joueurs viennent de recevoir la composition de la partie.
+        var refusal = LobbyBehaviour.Instance == null ? "Cette commande ne marche que dans le lobby."
+            : Current == null ? "Coche d'abord « Ranked » dans les réglages de la partie."
+            : GameStartManager.InstanceExists && GameStartManager.Instance.startState != GameStartManager.StartingStates.NotStarting ? "La partie se lance : annule le lancement pour changer de composition."
+            : null;
+        if (refusal != null)
+        {
+            ModMessage.SendPrivate(host, "Ranked", refusal);
+            return;
+        }
+
+        Draw();
+        GameSettings.Send();
+        Welcome.ShowToHost();
+        Plugin.Logger.LogInfo($"Ranked : nouvelle composition « {Current?.Name} », Neutres {string.Join(", ", Current?.Ids.TakeLast(2) ?? Array.Empty<string>())}");
     }
 
     private static void Uncheck()

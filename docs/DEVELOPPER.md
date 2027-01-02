@@ -71,6 +71,7 @@ Tous les rôles activés sont dans la partie (compositions préréglées), sauf 
   Les rôles actifs sont renvoyés avant chaque nouvelle partie.
 - `ChatCommands.cs` : `/role` donne les rôles actifs, jamais les add-ons, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
   `/task` valide les tâches d'un Coéquipier mort (`src/Features/GhostTasks.cs`).
+  `/roll`, pour l'hôte, tire une autre composition Ranked (`RankedMode.Reroll`).
 - `Highlight.cs` : gras et couleurs, rouge pour les Imposteurs, bleu pour les Coéquipiers, orange pour les Neutres.
 - `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.
 
