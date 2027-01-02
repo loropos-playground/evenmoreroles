@@ -160,7 +160,7 @@ internal static class DeadRoleInfo
     {
         if (!showTasks)
             return RoleDisplay.PaintRole(role.Name, PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == data.PlayerId ? PowerWait.ColorFor(data.PlayerId, role.Team) : role.Team);
-        var name = RoleDisplay.PaintRole(role.Name + AddOns.Suffix(data.PlayerId), role.Team);
+        var name = RoleDisplay.PaintRole(role.Name + AddOns.Suffix(data.PlayerId), role.Team) + Couple.Suffix(data.PlayerId);
         // Celles du Taskito ne comptent pas pour les Coéquipiers, mais elles le font gagner.
         var (done, total) = role.Team == Team.Crewmate ? TaskCount.Of(data) : CustomRoles.Of(data.PlayerId) is Taskito ? TaskCount.All(data) : (0, 0);
         return total > 0 ? $"{done}/{total} {name}" : name;

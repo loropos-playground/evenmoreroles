@@ -11,9 +11,11 @@ internal static class NameMarks
     private const string Purple = "<color=#B040FF>";
     private const string Pink = "<color=#FF6EC7>";
 
+    public static string PaintPink(string text) => $"{Pink}{text}</color>";
+
     /// <summary>Le pseudo en violet, si ce joueur est la cible de celui qui regarde, ou huilé par lui. En rose pour un couple.</summary>
     public static string Paint(string name, byte playerId, byte viewerId) =>
-        GameState.InGame && Couple.IsPinkFor(playerId, viewerId) ? $"{Pink}{name}</color>"
+        GameState.InGame && Couple.IsPinkFor(playerId, viewerId) ? PaintPink(name)
         : GameState.InGame && (CustomRoles.Of(viewerId)?.NamedTarget == playerId || CustomRoles.Of(viewerId) is Arsonist role && role.IsOiledFor(playerId, viewerId)) ? $"{Purple}{name}</color>" : name;
 
     /// <summary>Chez l'hôte, le pseudo affiché est relu à chaque image : la couleur doit pouvoir partir.</summary>

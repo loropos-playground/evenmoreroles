@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EvenMoreRoles.Chat;
 using HarmonyLib;
+using Hazel;
 using UnityEngine;
 
 namespace EvenMoreRoles.Roles;
@@ -49,10 +50,29 @@ internal static class Couple
         ? Includes(playerId) && _isByCupid || cupid.IsFirstChoice(playerId) || Includes(viewerId) && Includes(playerId)
         : Includes(viewerId) && (Includes(playerId) || _isByCupid && CustomRoles.Of(playerId) is Cupid);
 
+    // Chez un joueur qui a le mod sans être l'hôte : seulement pour l'afficher une fois mort.
+    private static byte[] _shown = System.Array.Empty<byte>();
+
+    /// <summary>« · Amoureux » en rose, à écrire après un rôle, ou rien. Seuls les morts le lisent.</summary>
+    public static string Suffix(byte playerId) => (GameState.AmHost ? Includes(playerId) : _shown.Contains(playerId)) ? " · " + NameMarks.PaintPink("Amoureux") : "";
+
+    private static void SendLovers() => ModRpc.SendFromHost(ModRpc.Kind.Lovers, writer =>
+    {
+        var lovers = Counts ? _lovers : System.Array.Empty<byte>();
+        writer.Write((byte)lovers.Length);
+        foreach (var id in lovers) writer.Write(id);
+    });
+
+    public static void Read(MessageReader reader)
+    {
+        _shown = new byte[reader.ReadByte()];
+        for (var i = 0; i < _shown.Length; i++) _shown[i] = reader.ReadByte();
+    }
+
     /// <summary>Oublie la partie précédente.</summary>
     public static void Forget()
     {
-        _lovers = System.Array.Empty<byte>();
+        _lovers = _shown = System.Array.Empty<byte>();
         _isByCupid = _isOver = _isTold = _oneDied = false;
     }
 
@@ -93,6 +113,7 @@ internal static class Couple
 
     private static void Announce()
     {
+        SendLovers();
         foreach (var id in _lovers)
         {
             if (VotePower.FindAlive(id) is not { } lover || PartnerOf(id) is not { } partner) continue;
@@ -196,6 +217,7 @@ internal static class Couple
         if (_lovers.All(IsHere)) return;
         _isOver = true;
         Plugin.Logger.LogInfo("Couple : séparé par un départ");
+        SendLovers();
         GameData.Instance.RecomputeTaskCounts();
         foreach (var id in _lovers)
         {
