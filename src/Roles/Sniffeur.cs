@@ -40,7 +40,12 @@ internal sealed class Sniffeur : CustomRole
     public override void OnUpdate(PlayerControl player)
     {
         if (IntroCutscene.Instance != null) return;
-        _startsAt ??= Time.time + _pause.Value;
+        if (_startsAt == null)
+        {
+            _startsAt = Time.time + _pause.Value;
+            PowerWait.Start(player, _pause.Value);
+        }
+
         if (Time.time < _startsAt) return;
 
         var position = player.GetTruePosition();

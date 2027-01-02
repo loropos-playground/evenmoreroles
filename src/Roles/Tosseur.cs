@@ -55,7 +55,7 @@ internal sealed class Tosseur : CustomRole
     // Une partie avec moins de tâches que demandé ne doit pas lui retirer son pouvoir : il suffit alors de les finir toutes.
     private int MissingTasks(PlayerControl player)
     {
-        var (done, total) = TaskCount.Of(player.Data);
+        var (done, total) = TaskCount.All(player.Data);
         return Math.Max(0, Math.Min((_used + 1) * (int)_tasks.Value, total) - done);
     }
 

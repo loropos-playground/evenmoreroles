@@ -12,6 +12,7 @@ namespace EvenMoreRoles.Settings;
 internal static class GameSettings
 {
     public static readonly Setting Ranked = Setting.Toggle("Ranked", $"Ranked ({RankedMode.MinPlayers} à {RankedMode.MaxPlayers} joueurs, ou mode test)");
+    public static readonly Setting NeutralCount = Setting.Count("NombreNeutres", "Nombre de Neutres", 2f, 1f, 3f);
     public static readonly Setting LiveVotes = Setting.Toggle("VotesEnTempsReel", "Votes en temps réel");
     public static readonly Setting HideDeadPets = Setting.Toggle("CacherPetDesMorts", "Cacher le pet des morts");
     public static readonly Setting PetForAll = Setting.Toggle("PetPourTous", "Ajouter un pet à tous les joueurs de la partie");
@@ -27,12 +28,12 @@ internal static class GameSettings
     /// <summary>Réglages de l'onglet « Paramètres de jeu ». Ceux des rôles sont dans « Réglages des rôles ».</summary>
     public static readonly Setting[] General =
     {
-        Ranked, LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TaskCommand, TestMode
+        Ranked, NeutralCount, LiveVotes, PetForAll, HideDeadPets, PolusReactor, Shield, ShieldDuration, MixCommonTasks, ShuffleWires, SharedScan, TaskCommand, TestMode
     };
 
-    /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod.</summary>
-    public static readonly Setting[] All = General.Concat(CustomRoles.All.SelectMany(role => role.Settings))
-        .Concat(AddOns.All.SelectMany(addOn => addOn.Settings)).Concat(JudgePower.Options).ToArray();
+    /// <summary>Réglages utilisés en partie, envoyés aux joueurs qui ont le mod. Les plus récents à la fin : une ancienne version les lit dans l'ordre.</summary>
+    public static readonly Setting[] All = General.Where(setting => setting != NeutralCount).Concat(CustomRoles.All.SelectMany(role => role.Settings))
+        .Concat(AddOns.All.SelectMany(addOn => addOn.Settings)).Concat(JudgePower.Options).Append(NeutralCount).ToArray();
 
     /// <summary>Tous les réglages du menu, avec ceux des rôles pas encore codés : ils sont seulement enregistrés chez l'hôte.</summary>
     public static readonly Setting[] Saved = All.Concat(PlannedRole.All.SelectMany(role => role.Options)).ToArray();

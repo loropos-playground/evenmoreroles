@@ -76,6 +76,12 @@ internal sealed class Foreman : MenuRole
             return false;
         }
 
+        if (Couple.AreLovers(foreman.PlayerId, target.PlayerId))
+        {
+            StatusLine.Notify(foreman, "Tu ne peux pas désigner ton amoureux", Id);
+            return false;
+        }
+
         if (_victim != null || !KillPower.IsAlive(target) || target.PlayerId == foreman.PlayerId || FirstDeathShield.IsProtected(target))
         {
             Plugin.Logger.LogInfo($"Contremaître : choix de {target.PlayerId} refusé, {(_victim != null ? "ordre déjà en cours" : "joueur mort, protégé ou lui-même")}");

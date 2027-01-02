@@ -79,7 +79,7 @@ internal sealed class Voyante : CustomRole
     private string? WhyNoVision(PlayerControl player)
     {
         if (Sabotages.AreCommsActive()) return "Pas de vision : les Communications sont sabotées.";
-        var missing = (_used + 1) * (int)_tasks.Value - TaskCount.Of(player.Data).Done;
+        var missing = (_used + 1) * (int)_tasks.Value - TaskCount.All(player.Data).Done;
         return missing <= 0 ? null : $"Tâches à finir avant ta prochaine vision : {Highlight.Bold($"{missing}")}.";
     }
 

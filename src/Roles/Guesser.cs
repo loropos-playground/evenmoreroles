@@ -75,6 +75,7 @@ internal abstract class Guesser : MeetingCommandRole
     protected override string? Use(PlayerControl player, PlayerControl target, string text)
     {
         if (_perMeeting.Enabled && _usedThisMeeting >= (int)_perMeeting.Value) return "Tu n'as plus de tentative pour cette réunion.";
+        if (Couple.AreLovers(player.PlayerId, target.PlayerId)) return "Tu ne peux pas deviner le rôle de ton amoureux : tu mourrais avec lui. Ta tentative n'est pas utilisée.";
         if (text == "") return $"Il manque le nom du rôle. {Example}";
         var found = RoleGuide.Find(text, Guessable().Select(role => role.Name));
         if (found.Count == 0) return "Ce rôle n'est pas dans la liste des rôles possibles. Ta tentative n'est pas utilisée.";

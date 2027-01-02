@@ -38,7 +38,7 @@ internal sealed class Snitch : CustomRole
 
     public override void OnUpdate(PlayerControl player)
     {
-        var (done, total) = TaskCount.Of(player.Data);
+        var (done, total) = TaskCount.All(player.Data);
         var left = total - done;
         if (total == 0 || left > (int)_tasksLeft.Value) return;
 

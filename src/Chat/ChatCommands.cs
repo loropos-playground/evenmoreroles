@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using EvenMoreRoles.Features;
 using EvenMoreRoles.Roles;
+using EvenMoreRoles.Settings;
 using HarmonyLib;
 
 namespace EvenMoreRoles.Chat;
@@ -17,6 +18,7 @@ internal static class ChatCommands
 {
     private const string PrivatePrefix = "/cmd";
     private const string TestCommand = "/test";
+    private const string RollCommand = "/roll";
 
     private static readonly string[] TaskCommands = { "/task", "/tasks", "/tache", "/taches", "/tâche", "/tâches" };
 
@@ -41,11 +43,18 @@ internal static class ChatCommands
     private static bool OnSend(ChatController __instance)
     {
         var field = __instance.freeChatField;
-        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _) && !IsTaskCommand(field.Text) && !IsTestCommand(field.Text)) return true;
+        if (__instance.quickChatField.Visible || !TryParse(field.Text, out _) && !TryParsePower(field.Text, out _, out _) && !IsTaskCommand(field.Text) && !IsTestCommand(field.Text) && !IsRollCommand(field.Text)) return true;
 
         if (IsTestCommand(field.Text))
         {
             TestRole.Choose(PlayerControl.LocalPlayer, WithoutPrefix(field.Text)[TestCommand.Length..].Trim());
+            field.Clear();
+            return false;
+        }
+
+        if (IsRollCommand(field.Text))
+        {
+            RankedMode.Reroll(PlayerControl.LocalPlayer);
             field.Clear();
             return false;
         }
@@ -116,6 +125,9 @@ internal static class ChatCommands
 
     // Seulement pour l'hôte : elle choisit son propre rôle.
     private static bool IsTestCommand(string? text) => GameState.AmHost && StartsWithWord(WithoutPrefix(text), TestCommand);
+
+    // Seulement pour l'hôte : elle tire une autre composition Ranked.
+    private static bool IsRollCommand(string? text) => GameState.AmHost && StartsWithWord(WithoutPrefix(text), RollCommand);
 
     private static bool IsTaskCommand(string? text)
     {

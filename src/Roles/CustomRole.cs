@@ -74,6 +74,9 @@ internal abstract class CustomRole : ILobbyRole
     /// <summary>Appelé chez l'hôte juste avant l'annonce d'une réunion, même si le joueur est mort.</summary>
     public virtual void BeforeMeeting() { }
 
+    /// <summary>Appelé chez l'hôte à la fin d'un camouflage, si le joueur est en vie. Aucune attente ne doit repartir.</summary>
+    public virtual void OnCamouflageEnded() { }
+
     /// <summary>Appelé chez l'hôte plusieurs fois par seconde entre les réunions, si le joueur est mort ou parti.</summary>
     public virtual void OnOwnerDied() { }
 

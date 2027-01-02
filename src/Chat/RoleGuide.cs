@@ -34,12 +34,19 @@ internal static class RoleGuide
         var lines = new List<string>();
         foreach (var category in RoleCategory.All)
         {
-            var names = Announced(category, withBaseRoles).Select(role => WithCount(role.Name, role.Count)).ToList();
-            if (names.Count > 0) lines.Add($"{Highlight.Bold(category.Title)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
+            var roles = Announced(category, withBaseRoles);
+            var names = roles.Select(role => WithCount(role.Name, role.Count)).ToList();
+            // Le total du camp n'est juste que s'il reste des joueurs sans rôle spécial : sinon, des rôles annoncés peuvent manquer de place.
+            var total = withBaseRoles && category.Base != null && roles.Any(role => role.Name == category.Base.Name) ? $" ({roles.Sum(role => role.Count)})" : "";
+            if (names.Count > 0) lines.Add($"{Highlight.Bold(TitleOf(category) + total)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
         return lines;
     }
+
+    /// <summary>En amicale, l'hôte peut activer plus de Neutres que la partie n'en aura : « Neutres (2 au hasard) ».</summary>
+    public static string TitleOf(RoleCategory category) =>
+        category.Team == Team.Neutral && category.Roles.Count(role => role.IsActive) > RankedMode.NeutralCount ? $"{category.Title} ({RankedMode.NeutralCount} au hasard)" : category.Title;
 
     /// <summary>Rôles d'une catégorie que tout le monde peut connaître. Les add-ons restent secrets. Le Solitaire est remplacé par deux rôles Imposteur au hasard.</summary>
     public static List<(string Name, int Count)> Announced(RoleCategory category, bool withBaseRoles)

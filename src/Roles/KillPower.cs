@@ -28,6 +28,11 @@ internal static class KillPower
     /// <summary>Texte d'un kill normal : le bouton garde alors le dessin du jeu.</summary>
     public const string NormalLabel = "Tuer";
 
+    /// <summary>Le texte envoyé par l'hôte pour le bouton du joueur local.</summary>
+    public static string MyLabel => _myLabel;
+
+    public static bool IsLabelNormal => _myLabel is "" or NormalLabel;
+
     [HarmonyPostfix, HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     private static void OnGameStart()
     {
@@ -47,6 +52,15 @@ internal static class KillPower
             Plugin.Logger.LogInfo($"Kill refusé : {__instance.PlayerId} et {target.PlayerId} sont alliés");
             __instance.isKilling = false;
             ReleaseButton(__instance, target);
+            return false;
+        }
+
+        if (target != null && Couple.AreLovers(__instance.PlayerId, target.PlayerId))
+        {
+            Plugin.Logger.LogInfo($"Kill refusé : {__instance.PlayerId} et {target.PlayerId} sont en couple");
+            __instance.isKilling = false;
+            ReleaseButton(__instance, target);
+            StatusLine.Notify(__instance, "Tu ne peux pas tuer ton amoureux", "couple.refus");
             return false;
         }
 
@@ -161,6 +175,16 @@ internal static class KillPower
             var current = MeetingHud.Instance;
             if (current != null && current.CurrentState is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding)) current.CheckForEndVoting();
         });
+    }
+
+    /// <summary>L'amoureux d'un joueur mort le suit. Ce n'est le kill de personne : l'Appât et les statistiques n'y voient aucun tueur.</summary>
+    public static void KillWithLover(PlayerControl victim, bool inMeeting, bool leavesBody)
+    {
+        Plugin.Logger.LogInfo($"Couple : {victim.PlayerId} suit son amoureux, {(inMeeting ? "en réunion" : leavesBody ? "avec un corps" : "sans corps")}");
+        Stats.GameTracker.OnLoverDeath(victim.PlayerId);
+        if (inMeeting) KillInMeeting(victim.PlayerId, victim);
+        else if (leavesBody) KillFromAfar(victim.PlayerId, victim);
+        else KillWithoutBody(victim.PlayerId, victim);
     }
 
     public static byte KillerId(PlayerControl shownKiller) => _realKiller ?? shownKiller.PlayerId;
@@ -289,8 +313,9 @@ internal static class KillPower
     private static void DrawLabel(HudManager __instance)
     {
         if (!GameState.InGame || __instance.KillButton == null || __instance.KillButton.buttonLabelText == null) return;
-        ButtonArt.Draw(__instance.KillButton, _myLabel is "" or NormalLabel ? "" : CustomRoles.OfLocalPlayer?.Id ?? "");
-        if (_myLabel != "" && __instance.KillButton.buttonLabelText.text != _myLabel) __instance.KillButton.OverrideText(_myLabel);
+        var label = MarkButton.IsNeeded ? NormalLabel : _myLabel; // Le pouvoir de la Sorcière a son propre bouton.
+        ButtonArt.Draw(__instance.KillButton, label is "" or NormalLabel ? "" : CustomRoles.OfLocalPlayer?.Id ?? "");
+        if (label != "" && __instance.KillButton.buttonLabelText.text != label) __instance.KillButton.OverrideText(label);
     }
 
     // ---------------------------------------------------------------- vents

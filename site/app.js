@@ -405,7 +405,7 @@ function pointsView() {
 
   ${sec("placement", "Les matchs de placement")}<p>Au début de chaque saison, ton Elo est caché pendant tes ${PLACEMENT} premières parties classées. Tu pars de ${START} points, et tes gains comme tes pertes sont multipliés par ${String(PLACEMENT_FACTOR).replace(".", ",")}. Ta division apparaît après la ${PLACEMENT}e partie.</p>
 
-  ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins.</p>
+  ${sec("resultat", "1. Le résultat de la partie")}<p>Un Neutre gagne rarement, donc sa victoire rapporte plus et sa défaite coûte moins. Un amoureux de Cupidon qui a quitté son camp a les mêmes points qu’un Neutre, sans points de vote, de kill ni de tâches.</p>
   ${table([["Camp"], ["Victoire", 1], ["Défaite", 1]], [["crewmate", 20, -20], ["impostor", 20, -20], ["neutral", 40, -10]].map(([k, w, l]) => `<tr><th scope="row"><span class="divi">${dot(col(k))}${TEAMS[k][0]}</span></th><td class="n"><b>${P(w)}</b></td><td class="n"><b>${P(l)}</b></td></tr>`))}
 
   ${sec("actions", "2. Tes actions")}<p>Elles s’ajoutent au résultat, que tu gagnes ou que tu perdes.</p>
@@ -443,7 +443,7 @@ function rankedView() {
 
   ${sec("compositions", "Les compositions")}<p>Le mod tire une de ces ${rk.compositions.length} compositions au hasard, jamais deux fois la même de suite, et y ajoute 2 Neutres. Tout le lobby les voit dans le chat avant la partie.</p>
   <div class="bx"><table class="t comp"><thead><tr><th scope="col">Composition</th>${["impostor", "crewmate"].map(k => `<th scope="col">${TEAMS[k][1]}</th>`).join("")}</tr></thead><tbody>${rk.compositions.map(([n, d, ...camp]) => `<tr><th scope="row">${esc(n)}<small>${esc(d)}</small></th>${camp.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
-  ${sec("neutres", "Les 2 Neutres", "h3")}<p>Ils sont tirés au hasard parmi ces 4 rôles, quelle que soit la composition :</p><ul class="rl draw">${rk.neutrals.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul>
+  ${sec("neutres", "Les 2 Neutres", "h3")}<p>Ils sont tirés au hasard parmi ces ${rk.neutrals.length} rôles, quelle que soit la composition :</p><ul class="rl draw">${rk.neutrals.map(id => { const r = byId(id); return `<li><a href="#/role/${id}">${icon(r)}${esc(r.name)}</a></li>`; }).join("")}</ul>
   ${sec("addon", "L’add-on secret", "h3")}<p>Un add-on s’ajoute en secret, tiré au hasard entre ${camps[3][1].map(r => `<a class="lk" href="#/role/${r.id}">${esc(r.name)}</a>`).join(" et ")}. Il n’est pas annoncé dans le chat.</p>
 
   ${sec("partie", "Réglages de la partie")}${rk.game.map(([t, l], i) => sec("partie-" + i, t, "h3") + lines(l)).join("")}

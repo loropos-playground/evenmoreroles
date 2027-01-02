@@ -100,6 +100,14 @@ internal static class RankedSettings
         ["arsonist.distance"] = 1f,
         ["taskito.taches-plus-celles-coequipiers"] = 5f,
         ["taskito.dont-taches-longues"] = 0f,
+        ["cupid.temps-immobile-choisir-amoureux"] = 3f,
+        ["cupid.attente-debut-manche"] = 10f,
+        ["cupid.attente-entre-deux-choix"] = 3f,
+        ["cupid.distance"] = 1f,
+        ["cupid.crewmate-at"] = 5f,
+        ["cupid.taches-recues-devient-coequipier"] = 5f,
+        ["cupid.couple-hasard-avec-cupidon"] = 30f,
+        ["cupid.couple-hasard-partie-sans-cupidon"] = 20f, // 50 % en amicale.
 
         ["snitch.tasks-left"] = 1f,
         ["snitch.fleches-aussi-vers-neutres"] = No,
@@ -112,6 +120,7 @@ internal static class RankedSettings
         ["journalist.duos-notes-manche-maximum"] = 3f,
         ["journalist.duos-reveles-reunion"] = 3f,
         ["journalist.distance"] = 3f,
+        ["journalist.attente-debut-partie"] = 10f,
         ["judge.jugements-partie"] = 1f,
         ["judge.neutre-compte-comme-coupable"] = Yes,
         ["judge.role-accuse-revele-tous"] = No,

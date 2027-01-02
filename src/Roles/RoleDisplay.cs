@@ -63,7 +63,7 @@ internal static class RoleDisplay
         if (player.PlayerId == viewer.PlayerId)
         {
             name = NameMarks.Paint(name, player.PlayerId, viewer.PlayerId);
-            if (role != null) name = WithRole(name, role.Name, role.Team);
+            if (role != null) name = WithRole(name, role.Name, PowerWait.ColorFor(player.PlayerId, role.Team));
             else if (ShowsOwnBaseRole(player.Data)) name = WithRole(name, Features.DeadRoleInfo.KnownName(player.PlayerId) ?? BaseRole.Crewmate.Name, CustomRoles.TeamOf(player.Data));
             return StatusLine.Of(player.PlayerId) is { } status ? WithStatus(name, status) : name;
         }

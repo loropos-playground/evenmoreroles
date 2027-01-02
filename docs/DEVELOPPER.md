@@ -18,6 +18,7 @@ Réglages ajoutés au-dessus de ceux du jeu, dans la catégorie « Even More Rol
 | Réglage | Fichier dans `src/Features/` | Qui en profite |
 | --- | --- | --- |
 | Ranked (10 à 12 joueurs) | `src/Settings/RankedMode.cs` et `RankedSettings.cs` | Tout le lobby |
+| Nombre de Neutres (1 à 3) | `src/Settings/RankedMode.cs` en Ranked, `CustomRoles.AssignCrewmates` en amicale | Tout le lobby |
 | Votes en temps réel | `LiveVotes.cs` | Morts qui ont le mod |
 | Cacher le pet des morts | `HideDeadPets.cs` | Tout le lobby |
 | Ajouter un pet à tous les joueurs de la partie | `PetForAll.cs` | Tout le lobby |
@@ -47,7 +48,7 @@ Les joueurs sans rôle spécial sont Coéquipier ou Imposteur (`BaseRole.cs`). L
 | --- | --- |
 | Coéquipiers | Agent double (`DoubleAgent.cs`), Balance (`Snitch.cs`), Docteur (`Doctor.cs`), Gentil Devin (`Guesser.cs`), Hackeur (`Hacker.cs`), Journaliste (`Journalist.cs`), Juge (du jeu, avec nos réglages) (`JudgePower.cs`), Maire (`Mayor.cs`), Sniffeur (`Sniffeur.cs`), Tosseur (`Tosseur.cs`), Traqueur (`Tracker.cs`), Voyante (`Voyante.cs`) |
 | Imposteurs | Camoufleur (`Camouflager.cs`), Chasseur de primes (`BountyHunter.cs`), Conseillère (`Consigliere.cs`), Contremaître (`Foreman.cs`), Inhibiteur (`Inhibitor.cs`), Méchant Devin (`Guesser.cs`), Mercenaire (`Mercenary.cs`), Pingouin (`Penguin.cs`), Sorcière (`Witch.cs`), Vampire (`Vampire.cs`) |
-| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`) |
+| Neutres | Bouffon, Hitman, Pyromane, Taskito (`Neutrals.cs`), Cupidon (`Cupid.cs`) |
 | Add-ons | Appât, Arbitre (`AddOns.cs`) |
 
 Le pouvoir et les réglages de chaque rôle sont dans `site/roles.json`, affiché par le site.
@@ -56,8 +57,11 @@ Pour ajouter un rôle : hériter de `CustomRole`, l'ajouter à `CustomRoles.All`
 pouvoir passe par le vote. `ModMessage` écrit dans le chat, en privé pour un
 joueur (`SendPrivate`) ou en public si la fiche du rôle le demande (`SendPublic`). Un add-on hérite de `AddOn`. Les Neutres prennent
 la place de Coéquipiers, et `GameEnd.cs` gère leur victoire en solo.
+Les règles du couple de Cupidon (mort liée, camp, victoire) sont dans `Couple.cs` : seul l'hôte le connaît.
 Un rôle qui tue sans être Imposteur (`KillsWithPet`) passe par `PetKill.cs` : le pet sans le mod, un bouton dessiné avec le mod.
 `CustomRoles.Convert` fait changer un joueur de camp en cours de partie, et `RoleChange.cs` change son rôle du jeu.
+Un pouvoir qui s'active quelques secondes après le début de la partie ou d'une manche appelle `PowerWait.Start` : son joueur lit son rôle en
+rouge, puis à la couleur de son camp une fois le pouvoir actif (Journaliste, Sniffeur, Pyromane, Cupidon).
 Un rôle qui agit en réunion hérite de `MeetingCommandRole` : une commande du chat pour tous, et des boutons pour ceux qui ont le mod
 (`MeetingButtons.cs`), qui envoient cette même commande à l'hôte.
 Tous les rôles activés sont dans la partie (compositions préréglées), sauf s'il y en a plus que de joueurs de leur camp.
@@ -70,6 +74,7 @@ Tous les rôles activés sont dans la partie (compositions préréglées), sauf 
   Les rôles actifs sont renvoyés avant chaque nouvelle partie.
 - `ChatCommands.cs` : `/role` donne les rôles actifs, jamais les add-ons, `/role Conseillère` ou `/r conseillere` la fiche d'un rôle.
   `/task` valide les tâches d'un Coéquipier mort (`src/Features/GhostTasks.cs`).
+  `/roll`, pour l'hôte, tire une autre composition Ranked (`RankedMode.Reroll`).
 - `Highlight.cs` : gras et couleurs, rouge pour les Imposteurs, bleu pour les Coéquipiers, orange pour les Neutres.
 - `RoleGuide.cs` : textes de ces réponses, et recherche d'un nom sans accents ni majuscules, avec quelques fautes de frappe permises.
 

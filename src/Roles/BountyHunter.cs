@@ -92,7 +92,7 @@ internal sealed class BountyHunter : CustomRole
         var elapsed = _lastTick == 0f ? 0f : Time.time - _lastTick;
         _lastTick = Time.time;
 
-        var target = _target is { } id && id != player.PlayerId ? VotePower.FindAlive(id) : null; // Un Voleur peut avoir pris ce rôle.
+        var target = _target is { } id && id != player.PlayerId && !Couple.AreLovers(id, player.PlayerId) ? VotePower.FindAlive(id) : null; // Un Voleur peut avoir pris ce rôle.
         if (target != null && Distance(player, target) > CloseDistance) _left -= elapsed;
         if (target == null || _left <= 0f) target = PickTarget(player);
         if (target == null)
@@ -114,7 +114,7 @@ internal sealed class BountyHunter : CustomRole
             if (!KillPower.IsAlive(other)) continue;
             alive++;
             // Viser l'Agent double le trahirait.
-            if (other.PlayerId != player.PlayerId && CustomRoles.TeamOf(other.Data) != Team.Impostor && !DoubleAgent.Fools(other.Data, player.Data)) choices.Add(other);
+            if (other.PlayerId != player.PlayerId && !Couple.AreLovers(other.PlayerId, player.PlayerId) && CustomRoles.TeamOf(other.Data) != Team.Impostor && !DoubleAgent.Fools(other.Data, player.Data)) choices.Add(other);
         }
 
         // Après une prime réussie, la suivante ne doit pas être offerte.

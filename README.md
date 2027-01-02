@@ -7,7 +7,7 @@ console.
 
 **[Voir les rôles, les réglages Ranked et le classement](https://loropos-playground.github.io/evenmoreroles/)**
 
-> Mod privé, en cours de test (version 0.43.0). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
+> Mod privé, en cours de test (version 0.44.10). Aucune version n'est en téléchargement, et une partie des rôles n'a pas encore été essayée en jeu.
 
 ## Un mod host-only
 
@@ -68,7 +68,7 @@ Chaque rôle activé est présent dans la partie, dans la limite des places de s
 | [Pingouin](https://loropos-playground.github.io/evenmoreroles/#/role/penguin) | Attrape un joueur, le traîne avec lui, puis le tue. |
 | [Vampire](https://loropos-playground.github.io/evenmoreroles/#/role/vampire) | Mord un joueur, qui meurt un peu plus tard. |
 
-### Neutres (4)
+### Neutres (5)
 
 Ils ne jouent que pour eux-mêmes.
 
@@ -78,6 +78,7 @@ Ils ne jouent que pour eux-mêmes.
 | [Pyromane](https://loropos-playground.github.io/evenmoreroles/#/role/arsonist) | Gagne seul s'il huile tous les joueurs vivants. La table est prévenue dès que 3 joueurs huilés sont encore vivants, puis à chaque réunion tant qu'il est en vie. |
 | [Taskito](https://loropos-playground.github.io/evenmoreroles/#/role/taskito) | A plus de tâches que les autres. Gagne seul s'il les finit toutes en vie. |
 | [Hitman](https://loropos-playground.github.io/evenmoreroles/#/role/hitman) | Gagne seul si sa cible est éjectée en réunion pendant qu'il est en vie. |
+| [Cupidon](https://loropos-playground.github.io/evenmoreroles/#/role/cupid) | Unit deux joueurs et gagne avec eux, même mort. Si un amoureux meurt, l'autre aussi. Le couple gagne s'il est parmi les 3 derniers en vie. |
 
 ### Add-ons (2)
 
@@ -102,6 +103,7 @@ Elles marchent pour tout le monde, avec ou sans le mod. La réponse arrive en pr
 | `/cmd role Voyante` | Fiche d'un rôle. Les accents et les petites fautes sont acceptés. |
 | `/cmd guess 4 sorcière` | Pour les Devins : deviner le rôle du joueur 4 en réunion |
 | `/task` | Pour un Coéquipier mort : ses tâches disparaissent de sa carte et de sa liste, puis se valident une à une, toutes les 10 secondes, sauf pendant une réunion. `/tasks`, `/tache` et `/tâches` marchent aussi. |
+| `/roll` | Pour l'hôte, dans le lobby, quand **Ranked** est coché : tirer une autre composition |
 
 **Sans le mod, garde bien `/cmd` au début :** le message n'est envoyé qu'à l'hôte. Sans lui, tout le lobby voit la commande. Avec le mod, `/role`
 ou `/guess` suffit.
@@ -116,6 +118,9 @@ Les Devins ne peuvent pas utiliser `!guess` sans le mod, car tout le monde verra
 Coche **Ranked** pour qu'une partie compte. La case ne se coche que de 10 à 12 joueurs, ou moins avec le mode test : la partie est alors un essai, hors du classement. Sinon la partie est **amicale** : tu choisis les rôles
 et rien n'est enregistré après le résumé de fin de partie.
 
+La composition est tirée au hasard. Pour en changer, l'hôte écrit `/roll` dans le chat du lobby, autant de fois qu'il veut : il lit la nouvelle tout de suite,
+les autres joueurs 10 secondes après le dernier tirage, ou au lancement.
+
 Chaque joueur doit être connecté à son compte Among Us : un invité, sans code ami, ne reçoit pas de points. L'hôte est prévenu au lancement.
 
 Quitter une partie Ranked avant la fin, même mort, compte toujours comme une défaite, et les points gagnés pendant la partie sont annulés.
@@ -126,10 +131,13 @@ et dans ta série, mais pas parmi tes 5 matchs de placement. Quitter la partie r
 
 Chaque joueur tué par une marque de la Sorcière lui rapporte 3 points, sans maximum. Un kill normal en rapporte 2, jusqu'à 8 points par partie.
 
+Un amoureux de Cupidon qui a quitté son camp suit le barème des Neutres : 40 points de victoire, 10 de défaite, sans points de vote, de kill ni de tâches.
+
 Un Coéquipier qui vote contre le Bouffon perd 5 points. Si le Bouffon est éjecté à cette réunion, il en perd 5 de plus.
 
 En Ranked, le mod passe le lobby à 2 Imposteurs et tire une de ces compositions au hasard, jamais deux fois la même de suite.
-Il y ajoute 2 Neutres, tirés au hasard parmi le Bouffon, le Taskito, le Pyromane et le Hitman. Le Bouffon est dans une partie sur quatre :
+Il y ajoute 1, 2 ou 3 Neutres, selon le réglage « Nombre de Neutres », tirés au hasard parmi le Bouffon, le Taskito, le Pyromane, le Hitman et Cupidon.
+Quel que soit ce nombre, le Bouffon est dans une partie sur quatre et Cupidon joue dans une sur trois. Changer le nombre garde la composition et tire de nouveaux Neutres :
 
 | Composition | Imposteurs | Coéquipiers |
 | --- | --- | --- |
@@ -169,6 +177,7 @@ Ils sont en haut des réglages du lobby, dans la catégorie « Even More Roles �
 | Réglage | Effet | Valeurs | Pour qui |
 | --- | --- | --- | --- |
 | Ranked | La partie compte pour le classement. Voir [Parties Ranked](#parties-ranked). | Oui, non. De 10 à 12 joueurs. | Tout le lobby |
+| Nombre de Neutres | Nombre de rôles Neutres dans la partie, en Ranked comme en amicale. En amicale, si tu en actives plus, ils sont tirés au hasard. Si tu en actives moins, seuls ceux-là jouent. | 1 à 3, 2 au départ | Tout le lobby |
 | Votes en temps réel | Les morts voient chaque vote dès qu'il est posé | Oui, non | Morts avec le mod |
 | Cacher le pet des morts | Un joueur mort ne laisse pas son pet derrière lui | Oui, non | Tout le lobby |
 | Ajouter un pet à tous les joueurs | Donne un pet au hasard à ceux qui n'en ont pas. | Oui, non | Tout le lobby |
