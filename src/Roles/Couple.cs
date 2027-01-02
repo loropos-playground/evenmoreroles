@@ -101,10 +101,10 @@ internal static class Couple
         }
     }
 
-    private static List<byte> PinkNames() => Cupid is { } owner ? _lovers.Append(owner.PlayerId).ToList() : _lovers.ToList();
+    private static List<byte> PinkNames() => CupidPlayer is { } owner ? _lovers.Append(owner.PlayerId).ToList() : _lovers.ToList();
 
     /// <summary>Le joueur qui a formé le couple, mort ou vif, ou celui qui a volé son rôle.</summary>
-    private static PlayerControl? Cupid => _isByCupid && CustomRoles.Get<Cupid>() is { } cupid ? CustomRoles.OwnerOf(cupid) : null;
+    private static PlayerControl? CupidPlayer => _isByCupid && CustomRoles.Get<Cupid>() is { } cupid ? CustomRoles.OwnerOf(cupid) : null;
 
     /// <summary>Le Voleur a pris le rôle de Cupidon : les amoureux doivent voir son pseudo en rose, et plus celui de l'ancien.</summary>
     public static void OnCupidStolen()
@@ -126,7 +126,7 @@ internal static class Couple
         var roles = string.Join(" et ", lovers.Select(NameAndRole));
         Later.Run(RoleBriefing.Duration, () =>
         {
-            var cupid = Cupid;
+            var cupid = CupidPlayer;
             Plugin.Logger.LogInfo("Couple : messages de la réunion envoyés");
             if (cupid != null) ModMessage.SendPrivate(cupid, Highlight.Paint("Cupidon", Team.Neutral), $"Ton couple : {roles}. Tu gagnes avec eux, même mort.");
             foreach (var lover in lovers)
@@ -215,7 +215,7 @@ internal static class Couple
     private static List<byte> Winners()
     {
         var winners = _lovers.ToList();
-        if (Cupid is { } cupid) winners.Add(cupid.PlayerId);
+        if (CupidPlayer is { } cupid) winners.Add(cupid.PlayerId);
         return winners;
     }
 
