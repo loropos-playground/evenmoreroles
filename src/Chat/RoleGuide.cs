@@ -34,8 +34,11 @@ internal static class RoleGuide
         var lines = new List<string>();
         foreach (var category in RoleCategory.All)
         {
-            var names = Announced(category, withBaseRoles).Select(role => WithCount(role.Name, role.Count)).ToList();
-            if (names.Count > 0) lines.Add($"{Highlight.Bold(TitleOf(category))} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
+            var roles = Announced(category, withBaseRoles);
+            var names = roles.Select(role => WithCount(role.Name, role.Count)).ToList();
+            // Le total du camp n'est juste que s'il reste des joueurs sans rôle spécial : sinon, des rôles annoncés peuvent manquer de place.
+            var total = withBaseRoles && category.Base != null && roles.Any(role => role.Name == category.Base.Name) ? $" ({roles.Sum(role => role.Count)})" : "";
+            if (names.Count > 0) lines.Add($"{Highlight.Bold(TitleOf(category) + total)} : {Highlight.Paint(string.Join(", ", names), category.Team)}");
         }
 
         return lines;

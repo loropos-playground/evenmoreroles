@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 using InnerNet;
 using UnityEngine;
@@ -144,7 +145,11 @@ internal static class Welcome
 
     private static void SendComposition(PlayerControl player)
     {
-        if (IsReady(player)) ModMessage.SendPrivate(player, "Rôles actifs", RoleGuide.Composition());
+        if (!IsReady(player)) return;
+        var text = RoleGuide.Composition();
+        ModMessage.SendPrivate(player, "Rôles actifs", text);
+        // Une fois par annonce : le journal dit ce que les joueurs ont lu, et avec combien de joueurs présents.
+        if (player.AmOwner) Plugin.Logger.LogInfo($"Composition annoncée à {Roles.CustomRoles.CountPlayers()} joueur(s) : {Regex.Replace(text, "<[^>]*>", "").Replace("\n", " / ")}");
     }
 
     private static bool IsReady(PlayerControl? player) =>
